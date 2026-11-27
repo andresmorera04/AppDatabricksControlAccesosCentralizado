@@ -43,3 +43,9 @@ La prueba de uso real de la App `securitymanager` (change C9 `web-ui-minimalista
 - Deprecia el change pausado `auth-grant-autoridad` (nunca creado) y sustituye la semántica de autoridad por coincidencia exacta de C3 en el contexto de la UI.
 - Acciones humanas previstas: actualizar scopes de la App (`databricks apps update`) y reconsentir en navegador; despliegue y pruebas en `andresAzureDev` (secreto del SP Azure vigente solo 2 días desde su entrega; nunca se escribe en el repo).
 - Depende de C9 (`web-ui-minimalista`); no bloquea el archivado de `compute-grants-mensaje-feature`.
+
+## Tareas heredadas de C9 y orden de archivado
+
+- **Hereda de C9 (`web-ui-minimalista`) las tareas 2.11, 7.4 y 8.3**: la verificación de despliegue en Azure (2.11), los flujos de lote 1:N y N:1 con su parte `free` y su parte Azure (7.4) y la verificación integral final, que se realiza en Azure (8.3). En C9 quedan sin checkbox, con su texto original y la marca «Movida al change `ui-uso-real`».
+- **En C9 queda solo lo verificado en Free; este change ejecuta todas las pruebas**: las nuevas de `ui-uso-real`, la re-ejecución de las que C9 ya había pasado en Free (se migran) y la única pasada en `andresAzureDev` (`azure_approval`), con la App ya corregida. Motivo: el secreto del SP Azure tiene vigencia de 2 días y no conviene desplegar en Azure una versión que se sabe defectuosa. Supuesto: si esa ventana vence antes de llegar a las tareas de Azure, el humano aporta un secreto nuevo.
+- **Orden de archivado obligatorio: primero `web-ui-minimalista` (C9) y luego `ui-uso-real`**, porque `ui-uso-real` modifica el spec `grant-management-ui` que C9 introduce. C9 permanece abierto hasta que este change esté implementado y verificado.
