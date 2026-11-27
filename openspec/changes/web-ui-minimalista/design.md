@@ -1,5 +1,7 @@
 # Design
 
+> **ESTADO: EN HOLD (2026-11-27, D14).** C9 queda implementado y verificado solo en Free, abierto y sin archivar. La verificación en Azure, los lotes 1:N/N:1 y la verificación integral final se trasladan al change `ui-uso-real`. No se trabaja ni se archiva C9 hasta que `ui-uso-real` esté verificado; entonces C9 se archiva primero y `ui-uso-real` después.
+
 ## Context
 
 Ver la motivación en `proposal.md` y el contrato observable en `specs/grant-management-ui/spec.md`. C1–C8 ya proporcionan el modelo de dominio, la matriz, `Planificador`, `PreFlight`, `PipelineGrants`, los canales reales SQL/SDK, el resolutor de privilegios, los reportes y las bitácoras. `PipelineGrants.ProcesarDesdeEntradas` y `ProcesarLoteDesdeEntradas` están previstos explícitamente para esta UI.
@@ -132,19 +134,29 @@ Controlador y servicios capturan excepciones con `try/except`, registran módulo
 
 Las unitarias cubren presentación, huella/estado, cardinalidad, disponibilidad, traducción de descubrimiento, redacción y fábrica con dobles. Las funcionales usan el controlador y, cuando sea útil, `streamlit.testing.v1.AppTest`, con identidad/canales/servicios simulados para recorrer la UI sin workspace.
 
-Las integrales `free` despliegan primero el spike y después la App en `andresFree`, verifican health check, OBO, descubrimiento, split y grants con restauración de ACL/estado. Solo los casos imposibles en Free usan `azure_approval`. Las pruebas de aceptación quedan trazadas 1:1 a los escenarios del delta, incluidos dos llamantes aislados, denegado parcial y N a M. Los resultados se conservan con `--junitxml` bajo `results/web-ui-minimalista/` para C10.
+Las integrales `free` despliegan primero el spike y después la App en `andresFree`, verifican health check, OBO, descubrimiento, split y grants con restauración de ACL/estado. Solo los casos imposibles en Free usan `azure_approval`, y esas pruebas en Azure ya no se ejecutan en C9: se trasladan al change `ui-uso-real` (D14). Las pruebas de aceptación quedan trazadas 1:1 a los escenarios del delta, incluidos dos llamantes aislados, denegado parcial y N a M. Los resultados se conservan con `--junitxml` bajo `results/web-ui-minimalista/` para C10.
 
 ### D13 — Decisiones operativas del humano (2026-11-27)
 
 Registro de las decisiones tomadas tras la reanudación de C9, que gobiernan despliegue y pruebas:
 
 1. **Workspace admin del SP se mantiene** como configuración definitiva del modo broker (sin change de endurecimiento de privilegios).
-2. **Azure autorizado** (`azure_approval` concedida): primero se completa la verificación en `andresFree` y después en `andresAzureDev`.
+2. **Azure autorizado** (`azure_approval` concedida): primero se completa la verificación en `andresFree` y después en `andresAzureDev`. *Actualizado por D14: la autorización sigue vigente, pero la verificación en `andresAzureDev` se ejecuta en el change `ui-uso-real`, no en C9.*
 3. **Nombre de la App final: `securitymanager`** (minúsculas y guiones, requisito de Databricks Apps; título de UI `SecurityManager`); dominio real Azure Databricks, ejecutable también desde Free.
 4. **Propiedad `IdWarehouse`** en `config/app_properties.json`: id del SQL Warehouse usado para el SQL OBO, dinámica por entorno (D5/D11).
-5. **Segundo llamante de aislamiento:** en `andresFree`, service principal Client Id `1738687d-4838-49ef-83fd-521f935a9ec2` (secreto vigente hasta el 2026-11-29, gestionado por el humano, nunca versionado); para `andresAzureDev` (2.11/7.4) el humano aportará un **service principal distinto de Azure**. Ningún secreto se escribe en el repositorio.
+5. **Segundo llamante de aislamiento:** en `andresFree`, service principal Client Id `1738687d-4838-49ef-83fd-521f935a9ec2` (secreto vigente hasta el 2026-11-29, gestionado por el humano, nunca versionado); para `andresAzureDev` el humano aporta un **service principal distinto de Azure** (Client Id `2044d2f2-305f-4b14-8563-bc0cb097bd24`), usado en las tareas heredadas H.3–H.5 de `ui-uso-real` (antes 2.11/7.4 de C9; D14). Ningún secreto se escribe en el repositorio.
 6. **Regla de costos:** la App permanece **detenida mientras no se ejecutan pruebas**; se arranca solo para ejecutarlas y se detiene al terminar (aplica especialmente a Azure).
 7. **Revisión humana del camino de autorización** (D2/pre-flight y revalidación) cuando se genere el código, como barrera crítica del modelo broker; el humano probará además la semántica C3 de privilegio exacto y revisará los resultados al generarse.
+
+### D14 — C9 en Hold: Azure y cierre trasladados a `ui-uso-real` (2026-11-27)
+
+La prueba de uso real de la App en Free (hallazgo H5, tarea 6.6) reveló defectos de autorización, selección y descubrimiento que se corrigen en el change `ui-uso-real`. Decisión del humano:
+
+1. **C9 queda EN HOLD**: implementado y verificado solo en Free, abierto y sin archivar. No se ejecuta ninguna tarea más de C9 mientras dure el hold.
+2. **Tareas trasladadas a `ui-uso-real`** (sin checkbox en `tasks.md` de C9, texto original conservado): 2.11 (despliegue y gate en `andresAzureDev`), 7.4 completa (lotes 1:N y N:1, parte `free` y parte Azure) y 8.3 (verificación integral final, que se realiza en Azure). Allí son las tareas heredadas H.1–H.5.
+3. **`ui-uso-real` ejecuta todas las pruebas**: las suyas, la re-ejecución de las que C9 ya pasó en Free y una única pasada en `andresAzureDev` con la App corregida. Las pruebas que se ejecutan en Azure llevan el marker `azure_approval` (autorización de D13.2 vigente). Motivo: no desplegar en Azure una versión que se sabe defectuosa, dentro de la vigencia del secreto del SP Azure.
+4. **Los escenarios Azure del requisito «Despliegue multi-entorno Free y Azure Databricks»** del delta de C9 siguen siendo contrato vigente; su evidencia la aportan las tareas H.3–H.5 de `ui-uso-real`, con JUnit en `results/ui-uso-real/`.
+5. **Fin del hold y orden de archivado**: cuando `ui-uso-real` esté implementado y verificado se marca la 6.6 y se archiva **primero C9 y después `ui-uso-real`**, porque `ui-uso-real` modifica el spec `grant-management-ui` que C9 introduce. La tarea 2.4 permanece *superseded* y sin marcar (gate sustituido por el del change `app-broker-identidad-ejecucion`); es la única tarea con checkbox abierto que se acepta al archivar C9.
 
 ## Risks / Trade-offs
 
@@ -170,4 +182,4 @@ Registro de las decisiones tomadas tras la reanudación de C9, que gobiernan des
 
 ## Open Questions
 
-Sin preguntas abiertas: las decisiones operativas quedaron registradas en D13 (2026-11-27). Pendientes ya planificados como tareas, no como preguntas: la verificación cross-cloud en `andresAzureDev` (tarea 2.11, autorizada con la regla de parada de D13), la propiedad `IdWarehouse` (tarea 2.12) y el escritor de bitácora REST (tarea 5.2). Si una superficie adicional resultara inviable en las integrales, se eleva con evidencia en lugar de improvisar otro canal o elevar la identidad sin autorización.
+Sin preguntas abiertas: las decisiones operativas quedaron registradas en D13 (2026-11-27). Pendientes ya planificados como tareas, no como preguntas: la propiedad `IdWarehouse` (tarea 2.12) y el escritor de bitácora REST (tarea 5.2), ambas ya implementadas. La verificación cross-cloud en `andresAzureDev` (antes tarea 2.11), los lotes (7.4) y la verificación integral final (8.3) ya no son pendientes de C9: se trasladaron al change `ui-uso-real` y C9 queda en hold (D14). Si una superficie adicional resultara inviable en las integrales, se eleva con evidencia en lugar de improvisar otro canal o elevar la identidad sin autorización.
