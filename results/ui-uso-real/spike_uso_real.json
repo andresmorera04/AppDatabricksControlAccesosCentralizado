@@ -1,0 +1,215 @@
+{
+  "acl": {
+    "is_owner_administra_permisos": {
+      "fuente": "https://learn.microsoft.com/en-us/azure/databricks/security/auth/access-control/ (tabla de ACL de SQL warehouses, fila «Modify permissions»: IS OWNER y CAN MANAGE; consultada el 2026-11-27). No verificado empíricamente: requiere un propietario que no sea admin.",
+      "valor": true
+    },
+    "llamante_es_admins": true,
+    "rol_cuenta_o_metastore_sin_admins": "No verificado: no hay disponible un principal administrador de cuenta o de metastore fuera de admins (D2b, informativo).",
+    "superficies": {
+      "databricks_app": {
+        "acl": [
+          {
+            "all_permissions": [
+              {
+                "inherited": true,
+                "inherited_from_object": [
+                  "/apps"
+                ],
+                "permission_level": "CAN_MANAGE"
+              }
+            ],
+            "group_name": "admins"
+          },
+          {
+            "all_permissions": [
+              {
+                "inherited": false,
+                "permission_level": "CAN_MANAGE"
+              }
+            ],
+            "user_name": "<llamante>"
+          }
+        ],
+        "admins_heredado": [
+          true
+        ],
+        "niveles": [
+          "CAN_MANAGE",
+          "CAN_USE"
+        ],
+        "recurso": "apps"
+      },
+      "serverless_compute": {
+        "acl": [
+          {
+            "all_permissions": [
+              {
+                "inherited": true,
+                "inherited_from_object": [
+                  "/serverless-compute"
+                ],
+                "permission_level": "CAN_MANAGE"
+              }
+            ],
+            "group_name": "admins"
+          }
+        ],
+        "admins_heredado": [
+          true
+        ],
+        "niveles": [
+          "CAN_MANAGE",
+          "CAN_USE"
+        ],
+        "recurso": "serverless-compute"
+      },
+      "sql_warehouse": {
+        "acl": [
+          {
+            "all_permissions": [
+              {
+                "inherited": false,
+                "permission_level": "CAN_USE"
+              }
+            ],
+            "service_principal_name": "1738687d-4838-49ef-83fd-521f935a9ec2"
+          },
+          {
+            "all_permissions": [
+              {
+                "inherited": false,
+                "permission_level": "IS_OWNER"
+              }
+            ],
+            "user_name": "<llamante>"
+          },
+          {
+            "all_permissions": [
+              {
+                "inherited": true,
+                "inherited_from_object": [
+                  "/sql/warehouses/"
+                ],
+                "permission_level": "CAN_MANAGE"
+              }
+            ],
+            "group_name": "admins"
+          }
+        ],
+        "admins_heredado": [
+          true
+        ],
+        "niveles": [
+          "CAN_MANAGE",
+          "CAN_USE",
+          "IS_OWNER",
+          "CAN_MONITOR",
+          "CAN_VIEW"
+        ],
+        "recurso": "sql/warehouses"
+      },
+      "uso_token": {
+        "acl": [
+          {
+            "all_permissions": [
+              {
+                "inherited": false,
+                "permission_level": "CAN_MANAGE"
+              }
+            ],
+            "group_name": "admins"
+          }
+        ],
+        "admins_heredado": [
+          false
+        ],
+        "niveles": [
+          "CAN_MANAGE",
+          "CAN_USE"
+        ],
+        "recurso": "authorization/tokens"
+      }
+    },
+    "superficies_con_is_owner": [
+      "sql_warehouse"
+    ]
+  },
+  "datos": {
+    "propietario_sin_grant_explicito": {
+      "filas_show_grants_del_propietario": [],
+      "grant_aceptado": true,
+      "otorgatario": "Desarrollador",
+      "restaurado": true
+    },
+    "rechazo_sin_autoridad": {
+      "estado_del_canal": "privilegios_insuficientes",
+      "sin_cambios": true,
+      "texto": "El ejecutor no tiene privilegios para otorgar o revocar SELECT sobre tabla_delta 'uso_real_spike_2f007d5c.esq_spike.tabla_spike' (permiso denegado). Motivo reportado por Unity Catalog: PERMISSION_DENIED: Principal 'PruebasGenerales' does not have USE CATALOG on Catalog 'uso_real_spike_2f007d5c'."
+    }
+  },
+  "observacion_7": {
+    "alcance": "Afecta a cualquier tipo de objeto, no solo a CAN_USE sobre SQL warehouse.",
+    "causa": "app.py compone la vertical (y un EstadoSesionGrantsUi vacío) en cada rerun de Streamlit; al pulsar «Confirmar y ejecutar» no queda previsualización vigente, ConfirmarYEejecutar devuelve None y el pipeline no se ejecuta.",
+    "confirmacion_app_desplegada": {
+      "acl_warehouse_sin_cambios": true,
+      "ejecutada_por": "persona usuaria desde la App desplegada (versión anterior al cambio)",
+      "estado_previsualizacion": "ejecutable",
+      "fecha": "2026-11-28",
+      "seleccion": {
+        "objeto": "c7db457bb4259e70",
+        "principal": "admins",
+        "privilegio": "CAN_USE",
+        "tipo_objeto": "sql_warehouse",
+        "tipo_principal": "grupo"
+      },
+      "texto_al_confirmar": "Sin confirmación vigente: revise la previsualización."
+    },
+    "estado": "confirmada contra la App desplegada en Free (tarea 1.5); corregida en local (tarea 5.4, tests/funcionales/test_uso_real_motivos_streamlit.py); pendiente de verificar en la App redesplegada",
+    "evidencia_workspace": "control.control_acceso_app.bitacora_eventos solo contiene eventos marcadores de las integrales de C2 (13) y bitacora_errores está vacía: no hay registro de ninguna ejecución desde la App.",
+    "exige_correccion_propia_en_5_4": true,
+    "explicada_por_observaciones_3_y_4": false,
+    "reproduccion_local": {
+      "ejecuciones_del_pipeline": 0,
+      "herramienta": "streamlit.testing.AppTest sobre app.py con dobles",
+      "texto_mostrado": "Sin confirmación vigente: revise la previsualización."
+    }
+  },
+  "serverless": {
+    "decision_d9": "Existe listado: «Default Automated Compute» se descubre con el listado de políticas de cómputo (serverless_compute_service.list_compute_policies del SDK) y su ACL usa el recurso serverless-compute con compute_policy_id. No se necesita un identificador configurado.",
+    "listado_automatizado": {
+      "objetos": [
+        {
+          "allowed_compute_products": {
+            "automated": {}
+          },
+          "can_manage": true,
+          "can_use": true,
+          "compute_policy_id": "d7d6b244-7eb8-3579-b305-7ad4c4047ac5",
+          "create_time": "2026-09-22T00:57:16.170Z",
+          "display_name": "Default Automated Compute",
+          "is_default": true
+        }
+      ],
+      "ruta": "/api/2.0/policies/compute"
+    },
+    "listado_interactivo": {
+      "objetos": [
+        {
+          "can_manage": true,
+          "can_use": true,
+          "create_time": "2026-09-15T07:25:29.701Z",
+          "is_default": true,
+          "name": "Default Interactive Compute",
+          "serverless_compute_id": "2619240e-2a2e-37f8-986e-87cc278a8413"
+        }
+      ],
+      "ruta": "/api/2.0/serverless-compute"
+    },
+    "niveles_automatizado": [
+      "CAN_MANAGE",
+      "CAN_USE"
+    ],
+    "recurso_acl_automatizado": "serverless-compute"
+  }
+}

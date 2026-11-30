@@ -57,6 +57,8 @@ class LineaReporte:
             llamante, con objeto, plano, privilegio requerido y faltante
             consultables por campo (change `auth-caller-obo`). None en los
             demás estados y en los bloqueos de la matriz de C1.
+        base_autoridad (Optional[str]): fundamento por el que se autorizó un
+            ítem ejecutado, para la bitácora; None en los bloqueados.
     """
 
     item: ItemGrant
@@ -64,6 +66,7 @@ class LineaReporte:
     detalle: Optional[str]
     trazabilidad: tuple
     motivo_insuficiencia: Optional[MensajePrivilegiosInsuficientes] = None
+    base_autoridad: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -149,8 +152,13 @@ class Reportador:
                     "tiene resultado de ejecución ni bloqueo de pre-flight; "
                     "el flujo del pipeline es inconsistente."
                 )
+            decision = getattr(clasificacion, "decisiones_por_item", {}).get(item)
             lineas.append(
-                self._LineaDeItemEjecutado(item, resultado)
+                self._LineaDeItemEjecutado(
+                    item,
+                    resultado,
+                    None if decision is None else decision.DescribirBase(),
+                )
             )
 
         return ReporteGrant(lineas=tuple(lineas))
@@ -181,12 +189,13 @@ class Reportador:
             motivo_insuficiencia=motivo_insuficiencia,
         )
 
-    def _LineaDeItemEjecutado(self, item, resultado):
+    def _LineaDeItemEjecutado(self, item, resultado, base_autoridad=None):
         """Construye la línea de reporte de un ítem ejecutado y verificado.
 
         Args:
             item (ItemGrant): ítem ejecutado.
             resultado (ResultadoItem): resultado final tras la verificación.
+            base_autoridad (str | None): fundamento de la autorización.
 
         Returns:
             LineaReporte: línea con el estado final, su detalle y la
@@ -197,4 +206,5 @@ class Reportador:
             estado=resultado.estado,
             detalle=resultado.detalle,
             trazabilidad=TRAZABILIDAD_ITINERARIO_COMPLETO,
+            base_autoridad=base_autoridad,
         )

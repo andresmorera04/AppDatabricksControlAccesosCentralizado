@@ -1,18 +1,28 @@
 """Entrada delgada de la Databricks App `SecurityManager` (design.md D1/D2).
 
 Carga la configuración y delega TODA la lógica en el controlador de la vertical
-(`CrearVerticalUi`); aquí solo se renderizan las tres pantallas en español con
+(`CrearVerticalUi`); aquí solo se renderizan las pantallas en español con
 Streamlit. Sin contexto OBO (fuera de la App), la composición falla de forma
-controlada y se muestra el mensaje sin desplegar credenciales.
+controlada y se muestra el motivo sin desplegar credenciales.
+
+Streamlit reejecuta este archivo en cada interacción y la vertical se recompone
+cada vez con la credencial del llamante. Lo único que persiste entre
+interacciones es el estado de confirmación (huella, llamante y clasificación),
+sin credenciales (change `ui-uso-real`, design.md D12).
 
 No se ejecuta al importarse (el smoke test hace `import app`): `main()` corre
 solo bajo `streamlit run app.py`, que ejecuta el archivo como `__main__`.
 """
 
+from dataclasses import asdict
+
 import streamlit as st
 
 from control_accesos.configuracion.configuracion_app import ConfiguracionApp
+from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
 from control_accesos.ui.composicion import CrearVerticalUi
+from control_accesos.ui.estado_sesion import EstadoSesionGrantsUi
+from control_accesos.ui.redaccion import RedactorSecretos
 
 # Título y descripción de la aplicación (interfaz en español, spec).
 TITULO_APP = "SecurityManager — Control centralizado de accesos"
@@ -22,12 +32,11 @@ DESCRIPCION_APP = (
     "autorización del usuario llamante."
 )
 
+# Indicador mientras se listan contenedores y objetos.
+MENSAJE_LISTANDO = "Listando opciones…"
 
-def _FilasADicts(filas):
-    """Convierte las filas del presentador a diccionarios para `st.dataframe`."""
-    from dataclasses import asdict
-
-    return [asdict(fila) for fila in filas]
+# Clave del estado de confirmación en la sesión de Streamlit.
+CLAVE_ESTADO_CONFIRMACION = "estado_confirmacion"
 
 
 def main():
@@ -37,12 +46,15 @@ def main():
     st.caption(DESCRIPCION_APP)
 
     configuracion = ConfiguracionApp.Cargar()
+    estado = st.session_state.setdefault(
+        CLAVE_ESTADO_CONFIRMACION, EstadoSesionGrantsUi()
+    )
     try:
-        vertical = CrearVerticalUi(configuracion)
+        vertical = CrearVerticalUi(configuracion, estado_sesion=estado)
     except Exception as excepcion:  # noqa: BLE001 - error controlado sin secretos
         st.error(
-            "No se pudo componer la aplicación con el contexto on-behalf-of "
-            f"actual: {type(excepcion).__name__}."
+            "No se pudo iniciar la aplicación con su sesión de usuario. Motivo: "
+            f"{RedactorSecretos().MensajeDeErrorControlado(excepcion)}"
         )
         return
 
@@ -52,109 +64,178 @@ def main():
     usuario = controlador.IdentidadVisible(identidad)
     st.caption(f"Identidad: {usuario or 'sin identidad OBO disponible'}")
 
-    _PantallaSeleccion(controlador, identidad)
-    _PantallaPrevisualizacionYEjecucion(controlador, identidad)
+    hay_fallo_de_descubrimiento = _PantallaSeleccion(controlador, identidad)
+    _PantallaPrevisualizacionYEjecucion(
+        controlador, identidad, hay_fallo_de_descubrimiento
+    )
+
+
+def _AvisarFalloDeDescubrimiento(controlador):
+    """Muestra el fallo del listado recién hecho. Devuelve True si lo hubo."""
+    error = controlador.ErrorDescubrimiento()
+    if error:
+        st.error(f"No se pudieron descubrir las opciones: {error}")
+    return error is not None
 
 
 def _PantallaSeleccion(controlador, identidad):
-    """Pantalla 1: selección de principal, tipo, objeto y privilegios."""
+    """Pantalla 1: principals, tipo de objeto, contenedores, objetos y privilegios.
+
+    Returns:
+        bool: True si algún listado falló.
+    """
     st.subheader("Selección")
 
-    principales = controlador.ListarPrincipales()
-    tipo_principal = st.selectbox(
-        "Tipo de principal",
-        ("usuario", "grupo", "service_principal"),
-        key="tipo_principal",
-    )
-    principal_elegido = st.selectbox(
-        "Principal",
-        [p.identificador for p in principales] or ["— sin opciones —"],
-        key="principal",
-    )
-
-    tipos_objeto = [
-        "catalogo", "esquema", "tabla_delta", "streaming_table",
-        "vista_materializada", "vista_sql", "volumen", "modelo_ml",
-        "external_location", "connection", "computo_clasico",
-        "computo_serverless", "sql_warehouse", "databricks_app", "uso_token",
-    ]
-    tipo_objeto = st.selectbox("Tipo de objeto", tipos_objeto, key="tipo_objeto")
-
-    from control_accesos.dominio.enumeraciones import TipoObjeto as _TipoObjeto
-    from control_accesos.dominio.modelos import Principal as _Principal
-    from control_accesos.dominio.enumeraciones import TipoPrincipal as _TipoPrincipal
-
-    controlador.SeleccionarTipo(_TipoObjeto(tipo_objeto))
-
-    if tipo_objeto in ("esquema", "tabla_delta", "streaming_table",
-                       "vista_materializada", "vista_sql", "volumen", "modelo_ml"):
-        catalogo = st.text_input("Catálogo contenedor", key="catalogo")
-        controlador.SeleccionarCatalogo(catalogo or None)
-        if tipo_objeto in ("tabla_delta", "streaming_table", "vista_materializada",
-                           "vista_sql", "volumen", "modelo_ml"):
-            esquema = st.text_input("Esquema contenedor", key="esquema")
-            controlador.SeleccionarEsquema(esquema or None)
-
-    objetos = controlador.ListarObjetos(_TipoObjeto(tipo_objeto))
-    objeto_elegido = st.multiselect(
-        "Objeto(s)",
-        [o.identificador for o in objetos] or ["— sin opciones —"],
-        key="objetos",
-    )
-    controlador.SeleccionarObjetos(
-        [o for o in objetos if o.identificador in objeto_elegido]
-    )
-
-    privilegios_disponibles = controlador.ListarPrivilegios(_TipoObjeto(tipo_objeto))
-    privilegios_elegidos = st.multiselect(
-        "Privilegios", privilegios_disponibles, key="privilegios"
-    )
-    controlador.SeleccionarPrivilegios(privilegios_elegidos)
-
-    if tipo_principal == "principal":
-        principal_obj = next(
-            (p for p in principales if p.identificador == principal_elegido),
-            None,
+    # --- Principals: filtrados por tipo y usados tal como se eligen. ---
+    tipo_principal = TipoPrincipal(
+        st.selectbox(
+            "Tipo de principal",
+            [tipo.value for tipo in TipoPrincipal],
+            key="tipo_principal",
         )
-    else:
-        principal_obj = next(
-            (p for p in principales if p.tipo.value == tipo_principal),
-            None,
+    )
+    controlador.SeleccionarTipoPrincipal(tipo_principal)
+    principales = {
+        principal.identificador: principal
+        for principal in controlador.ListarPrincipales(tipo_principal)
+    }
+    fallo = _AvisarFalloDeDescubrimiento(controlador)
+    elegidos = []
+    if principales:
+        elegidos = st.multiselect(
+            "Principal(es)",
+            list(principales),
+            key=f"principales::{tipo_principal.value}",
         )
-    controlador.SeleccionarPrincipales([principal_obj] if principal_obj else [])
+    elif not fallo:
+        st.info("No hay principals del tipo elegido en el workspace.")
+    controlador.SeleccionarPrincipales([principales[i] for i in elegidos])
 
-    if controlador.ErrorDescubrimiento():
-        st.error(
-            f"No se pudieron descubrir las opciones: "
-            f"{controlador.ErrorDescubrimiento()}"
+    # --- Objeto: contenedores en cascada y objetos finales. ---
+    tipo_objeto = TipoObjeto(
+        st.selectbox(
+            "Tipo de objeto",
+            [tipo.value for tipo in TipoObjeto],
+            key="tipo_objeto",
         )
+    )
+    controlador.SeleccionarTipo(tipo_objeto)
+    # Cada bloque tiene su zona: los privilegios se pintan antes de listar, así
+    # nunca quedan a la vista los del tipo anterior (design.md D13).
+    zona_objetos = st.container()
+    zona_privilegios = st.container()
+    with zona_privilegios:
+        privilegios = st.multiselect(
+            "Privilegios",
+            controlador.ListarPrivilegios(tipo_objeto),
+            key=f"privilegios::{tipo_objeto.value}",
+        )
+    controlador.SeleccionarPrivilegios(privilegios)
+    with zona_objetos, st.spinner(MENSAJE_LISTANDO):
+        fallo_objetos = _SeleccionarObjetos(controlador, tipo_objeto)
 
-    if st.button("Previsualizar autorización", disabled=not controlador.PuedeEjecutar()):
+    hay_fallo = fallo or fallo_objetos
+    if st.button("Previsualizar autorización", key="previsualizar",
+                 disabled=hay_fallo):
         try:
-            filas = controlador.Previsualizar(identidad)
-            st.session_state["filas_previsualizacion"] = filas
-        except Exception as excepcion:  # noqa: BLE001 - selección incompleta
-            st.warning(type(excepcion).__name__)
+            controlador.Previsualizar(identidad)
+        except Exception as excepcion:  # noqa: BLE001 - motivo en español
+            st.warning(
+                "No se puede previsualizar: "
+                f"{controlador.MensajeDeError(excepcion)}"
+            )
+    return hay_fallo
 
 
-def _PantallaPrevisualizacionYEjecucion(controlador, identidad):
+def _SeleccionarObjetos(controlador, tipo_objeto):
+    """Elige contenedores en cascada y los objetos finales.
+
+    Returns:
+        bool: True si algún listado falló.
+    """
+    contenedores = controlador.ContenedoresRequeridos(tipo_objeto)
+    catalogo = esquema = None
+
+    if "catalogo" in contenedores:
+        catalogos = controlador.ListarCatalogos()
+        if _AvisarFalloDeDescubrimiento(controlador):
+            return True
+        if not catalogos:
+            st.info("No hay catálogos visibles para su usuario.")
+            return False
+        catalogo = st.selectbox(
+            "Catálogo", catalogos, index=None, key="catalogo",
+            placeholder="Seleccione un catálogo",
+        )
+        controlador.SeleccionarCatalogo(catalogo)
+        if catalogo is None:
+            return False
+
+    if "esquema" in contenedores:
+        esquemas = controlador.ListarEsquemas(catalogo)
+        if _AvisarFalloDeDescubrimiento(controlador):
+            return True
+        if not esquemas:
+            st.info(f"No hay esquemas en el catálogo '{catalogo}'.")
+            return False
+        esquema = st.selectbox(
+            "Esquema", esquemas, index=None, key=f"esquema::{catalogo}",
+            placeholder="Seleccione un esquema",
+        )
+        controlador.SeleccionarEsquema(esquema)
+        if esquema is None:
+            return False
+
+    objetos = {
+        objeto.identificador: objeto
+        for objeto in controlador.ListarObjetos(tipo_objeto)
+    }
+    if _AvisarFalloDeDescubrimiento(controlador):
+        return True
+    if not objetos:
+        st.info("No hay objetos del tipo elegido para esta selección.")
+        return False
+    elegidos = st.multiselect(
+        "Objeto(s)",
+        list(objetos),
+        format_func=lambda i: controlador.EtiquetaDe(objetos[i]),
+        key=f"objetos::{tipo_objeto.value}::{catalogo}::{esquema}",
+    )
+    controlador.SeleccionarObjetos([objetos[i] for i in elegidos])
+    return False
+
+
+def _PantallaPrevisualizacionYEjecucion(controlador, identidad, hay_fallo):
     """Pantallas 2 y 3: previsualización del split y confirmación/reporte."""
     st.subheader("Previsualización y ejecución")
 
-    if "filas_previsualizacion" not in st.session_state:
+    aviso = controlador.AvisoDeObjetosNoDisponibles()
+    if aviso:
+        st.warning(aviso)
+
+    filas = controlador.PrevisualizacionVigente(identidad)
+    if filas is None:
         st.info("Seleccione principal, objeto y privilegios, y previsualice la autorización.")
         return
 
-    filas = st.session_state["filas_previsualizacion"]
-    st.dataframe(_FilasADicts(filas))
+    st.dataframe([asdict(fila) for fila in filas])
 
-    if st.button("Confirmar y ejecutar", disabled=not controlador.PuedeEjecutar()):
-        reporte = controlador.ConfirmarYEejecutar(identidad)
+    sin_ejecutables = not any(fila.estado == "ejecutable" for fila in filas)
+    if st.button("Confirmar y ejecutar", key="confirmar",
+                 disabled=hay_fallo or sin_ejecutables):
+        try:
+            reporte = controlador.ConfirmarYEejecutar(identidad)
+        except Exception as excepcion:  # noqa: BLE001 - motivo en español
+            st.error(
+                "No se pudo ejecutar la solicitud: "
+                f"{controlador.MensajeDeError(excepcion)}"
+            )
+            return
         if reporte is None:
-            st.warning("Sin confirmación vigente: revise la previsualización.")
+            st.warning("Sin confirmación vigente: previsualice de nuevo.")
             return
         st.subheader("Reporte por ítem")
-        st.dataframe(_FilasADicts(reporte))
+        st.dataframe([asdict(fila) for fila in reporte])
         totales = controlador.TotalesDelUltimoReporte()
         if totales is not None:
             st.caption(

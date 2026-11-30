@@ -126,6 +126,32 @@ class ResolutorPrivilegiosEfectivos:
                 pudieron consultarse (objeto inexistente, fallo de transporte,
                 respuesta inválida o plano sin canal configurado).
         """
+        return self._Resolver(identidad_llamante, objeto, "ListarGrantsVigentes")
+
+    def ResolverPrivilegiosDeAutoridad(self, identidad_llamante, objeto):
+        """Resuelve los privilegios que deciden quién administra el objeto.
+
+        Igual que `ResolverPrivilegiosEfectivos`, pero lee los otorgamientos
+        para autoridad del canal, que en el plano de control incluyen las
+        entradas heredadas de la ACL (change `ui-uso-real`, design.md D3).
+
+        Args:
+            identidad_llamante (IdentidadLlamante | None): identidad resuelta.
+            objeto (ObjetoSecurable): objeto securable objetivo.
+
+        Returns:
+            PrivilegiosEfectivosVista: vista unificada para autoridad.
+
+        Raises:
+            ErrorIdentidadNoResuelta: sin identidad del llamante.
+            ErrorObjetivoInaccesible: si la consulta falla.
+        """
+        return self._Resolver(
+            identidad_llamante, objeto, "ListarGrantsParaAutoridad"
+        )
+
+    def _Resolver(self, identidad_llamante, objeto, nombre_lectura):
+        """Construye la vista usando la lectura indicada del canal."""
         if not isinstance(identidad_llamante, IdentidadLlamante):
             self._RegistrarFallo(
                 ErrorIdentidadNoResuelta(
@@ -148,7 +174,7 @@ class ResolutorPrivilegiosEfectivos:
             )
 
         otorgamientos = self._ConsultarOtorgamientosVigentes(
-            identidad_llamante, objeto
+            identidad_llamante, objeto, nombre_lectura
         )
 
         # Caso fail-safe: lectura denegada, cero privilegios afirmados.
@@ -170,13 +196,16 @@ class ResolutorPrivilegiosEfectivos:
             ),
         )
 
-    def _ConsultarOtorgamientosVigentes(self, identidad_llamante, objeto):
+    def _ConsultarOtorgamientosVigentes(
+        self, identidad_llamante, objeto, nombre_lectura
+    ):
         """Lee los otorgamientos vigentes del objeto por su canal de plano.
 
         Args:
             identidad_llamante (IdentidadLlamante): identidad del llamante,
                 usada como `usuario` en el registro de errores.
             objeto (ObjetoSecurable): objeto a consultar.
+            nombre_lectura (str): método del canal con el que se lee.
 
         Returns:
             list[ItemGrant] | None: otorgamientos reportados por el canal, o
@@ -194,7 +223,7 @@ class ResolutorPrivilegiosEfectivos:
             ) from excepcion
 
         try:
-            return list(canal.ListarGrantsVigentes(objeto))
+            return list(getattr(canal, nombre_lectura)(objeto))
         except ErrorPrivilegiosInsuficientes as error_denegado:
             # El ejecutor no puede leer los otorgamientos: no se afirma ningún
             # privilegio (fail-safe), pero el hecho queda registrado.

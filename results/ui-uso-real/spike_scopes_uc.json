@@ -1,0 +1,39 @@
+{
+  "app": "securitymanager",
+  "perfil": "andresFree",
+  "fecha": "2026-11-27",
+  "scopes_vigentes": [
+    "sql",
+    "apps",
+    "catalog.catalogs",
+    "catalog.schemas",
+    "catalog.tables",
+    "catalog.connections",
+    "workspace.workspace"
+  ],
+  "candidatos": [
+    {
+      "scope": "unity-catalog",
+      "ejecutado_por": "humano",
+      "resultado": "rechazado",
+      "salida": "Error: The specified scope unity-catalog is not a valid scope. Please refer to the documentation for valid scopes."
+    }
+  ],
+  "documentacion": {
+    "url": "https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth",
+    "observacion": "La lista de scopes admitidos para Apps no incluye ninguno para volúmenes ni external locations."
+  },
+  "decision_d8": "alternativa SQL con OBO (SHOW VOLUMES, SHOW EXTERNAL LOCATIONS), aprobada por el humano el 2026-11-27; no se cambian los scopes de la App ni requiere reconsentimiento",
+  "verificacion_sql_free": {
+    "SHOW EXTERNAL LOCATIONS": [
+      "name",
+      "url",
+      "comment"
+    ],
+    "SHOW VOLUMES IN <catalogo>.<esquema>": [
+      "database",
+      "volume_name"
+    ],
+    "ejecutado_con": "perfil CLI andresFree (credencial del usuario), no con el token OBO de la App"
+  }
+}

@@ -33,6 +33,10 @@ from control_accesos.dominio.enumeraciones import TipoObjeto
 MODULO_DESCUBRIMIENTO_CONTROL = "canal_descubrimiento_control"
 
 
+# Atributos con los que los distintos servicios informan el nombre legible.
+ATRIBUTOS_DE_NOMBRE = ("name", "display_name", "cluster_name")
+
+
 @dataclass(frozen=True)
 class ObjetoControlDescubierto:
     """Objeto del plano de control descubierto.
@@ -41,10 +45,12 @@ class ObjetoControlDescubierto:
         tipo (TipoObjeto): tipo del objeto (de cómputo, warehouse, app o token).
         identificador (str): id real del objeto; para `USO_TOKEN`, el
             identificador lógico configurado (singleton).
+        nombre (str | None): nombre legible informado por el workspace.
     """
 
     tipo: TipoObjeto
     identificador: str
+    nombre: Optional[str] = None
 
 
 class ErrorListadoControl(RuntimeError):
@@ -130,10 +136,19 @@ class DescubridorControl:
         )
 
     def ListarServerless(self):
-        """Lista los serverless compute objects con el SP (serverless_compute_id)."""
+        """Lista todos los serverless compute objects con el SP.
+
+        El cómputo interactivo sale del listado de serverless compute y el
+        automatizado del listado de políticas de cómputo; la ACL de ambos usa
+        el mismo recurso `serverless-compute` (change `ui-uso-real`, D9).
+        """
+        servicio = self._cliente_sp.serverless_compute_service
         return self._Listar(
-            lambda: self._cliente_sp.serverless_compute_service.list(),
-            lambda registro: getattr(registro, "serverless_compute_id", None),
+            lambda: [*servicio.list(), *servicio.list_compute_policies()],
+            lambda registro: (
+                getattr(registro, "serverless_compute_id", None)
+                or getattr(registro, "compute_policy_id", None)
+            ),
             TipoObjeto.COMPUTO_SERVERLESS,
         )
 
@@ -192,7 +207,11 @@ class DescubridorControl:
             ) from excepcion
 
         resultado = tuple(
-            ObjetoControlDescubierto(tipo=tipo, identificador=identificador)
+            ObjetoControlDescubierto(
+                tipo=tipo,
+                identificador=identificador,
+                nombre=_NombreDe(registro),
+            )
             for registro in registros
             for identificador in [_TextoONulo(traductor(registro))]
             if identificador
@@ -220,6 +239,15 @@ def _TieneList(cliente, nombre_servicio):
     """Devuelve True si el cliente expone el servicio con `list()`."""
     servicio = getattr(cliente, nombre_servicio, None)
     return servicio is not None and hasattr(servicio, "list")
+
+
+def _NombreDe(registro):
+    """Nombre legible del registro, según el atributo que informe su servicio."""
+    for atributo in ATRIBUTOS_DE_NOMBRE:
+        nombre = _TextoONulo(getattr(registro, atributo, None))
+        if nombre:
+            return nombre
+    return None
 
 
 def _TextoONulo(valor):

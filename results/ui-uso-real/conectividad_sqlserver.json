@@ -1,0 +1,186 @@
+{
+  "fecha": "2026-11-30",
+  "workspace": "andresFree",
+  "pasos": {
+    "crear_connection": {
+      "ok": true,
+      "detalle": []
+    },
+    "consulta_remota": {
+      "ok": false,
+      "error": "[FAILED_JDBC.CONNECTION] Failed JDBC jdbc:sqlserver:*********(redacted) on the operation: Failed to connect to the database. SQLSTATE: HV000"
+    },
+    "crear_catalogo_foraneo": {
+      "ok": true,
+      "detalle": []
+    },
+    "listar_esquemas_remotos": {
+      "ok": false,
+      "error": "[FAILED_JDBC.CONNECTION] Failed JDBC jdbc:sqlserver:*********(redacted) on the operation: Failed to connect to the database. SQLSTATE: HV000"
+    },
+    "leer_tabla_remota": {
+      "ok": false,
+      "error": "[FAILED_JDBC.CONNECTION] Failed JDBC jdbc:sqlserver:*********(redacted) on the operation: Failed to connect to the database. SQLSTATE: HV000"
+    },
+    "eliminar_catalogo": {
+      "ok": true,
+      "detalle": []
+    },
+    "eliminar_connection": {
+      "ok": true,
+      "detalle": []
+    }
+  },
+  "connections_sqlserver_previas": 0,
+  "residuos": {
+    "connections": [],
+    "catalogos_temporales": []
+  },
+  "diagnostico": {
+    "conclusion": "Primera ronda, sin opciones TLS: la connection se crea pero ninguna consulta llega a datos.",
+    "puerto_accesible_desde_equipo_local": true,
+    "limitacion_documentada_free_edition": "outbound internet access is restricted to a limited set of trusted domains.",
+    "fuente": "https://docs.databricks.com/aws/en/getting-started/free-edition-limitations",
+    "causa": "Corregida en la segunda ronda: la causa era la validación del certificado del servidor, no la salida a internet de Free Edition."
+  },
+  "segunda_ronda_tls": {
+    "fecha": "2026-11-30",
+    "workspaces": {
+      "andresFree": {
+        "warehouse_estado_inicial": "STOPPED",
+        "variantes": {
+          "trustServerCertificate": {
+            "opciones": {
+              "trustServerCertificate": "true"
+            },
+            "pasos": {
+              "crear_connection": {
+                "ok": true,
+                "detalle": []
+              },
+              "consulta_remota": {
+                "ok": true,
+                "detalle": [
+                  [
+                    "1"
+                  ]
+                ]
+              },
+              "crear_catalogo_foraneo": {
+                "ok": true,
+                "detalle": []
+              },
+              "leer_tabla_remota": {
+                "ok": true,
+                "detalle": {
+                  "bases_de_datos": "16"
+                }
+              },
+              "eliminar_catalogo": {
+                "ok": true,
+                "detalle": []
+              },
+              "eliminar_connection": {
+                "ok": true,
+                "detalle": []
+              }
+            }
+          },
+          "trustServerCertificate_y_encrypt_false": {
+            "opciones": {
+              "trustServerCertificate": "true",
+              "encrypt": "false"
+            },
+            "pasos": {
+              "crear_connection": {
+                "ok": false,
+                "error": "[RequestId=41513049-a49c-4124-a9cb-839957a9f5b7 ErrorClass=INVALID_PARAMETER_VALUE.CONNECTION_OPTION_NOT_SUPPORTED] CONNECTION/CONNECTION_SQLSERVER does not support the following option(s): encrypt. Supported options: userProvidedServerCertificate,applicationIntent,host,port,trustServerCertificate,named_instance,user,password."
+              },
+              "eliminar_catalogo": {
+                "ok": true,
+                "detalle": []
+              },
+              "eliminar_connection": {
+                "ok": true,
+                "detalle": []
+              }
+            }
+          }
+        },
+        "residuos": {
+          "connections": [],
+          "catalogos": []
+        }
+      },
+      "andresAzureDev": {
+        "warehouse_estado_inicial": "STOPPED",
+        "variantes": {
+          "trustServerCertificate": {
+            "opciones": {
+              "trustServerCertificate": "true"
+            },
+            "pasos": {
+              "crear_connection": {
+                "ok": true,
+                "detalle": []
+              },
+              "consulta_remota": {
+                "ok": false,
+                "error": "[PREVIEW_FEATURE_NOT_ENABLED] The preview feature remote_query table-valued function is not enabled. Please contact your workspace administrator to enable this feature via the preview portal. SQLSTATE: 56038"
+              },
+              "crear_catalogo_foraneo": {
+                "ok": true,
+                "detalle": []
+              },
+              "leer_tabla_remota": {
+                "ok": true,
+                "detalle": {
+                  "bases_de_datos": "16"
+                }
+              },
+              "eliminar_catalogo": {
+                "ok": true,
+                "detalle": []
+              },
+              "eliminar_connection": {
+                "ok": true,
+                "detalle": []
+              }
+            }
+          },
+          "trustServerCertificate_y_encrypt_false": {
+            "opciones": {
+              "trustServerCertificate": "true",
+              "encrypt": "false"
+            },
+            "pasos": {
+              "crear_connection": {
+                "ok": false,
+                "error": "[RequestId=2b6c7119-e39b-4d1d-aa42-304cad1c5af6 ErrorClass=INVALID_PARAMETER_VALUE.CONNECTION_OPTION_NOT_SUPPORTED] CONNECTION/CONNECTION_SQLSERVER does not support the following option(s): encrypt. Supported options: userProvidedServerCertificate,applicationIntent,host,port,trustServerCertificate,named_instance,user,password."
+              },
+              "eliminar_catalogo": {
+                "ok": true,
+                "detalle": []
+              },
+              "eliminar_connection": {
+                "ok": true,
+                "detalle": []
+              }
+            }
+          }
+        },
+        "residuos": {
+          "connections": [],
+          "catalogos": []
+        },
+        "warehouse_detenido_al_terminar": true
+      }
+    }
+  },
+  "diagnostico_final": {
+    "conectividad": "correcta desde andresFree y andresAzureDev con trustServerCertificate 'true'",
+    "encrypt": "no es una opción admitida por CREATE CONNECTION TYPE SQLSERVER (CONNECTION_OPTION_NOT_SUPPORTED)",
+    "remote_query_en_azure": "no disponible: función en vista previa no habilitada en el workspace; el catálogo foráneo sí consultó el servidor",
+    "advertencia": "trustServerCertificate 'true' omite la validación del certificado del servidor; userProvidedServerCertificate permite validarlo"
+  }
+}

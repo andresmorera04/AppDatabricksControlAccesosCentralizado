@@ -1,5 +1,8 @@
 {
   "catalogo": "control",
+  "catalogo_por_sufijo_host": {
+    ".azuredatabricks.net": "control_dev"
+  },
   "nombre_encabezado_token_obo": "x-forwarded-access-token",
   "variable_entorno_host_workspace": "DATABRICKS_HOST",
   "variable_entorno_compute_serverless": "DATABRICKS_SERVERLESS_COMPUTE_ID",
@@ -9,6 +12,18 @@
   "tamano_pagina_descubrimiento": 100,
   "limite_items_por_lote": 200,
   "identificador_logico_uso_token": "workspace",
+  "politica_autoridad_por_plano": {
+    "datos": "decision_delegada",
+    "control": "administracion"
+  },
+  "niveles_administracion_control": [
+    "CAN_MANAGE",
+    "IS_OWNER"
+  ],
+  "grupo_administradores_workspace": "admins",
+  "privilegios_confirmacion_autoridad_datos": [
+    "MANAGE"
+  ],
   "privilegios_service_principal_broker": {
     "rol_workspace": "admins",
     "entitlements": [

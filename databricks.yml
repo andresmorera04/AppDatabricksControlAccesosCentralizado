@@ -64,3 +64,9 @@ targets:
       # hosts escritos a mano); debe coincidir con --source-code-path del
       # comando `databricks apps create/deploy` del runbook del gate.
       file_path: /Workspace/Users/${workspace.current_user.userName}/spike-control-accesos
+  azure:
+    workspace:
+      # Perfil CLI del workspace Enterprise (change `ui-uso-real`, tarea H.3).
+      # Se usa solo con `-t azure`; la App permanece detenida fuera de pruebas.
+      profile: andresAzureDev
+      file_path: /Workspace/Users/${workspace.current_user.userName}/spike-control-accesos

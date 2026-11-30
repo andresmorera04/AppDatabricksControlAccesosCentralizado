@@ -33,6 +33,10 @@ Alcance declarado: solo se incluyen los privilegios aplicables a los tipos de
 objeto que la app gestiona (ver `TipoObjeto`). Privilegios de contenedor
 propios de objetos no gestionados (secret, service, feature, flow, clean room)
 se excluyen a propósito para no ofrecer opciones que la app no puede ejecutar.
+
+Solo se ofrecen privilegios disponibles de forma general: `INSERT`, `UPDATE` y
+`DELETE` están en Beta (consulta del 2026-11-29) y quedan fuera hasta que sean
+GA; `MODIFY` cubre esas operaciones (change `ui-uso-real`, design.md D14).
 """
 
 from control_accesos.dominio.enumeraciones import TipoObjeto
@@ -51,14 +55,12 @@ MATRIZ_PRIVILEGIOS = {
             "ALL PRIVILEGES",
             "USE CATALOG",
             "CREATE SCHEMA",
+            "EXTERNAL USE SCHEMA",
             "BROWSE",
             "MANAGE",
             "READ METADATA",
             "SELECT",
             "MODIFY",
-            "INSERT",
-            "UPDATE",
-            "DELETE",
             "USE SCHEMA",
             "CREATE TABLE",
             "CREATE FUNCTION",
@@ -87,9 +89,6 @@ MATRIZ_PRIVILEGIOS = {
             "CREATE VOLUME",
             "SELECT",
             "MODIFY",
-            "INSERT",
-            "UPDATE",
-            "DELETE",
             "EXECUTE",
             "APPLY TAG",
             "READ VOLUME",
@@ -99,16 +98,12 @@ MATRIZ_PRIVILEGIOS = {
             "READ METADATA",
         }
     ),
-    # Tabla delta: lectura con SELECT, escritura con MODIFY o con los
-    # privilegios DML finos (INSERT, UPDATE, DELETE).
+    # Tabla delta: lectura con SELECT, escritura con MODIFY.
     TipoObjeto.TABLA_DELTA: frozenset(
         {
             "ALL PRIVILEGES",
             "SELECT",
             "MODIFY",
-            "INSERT",
-            "UPDATE",
-            "DELETE",
             "APPLY TAG",
             "MANAGE",
             "READ METADATA",
@@ -121,9 +116,6 @@ MATRIZ_PRIVILEGIOS = {
             "ALL PRIVILEGES",
             "SELECT",
             "MODIFY",
-            "INSERT",
-            "UPDATE",
-            "DELETE",
             "APPLY TAG",
             "MANAGE",
             "READ METADATA",

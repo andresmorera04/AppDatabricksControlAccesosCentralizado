@@ -171,12 +171,14 @@ def TestEscenarioPermisoSobreUnSqlWarehouse():
 def TestEscenarioTipoDeObjetoNoSoportado():
     """Tipo de objeto no soportado por el canal."""
     transporte = TransporteControlFalso()
-    objeto = _Objeto(TipoObjeto.DATABRICK_APP, "mi-app")
+    objeto = _Objeto(TipoObjeto.TABLA_DELTA, "control.produccion.ventas")
     resultado = _Canal(transporte).Otorgar(
-        ItemGrant(_Principal(), "CAN_USE", objeto)
+        ItemGrant(_Principal(), "SELECT", objeto)
     )
     assert resultado.estado is EstadoItem.FALLIDO
     assert "no pertenece al plano de control" in resultado.detalle
+    assert objeto.tipo.value in resultado.detalle
+    assert transporte.lecturas == [] and transporte.escrituras == []
 
 
 # --- Privilegios válidos por tipo de cómputo ----------------------------
@@ -467,7 +469,9 @@ def TestEscenarioActivacionDelFeatureFueraDeLaApp():
     )
     resultado = _Canal(transporte).Otorgar(ItemGrant(_Principal(), "CAN_USE", objeto))
     assert resultado.estado is EstadoItem.FALLIDO
+    assert "(feature no habilitada)" in resultado.detalle
     assert "not enabled" in resultado.detalle
+    assert "Token Permissions API" not in resultado.detalle
     assert transporte.escrituras == []
 
 

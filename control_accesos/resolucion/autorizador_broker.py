@@ -11,13 +11,15 @@ previa a toda ejecución elevada").
 
 Cómo funciona:
 
-- la autoridad del llamante se resuelve leyendo las ACL/grants con el canal del
+- la autoridad del llamante se resuelve leyendo la ACL con el canal del
   service principal (el `ResolutorPrivilegiosEfectivos` inyectado), que empareja
-  los otorgamientos con la identidad y los grupos del llamante (semántica C3 sin
-  cambios);
-- el privilegio que autoriza gestionar un objeto es el declarado por plano en
-  `PRIVILEGIO_AUTORIZADOR_POR_PLANO` (`CAN_MANAGE` en el plano de control,
-  `MANAGE` en el de datos);
+  los otorgamientos con la identidad y los grupos del llamante;
+- la regla es la de la política de autoridad del plano de control, la misma que
+  usan la previsualización y el pre-flight (change `ui-uso-real`, design.md D4):
+  nivel de administración directo o heredado, o pertenencia al grupo de
+  administradores del workspace;
+- el plano de datos nunca se ejecuta por el broker: sus grants usan la
+  credencial del llamante;
 - la escritura se DELEGA al canal del SP solo tras validar esa autoridad; sin
   autoridad se lanza `ErrorPrivilegiosInsuficientes` (que el contrato traduce a
   resultado bloqueado por ítem) y la operación NO llega al workspace;
@@ -28,9 +30,15 @@ Cómo funciona:
   cache de autoridad alguna (spec - "Aislamiento entre llamantes").
 """
 
+from control_accesos.canales.contratos import CanalControl
 from control_accesos.canales.errores import ErrorPrivilegiosInsuficientes
-from control_accesos.resolucion.errores import ErrorIdentidadNoResuelta
+from control_accesos.configuracion.configuracion_app import ConfiguracionApp
+from control_accesos.dominio.enumeraciones import Plano
 from control_accesos.resolucion.modelos import PRIVILEGIO_AUTORIZADOR_POR_PLANO
+from control_accesos.resolucion.politicas import (
+    CrearPoliticasAutoridad,
+    DecisionAutoridad,
+)
 
 # Identificador del módulo para la bitácora de errores.
 MODULO_AUTORIZADOR_BROKER = "resolucion.autorizador_broker"
@@ -52,6 +60,7 @@ class AutorizadorBroker:
         canal_control,
         resolutor_privilegios,
         registrador_errores=None,
+        politicas=None,
     ):
         """Inicializa el autorizador con el canal SP y el resolutor inyectados.
 
@@ -61,6 +70,8 @@ class AutorizadorBroker:
             resolutor_privilegios: resolutor cuyo `ResolverPrivilegiosEfectivos`
                 devuelve la vista de privilegios efectivos del llamante.
             registrador_errores (BitacoraErrores | None): bitácora opcional.
+            politicas (PoliticasAutoridad | None): políticas de autoridad; None
+                las construye desde la configuración del proyecto.
 
         Raises:
             ValueError: si falta el canal o el resolutor.
@@ -75,8 +86,11 @@ class AutorizadorBroker:
         self._canal_control = canal_control
         self._resolutor_privilegios = resolutor_privilegios
         self._registrador_errores = registrador_errores
+        self._politicas = politicas or CrearPoliticasAutoridad(
+            ConfiguracionApp.Cargar()
+        )
 
-    def ValidarAutoridad(self, identidad_llamante, objeto):
+    def ValidarAutoridad(self, identidad_llamante, objeto, privilegio=None):
         """Indica si el llamante tiene la autoridad para gestionar el objeto.
 
         Re-resuelve SIEMPRE los privilegios vigentes (sin cache), de modo que un
@@ -85,25 +99,37 @@ class AutorizadorBroker:
         Args:
             identidad_llamante (IdentidadLlamante): identidad del llamante.
             objeto (ObjetoSecurable): objeto sobre el que se va a escribir.
+            privilegio (str | None): privilegio que se pretende otorgar.
 
         Returns:
-            bool: True si el llamante tiene el privilegio autorizador del plano.
+            bool: True si la política del plano de control lo autoriza.
 
         Raises:
-            ErrorPrivilegiosInsuficientes: si no hay identidad que evaluar (no
-                se afirma autoridad, fail-safe).
+            ErrorIdentidadNoResuelta: si no hay identidad que evaluar.
+            ErrorObjetivoInaccesible: si la ACL no puede consultarse.
         """
-        vista = self._resolutor_privilegios.ResolverPrivilegiosEfectivos(
-            identidad_llamante, objeto
+        return self._Decidir(identidad_llamante, objeto, privilegio).autorizado
+
+    def _Decidir(self, identidad_llamante, objeto, privilegio):
+        """Aplica la política del plano de control sobre una lectura nueva."""
+        if objeto.plano is not Plano.CONTROL:
+            # El broker no ejecuta fuera del plano de control (fail-safe).
+            return DecisionAutoridad(
+                autorizado=False,
+                explicacion=(
+                    "el modo broker solo ejecuta en el plano de control; este "
+                    "objeto se otorga con la credencial del llamante"
+                ),
+            )
+        politica = self._politicas.ParaPlano(objeto.plano)
+        vista = politica.ResolverVista(
+            self._resolutor_privilegios, identidad_llamante, objeto
         )
-        if not vista.FueConsultaExitosa:
-            return False
-        autorizador = PRIVILEGIO_AUTORIZADOR_POR_PLANO.get(objeto.plano)
-        if autorizador is None:
-            # Sin autoridad declarada para el plano (no debe ocurrir) no se
-            # autoriza a ciegas: nadie ejecuta.
-            return False
-        return vista.TieneElPrivilegio(autorizador)
+        return politica.Decidir(
+            identidad_llamante,
+            vista,
+            privilegio or PRIVILEGIO_AUTORIZADOR_POR_PLANO[objeto.plano],
+        )
 
     def EjecutarOtorgamiento(self, item, identidad_llamante):
         """Valida la autoridad del llamante y, si la tiene, otorga con el SP.
@@ -115,7 +141,7 @@ class AutorizadorBroker:
         Raises:
             ErrorPrivilegiosInsuficientes: si el llamante no tiene la autoridad.
         """
-        self._ExigirAutoridad(identidad_llamante, item.objeto)
+        self._ExigirAutoridad(identidad_llamante, item)
         return self._canal_control.EjecutarOtorgamiento(item)
 
     def EjecutarRevocacion(self, item, identidad_llamante):
@@ -128,27 +154,73 @@ class AutorizadorBroker:
         Raises:
             ErrorPrivilegiosInsuficientes: si el llamante no tiene la autoridad.
         """
-        self._ExigirAutoridad(identidad_llamante, item.objeto)
+        self._ExigirAutoridad(identidad_llamante, item)
         return self._canal_control.EjecutarRevocacion(item)
 
-    def _ExigirAutoridad(self, identidad_llamante, objeto):
+    def _ExigirAutoridad(self, identidad_llamante, item):
         """Bloquea la escritura si el llamante no tiene la autoridad requerida.
 
         Args:
             identidad_llamante (IdentidadLlamante): identidad del llamante.
-            objeto (ObjetoSecurable): objeto sobre el que se escribe.
+            item (ItemGrant): ítem que se pretende escribir.
 
         Raises:
-            ErrorPrivilegiosInsuficientes: si no hay identidad o falta el
-                privilegio autorizador; la escritura NO se ejecuta.
+            ErrorPrivilegiosInsuficientes: si la política no lo autoriza; la
+                escritura NO se ejecuta.
         """
-        if not self.ValidarAutoridad(identidad_llamante, objeto):
-            autorizador = PRIVILEGIO_AUTORIZADOR_POR_PLANO.get(
-                objeto.plano, "el privilegio autorizador"
+        decision = self._Decidir(identidad_llamante, item.objeto, item.privilegio)
+        if decision.autorizado:
+            return
+        motivo = decision.explicacion or (
+            f"le falta el privilegio {decision.privilegio_faltante}"
+        )
+        raise ErrorPrivilegiosInsuficientes(
+            f"[{MODULO_AUTORIZADOR_BROKER}] Escritura en modo broker "
+            f"bloqueada sobre {item.objeto.tipo.value} "
+            f"'{item.objeto.identificador}': el llamante {motivo}."
+        )
+
+
+class CanalControlBroker(CanalControl):
+    """Canal del plano de control que escribe siempre a través del autorizador.
+
+    Lo usa la composición de la App como canal de ejecución: cada escritura
+    revalida la autoridad del llamante (design.md D4). Las lecturas se delegan
+    sin cambios en el canal envuelto.
+    """
+
+    def __init__(self, autorizador, canal_lectura, identidad_llamante):
+        """Inicializa el canal para el llamante de la acción.
+
+        Args:
+            autorizador (AutorizadorBroker): cerrojo que ejecuta la escritura.
+            canal_lectura (CanalControl): canal para consultar la ACL.
+            identidad_llamante (IdentidadLlamante | None): llamante de esta
+                composición; sin identidad no se escribe nada.
+
+        Raises:
+            ValueError: si falta el autorizador o el canal.
+        """
+        if autorizador is None or canal_lectura is None:
+            raise ValueError(
+                "El canal broker requiere el autorizador y el canal de lectura."
             )
-            raise ErrorPrivilegiosInsuficientes(
-                f"[{MODULO_AUTORIZADOR_BROKER}] Escritura en modo broker "
-                f"bloqueada sobre {objeto.tipo.value} "
-                f"'{objeto.identificador}': el llamante no tiene {autorizador} "
-                f"sobre el objeto (autorización por llamante, design.md D2)."
-            )
+        self._autorizador = autorizador
+        self._canal_lectura = canal_lectura
+        self._identidad_llamante = identidad_llamante
+
+    def EjecutarOtorgamiento(self, item):
+        """Revalida la autoridad del llamante y otorga."""
+        self._autorizador.EjecutarOtorgamiento(item, self._identidad_llamante)
+
+    def EjecutarRevocacion(self, item):
+        """Revalida la autoridad del llamante y revoca."""
+        self._autorizador.EjecutarRevocacion(item, self._identidad_llamante)
+
+    def ListarGrantsVigentes(self, objeto):
+        """Permisos vigentes escribibles del objeto."""
+        return self._canal_lectura.ListarGrantsVigentes(objeto)
+
+    def ListarGrantsParaAutoridad(self, objeto):
+        """Permisos del objeto para evaluar autoridad."""
+        return self._canal_lectura.ListarGrantsParaAutoridad(objeto)

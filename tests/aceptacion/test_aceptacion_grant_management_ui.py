@@ -7,18 +7,27 @@ Cada test está trazable 1:1 a un `Scenario` del delta
 nombre del escenario va en el docstring). Reutiliza los servicios, presentador,
 controlador y escritores ya probados, sin red y con dobles. Cambiar el delta
 exige actualizar esta suite en el mismo paso (regla de trazabilidad).
+
+El change `ui-uso-real` modifica varios de esos requisitos (tarea H.2): los
+escenarios de autorización se comprueban con las políticas de la App, donde el
+plano de control exige autoridad de administración y el plano de datos delega la
+decisión en Unity Catalog.
 """
 
 from pathlib import Path
 
 import pytest
 
-from control_accesos.autenticacion.modelos import IdentidadLlamante
+from control_accesos.autenticacion.modelos import Grupo, IdentidadLlamante
 from control_accesos.bitacora.escritores_remotos import BitacoraEventosRemota
 from control_accesos.canales.reales.descubrimiento_principales import (
     DescubridorPrincipales,
 )
 from control_accesos.canales.reales.descubrimiento_uc import DescubridorUc
+from control_accesos.canales.simulados.canales_simulados import (
+    CanalControlSimulado,
+    CanalDatosSimulado,
+)
 from control_accesos.configuracion.configuracion_app import ConfiguracionApp
 from control_accesos.dominio.enumeraciones import (
     EstadoItem,
@@ -42,7 +51,8 @@ from control_accesos.pipeline.reportador import (
     TRAZABILIDAD_ITINERARIO_COMPLETO,
 )
 from control_accesos.pipeline.reporte_lote import ReporteLoteGrant
-from control_accesos.resolucion.modelos import MensajePrivilegiosInsuficientes
+from control_accesos.resolucion.politicas import CrearPoliticasAutoridad
+from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.controlador import ControladorGrantsUi
 from control_accesos.ui.estado_sesion import EstadoSesionGrantsUi
 from control_accesos.ui.presentador import PresentadorGrantsUi
@@ -64,19 +74,56 @@ LLAMANTE = Principal("caller@example.com", TipoPrincipal.USUARIO)
 DESTINO = Principal("destino@example.com", TipoPrincipal.USUARIO)
 VENTAS = ObjetoSecurable("ventas", TipoObjeto.CATALOGO)
 FINANZAS = ObjetoSecurable("finanzas", TipoObjeto.CATALOGO)
+ALMACEN = ObjetoSecurable("wh-ventas", TipoObjeto.SQL_WAREHOUSE)
+OTRO_ALMACEN = ObjetoSecurable("wh-finanzas", TipoObjeto.SQL_WAREHOUSE)
+GRUPO = "equipo"
 
 
-def _Identidad():
-    return IdentidadLlamante(principal=LLAMANTE)
+def _Identidad(*grupos):
+    return IdentidadLlamante(
+        principal=LLAMANTE,
+        grupos=tuple(Grupo(identificador=g, nombre=g) for g in grupos),
+    )
+
+
+def _DisponibilidadApp(*administrados):
+    """Disponibilidad con las políticas de la App.
+
+    `GRUPO` tiene `CAN_MANAGE` sobre los objetos `administrados`; sobre los
+    demás no hay ningún otorgamiento.
+    """
+    canal_control = CanalControlSimulado()
+    for objeto in administrados:
+        canal_control.ConfigurarGrantsVigentes(
+            objeto,
+            [
+                ItemGrant(
+                    Principal(GRUPO, TipoPrincipal.GRUPO), "CAN_MANAGE", objeto
+                )
+            ],
+        )
+    resolutor = ResolutorPrivilegiosEfectivos(
+        canal_datos=CanalDatosSimulado(), canal_control=canal_control
+    )
+    return ServicioDisponibilidadOpciones(
+        resolutor,
+        politicas=CrearPoliticasAutoridad(ConfiguracionApp.Cargar()),
+    )
+
+
+def _BloqueoDeControl():
+    """Mensaje de bloqueo que produce la App en el plano de control."""
+    (resultado,) = _DisponibilidadApp().Evaluar(
+        [ALMACEN], ["CAN_USE"], _Identidad(GRUPO)
+    )
+    return resultado.mensaje
 
 
 def _Controlador():
     return ControladorGrantsUi(
         servicio_descubrimiento=_Descubrimiento(),
         servicio_solicitud=ServicioSolicitudGrantsUi(),
-        servicio_disponibilidad=ServicioDisponibilidadOpciones(
-            _ResolutorFalso({})
-        ),
+        servicio_disponibilidad=_DisponibilidadApp(),
         servicio_previsualizacion=_Previsualizacion(),
         servicio_ejecucion=_Ejecucion(),
         presentador=PresentadorGrantsUi(),
@@ -153,39 +200,22 @@ class _Ejecucion:
         return _Reporte()
 
 
-class _ResolutorFalso:
-    def __init__(self, privilegios_por_objeto):
-        self._privilegios = privilegios_por_objeto
-
-    def ResolverPrivilegiosEfectivos(self, identidad, objeto):
-        return _VistaFalsa(self._privilegios.get(objeto.identificador, ()))
-
-
-class _VistaFalsa:
-    def __init__(self, privilegios):
-        self._privilegios = {p.upper() for p in privilegios}
-
-    def TieneElPrivilegio(self, privilegio):
-        return privilegio.upper() in self._privilegios
-
-
 def _Item(privilegio):
     return ItemGrant(principal=DESTINO, privilegio=privilegio, objeto=VENTAS)
 
 
 def _ClasificacionMixta():
-    motivo = MensajePrivilegiosInsuficientes(
-        objeto=VENTAS, plano=Plano.DATOS,
-        privilegio_requerido="MODIFY", privilegio_faltante="MANAGE",
-    )
+    """Un ítem de datos ejecutable y uno de control bloqueado por autoridad."""
+    bloqueado = ItemGrant(DESTINO, "CAN_USE", ALMACEN)
+    motivo = _BloqueoDeControl()
     return ClasificacionPreFlight(
         items_ejecutables=(_Item("SELECT"),),
         items_bloqueados=(
             ResultadoItem.PrivilegiosInsuficientes(
-                _Item("MODIFY"), causa=motivo.ComoTexto()
+                bloqueado, causa=motivo.ComoTexto()
             ),
         ),
-        mensajes_por_item={_Item("MODIFY"): motivo},
+        mensajes_por_item={bloqueado: motivo},
     )
 
 
@@ -236,11 +266,17 @@ def TestEscenarioContextoOTokenNoValido():
 
 def TestEscenarioDosUsuariosConPrivilegiosDistintos():
     """Dos usuarios con privilegios distintos: cada sesión autoriza por su identidad."""
-    servicio = ServicioDisponibilidadOpciones(
-        _ResolutorFalso({VENTAS.identificador: {"SELECT"}})
-    )
-    r = servicio.Evaluar([VENTAS], ["SELECT"], _Identidad())
-    assert r[0].estado == EstadoDisponibilidad.DISPONIBLE
+    servicio = _DisponibilidadApp(ALMACEN)
+
+    estados = [
+        servicio.Evaluar([ALMACEN], ["CAN_USE"], identidad)[0].estado
+        for identidad in (_Identidad(GRUPO), _Identidad("ajeno"))
+    ]
+
+    assert estados == [
+        EstadoDisponibilidad.DISPONIBLE,
+        EstadoDisponibilidad.NO_DISPONIBLE,
+    ]
 
 
 def TestEscenarioNoHerenciaDeCredencialesDeLaApp():
@@ -267,8 +303,7 @@ def TestEscenarioEjecucionBrokerAutorizada():
 
 def TestEscenarioBloqueoSinAutoridadAunqueElSpPueda():
     """Bloqueo sin autoridad aunque el SP pueda ejecutar: sin privilegio no se ejecuta."""
-    servicio = ServicioDisponibilidadOpciones(_ResolutorFalso({VENTAS.identificador: ()}))
-    r = servicio.Evaluar([VENTAS], ["SELECT"], _Identidad())
+    r = _DisponibilidadApp().Evaluar([ALMACEN], ["CAN_USE"], _Identidad(GRUPO))
     assert r[0].estado == EstadoDisponibilidad.NO_DISPONIBLE
 
 
@@ -348,20 +383,18 @@ def TestEscenarioCambioDeTipoConSeleccionPrevia():
 
 def TestEscenarioObjetoSinAutorizacion():
     """Objeto sin autorización para el privilegio elegido."""
-    servicio = ServicioDisponibilidadOpciones(_ResolutorFalso({VENTAS.identificador: ()}))
-    assert servicio.Evaluar([VENTAS], ["SELECT"], _Identidad())[0].estado == (
-        EstadoDisponibilidad.NO_DISPONIBLE
+    (resultado,) = _DisponibilidadApp().Evaluar(
+        [ALMACEN], ["CAN_USE"], _Identidad(GRUPO)
     )
+    assert resultado.estado == EstadoDisponibilidad.NO_DISPONIBLE
+    assert resultado.mensaje.privilegio_requerido == "CAN_USE"
 
 
 def TestEscenarioSeleccionConDisponibilidadMixta():
     """Selección con disponibilidad mixta."""
-    servicio = ServicioDisponibilidadOpciones(
-        _ResolutorFalso(
-            {VENTAS.identificador: {"SELECT"}, FINANZAS.identificador: ()}
-        )
+    r = _DisponibilidadApp(ALMACEN).Evaluar(
+        [ALMACEN, OTRO_ALMACEN], ["CAN_USE"], _Identidad(GRUPO)
     )
-    r = servicio.Evaluar([VENTAS, FINANZAS], ["SELECT"], _Identidad())
     assert [d.estado for d in r] == [
         EstadoDisponibilidad.DISPONIBLE,
         EstadoDisponibilidad.NO_DISPONIBLE,
@@ -507,20 +540,17 @@ def TestEscenarioFalloDeBitacoraDespuesDeProcesar():
 
 def TestEscenarioFlujoCompletoEnEspanol():
     """Flujo completo comprensible en español."""
-    assert "Privilegios insuficientes" in MensajePrivilegiosInsuficientes(
-        objeto=VENTAS, plano=Plano.DATOS,
-        privilegio_requerido="SELECT", privilegio_faltante="MANAGE",
-    ).ComoTexto()
+    assert "Privilegios insuficientes" in _BloqueoDeControl().ComoTexto()
 
 
 def TestEscenarioMensajePrivilegiosInsuficientes():
     """Mensaje de privilegios insuficientes (objeto, plano, requerido, faltante)."""
-    mensaje = MensajePrivilegiosInsuficientes(
-        objeto=VENTAS, plano=Plano.DATOS,
-        privilegio_requerido="SELECT", privilegio_faltante="MANAGE",
-    )
-    assert mensaje.privilegio_requerido == "SELECT"
-    assert mensaje.privilegio_faltante == "MANAGE"
+    mensaje = _BloqueoDeControl()
+    assert mensaje.objeto == ALMACEN
+    assert mensaje.plano is Plano.CONTROL
+    assert mensaje.privilegio_requerido == "CAN_USE"
+    assert mensaje.privilegio_faltante == "CAN_MANAGE"
+    assert "ni directo ni heredado" in mensaje.ComoTexto()
 
 
 # ------------------------------------------------------------------- #

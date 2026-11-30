@@ -1,142 +1,95 @@
-"""Integral `free` de ejecución 1 a 1 con restauración (tarea 7.3).
+"""Integral `free` de ejecución 1 a 1 con restauración (C9 7.3).
 
-Change C9 (`web-ui-minimalista`), capability `grant-management-ui`.
+Change C9 (`web-ui-minimalista`), capability `grant-management-ui`; migrada por
+`ui-uso-real` (tarea H.2) a la composición de la App corregida: antes usaba la
+coincidencia exacta del privilegio y aceptaba tanto el éxito como el rechazo.
 
-Verifica contra `andresFree` un flujo 1 a 1 real por el canal SQL de producción
-(`CanalSqlDatos` sobre la Statement Execution API del CLI):
+Verifica contra `andresFree`:
 
-- `ServicioEjecucionGrantsUi` despacha a `ProcesarDesdeEntradas`: GRANT real,
-  verificable con `SHOW GRANT`; el reporte por ítem refleja el resultado real;
-- un ítem incompatible con la matriz se bloquea SIN emitir GRANT;
-- revocación en `finally` (sin estado residual).
+- un GRANT real 1 a 1 se reporta `otorgado`, es verificable con `SHOW GRANTS` y
+  usa la credencial del llamante;
+- un ítem incompatible con la matriz no llega a la ejecución;
+- los objetos son efímeros y el grant se revoca en `finally`.
 
-Sin CLI o sin warehouse, el módulo se SALTA con motivo. El privilegio exacto y
-el catálogo se ajustan contra el workspace al desplegar (semántica C3 de
-coincidencia exacta).
+Sin CLI o sin warehouse, el módulo se SALTA con motivo.
 """
 
 import shutil
 
 import pytest
 
-from control_accesos.autenticacion.servicio import ServicioIdentidadLlamante
-from control_accesos.canales.reales.canal_sql_datos import CanalSqlDatos
-from control_accesos.canales.simulados.canales_simulados import CanalControlSimulado
-from control_accesos.configuracion.configuracion_app import ConfiguracionApp
-from control_accesos.dominio.enumeraciones import EstadoItem, TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import (
-    ItemGrant,
-    ObjetoSecurable,
-    Principal,
-    SolicitudGrant,
-)
-from control_accesos.pipeline.pipeline_grants import PipelineGrants
-from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython
-from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
-from control_accesos.ui.servicio_ejecucion import ServicioEjecucionGrantsUi
-from adaptador_auth_databricks import ProveedorIdentidadScimCli
-from adaptador_sql_databricks import (
-    DescubrirWarehouseServerless,
-    SesionSqlDatabricks,
-)
+import soporte_ui_integral as soporte
+from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
+from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 
 pytestmark = pytest.mark.free
 
-# Privilegios de prueba sobre CATALOGO (matriz): válido y reversible vs. inválido.
-PRIVILEGIO_VALIDO = "READ METADATA"
+ENTORNO = soporte.ENTORNO_FREE
+PRIVILEGIO_VALIDO = "SELECT"
 PRIVILEGIO_INVALIDO = "CAN_USE"
 
 
-@pytest.fixture(scope="module")
-def vertical():
-    """Compone identidad, canal real y pipeline de ejecución 1 a 1."""
+@pytest.fixture(scope="module", autouse=True)
+def _ExigirCli():
+    """Salta el módulo si no hay CLI de Databricks."""
     if shutil.which("databricks") is None:
-        pytest.skip("El CLI de Databricks no está instalado; se requiere para la integral.")
-    warehouse_id = DescubrirWarehouseServerless()
-    if warehouse_id is None:
-        pytest.skip("andresFree no expone un SQL warehouse serverless.")
-    sesion = SesionSqlDatabricks(warehouse_id=warehouse_id)
+        pytest.skip("El CLI de Databricks no está instalado.")
 
-    canal_datos = CanalSqlDatos(sesion_sql=sesion)
-    # Canal de control simulado (solo datos en esta integral; el plano de control
-    # broker se verifica con el gate desplegado de la App).
-    canal_control = CanalControlSimulado()
-    resolutor = ResolutorPrivilegiosEfectivos(
-        canal_datos=canal_datos, canal_control=canal_control
+
+@pytest.fixture(scope="module")
+def objetos_uc():
+    """Objetos efímeros de Unity Catalog; se eliminan siempre."""
+    with soporte.ObjetosUcTemporales(ENTORNO) as objetos:
+        yield objetos
+
+
+def _Previsualizar(monkeypatch, tabla, privilegio):
+    bitacora = soporte.Componer(monkeypatch, ENTORNO)
+    vertical = soporte.composicion.CrearVerticalUi(
+        soporte.ConfiguracionApp.Cargar()
     )
-    identidad = ServicioIdentidadLlamante(
-        proveedor=ProveedorIdentidadScimCli()
-    ).ObtenerIdentidadLlamante()
-
-    pipeline = PipelineGrants(
-        canal_datos=canal_datos,
-        canal_control=canal_control,
-        identidad_llamante=identidad,
-        resolutor_privilegios=resolutor,
-        agregador_lote=AgregadorReporteLotePython(),
+    controlador = vertical.controlador
+    controlador.SeleccionarObjetos(
+        [ObjetoSecurable(tabla, TipoObjeto.TABLA_DELTA)]
     )
-    return {
-        "servicio": ServicioEjecucionGrantsUi(pipeline),
-        "canal_datos": canal_datos,
-        "identidad": identidad,
-        "catalogo": ConfiguracionApp.Cargar().catalogo,
-        "beneficiario": identidad.principal.identificador,
-    }
-
-
-def _Objeto(vertical):
-    return ObjetoSecurable(identificador=vertical["catalogo"], tipo=TipoObjeto.CATALOGO)
-
-
-def _Item(vertical, privilegio):
-    beneficiario = Principal(
-        identificador=vertical["beneficiario"], tipo=TipoPrincipal.USUARIO
+    controlador.SeleccionarPrivilegios([privilegio])
+    controlador.SeleccionarPrincipales(
+        [Principal(ENTORNO.grupo, TipoPrincipal.GRUPO)]
     )
-    return ItemGrant(principal=beneficiario, privilegio=privilegio, objeto=_Objeto(vertical))
+    return vertical, bitacora
 
 
-def _TieneGrant(canal_datos, objeto, principal, privilegio):
-    privilegio_buscado = privilegio.upper()
-    return any(
-        grant.privilegio == privilegio_buscado
-        and grant.principal.identificador.lower() == principal.lower()
-        for grant in canal_datos.ListarGrantsVigentes(objeto)
-    )
-
-
-def TestEjecucion1A1OtorgaVerificaYRevoca(vertical):
-    """GRANT 1 a 1 real, verificable con SHOW GRANT, con revocación en finally."""
-    item = _Item(vertical, PRIVILEGIO_VALIDO)
+def TestEjecucion1A1OtorgaVerificaYRevoca(monkeypatch, objetos_uc):
+    sesion, nombres = objetos_uc
+    tabla = nombres["tabla"]
+    vertical, bitacora = _Previsualizar(monkeypatch, tabla, PRIVILEGIO_VALIDO)
+    controlador = vertical.controlador
     try:
-        reporte = vertical["servicio"].Ejecutar(
-            SolicitudGrant.Crear(item.principal, [PRIVILEGIO_VALIDO], item.objeto),
-            vertical["identidad"],
+        controlador.Previsualizar(vertical.identidad)
+
+        (fila,) = controlador.ConfirmarYEejecutar(vertical.identidad)
+
+        assert fila.estado == "otorgado", fila.detalle
+        assert soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
+        assert "ejecución: credencial del llamante" in (
+            bitacora.eventos[0]["detalle"]
         )
-        # Resultado real por ítem: otorgado o, si la semántica C3 exacta lo
-        # bloquea, privilegios insuficientes (nunca fallo de transporte).
-        assert [linea.estado for linea in reporte.lineas] in (
-            [EstadoItem.OTORGADO],
-            [EstadoItem.PRIVILEGIOS_INSUFICIENTES],
-        )
-        if reporte.lineas[0].estado is EstadoItem.OTORGADO:
-            assert _TieneGrant(
-                vertical["canal_datos"], item.objeto,
-                item.principal.identificador, PRIVILEGIO_VALIDO,
-            ), "Tras otorgar, SHOW GRANT debe reportar el privilegio."
     finally:
-        # Restauración: revocar el privilegio si se otorgó (sin estado residual).
-        vertical["canal_datos"].EjecutarRevocacion(item)
+        soporte.RevocarSelect(sesion, tabla, ENTORNO.grupo)
+    assert not soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
 
 
-def TestItemIncompatibleConLaMatrizSeBloqueaSinGrant(vertical):
-    """Un privilegio fuera de la matriz se bloquea y no emite GRANT."""
-    item = _Item(vertical, PRIVILEGIO_INVALIDO)
-
-    reporte = vertical["servicio"].Ejecutar(
-        SolicitudGrant.Crear(item.principal, [PRIVILEGIO_INVALIDO], item.objeto),
-        vertical["identidad"],
+def TestItemIncompatibleConLaMatrizSeBloqueaSinGrant(monkeypatch, objetos_uc):
+    sesion, nombres = objetos_uc
+    consulta = f"SHOW GRANTS ON TABLE {nombres['tabla']}"
+    antes = sesion.sql(consulta)
+    vertical, bitacora = _Previsualizar(
+        monkeypatch, nombres["tabla"], PRIVILEGIO_INVALIDO
     )
 
-    assert [linea.estado for linea in reporte.lineas] == [EstadoItem.FALLIDO], (
-        "El privilegio fuera de la matriz debe bloquearse como fallido, sin GRANT."
-    )
+    with pytest.raises(Exception) as error:
+        vertical.controlador.Previsualizar(vertical.identidad)
+
+    assert PRIVILEGIO_INVALIDO in str(error.value)
+    assert bitacora.eventos == []
+    assert sesion.sql(consulta) == antes

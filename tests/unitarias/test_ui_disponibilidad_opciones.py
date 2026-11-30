@@ -11,8 +11,9 @@ Contrato que fija esta prueba, sobre `ResolutorPrivilegiosEfectivos` inyectado:
 - **disponibilidad mixta**: algunos objetos disponibles y otros no;
 - **error de resolución** distinguido del bloqueo (`ERROR_RESOLUCION`), sin
   afirmar ni negar el privilegio;
-- **sin reglas alternativas** por `admins`/`CAN_MANAGE`: tener `MANAGE` no
-  habilita `SELECT` (coincidencia exacta de C3, sin expansión de jerarquías).
+- **sin política inyectada** rige la coincidencia exacta: tener `MANAGE` no
+  habilita `SELECT`. La política de autoridad de la App se prueba en
+  `tests/funcionales/test_uso_real_cableado_autoridad.py`.
 
 El resolutor es un doble con `ResolverPrivilegiosEfectivos(identidad, objeto)`.
 """
@@ -96,9 +97,9 @@ def TestCombinacionNoDisponibleConMensajeEstructurado():
     assert resultado.estado == EstadoDisponibilidad.NO_DISPONIBLE
     assert isinstance(resultado.mensaje, MensajePrivilegiosInsuficientes)
     assert resultado.mensaje.privilegio_requerido == "SELECT"
-    assert resultado.mensaje.privilegio_faltante == "MANAGE"
+    assert resultado.mensaje.privilegio_faltante == "SELECT"
     assert resultado.mensaje.objeto.identificador == CATALOGO_A
-    assert "MANAGE" in resultado.mensaje.ComoTexto()
+    assert "SELECT" in resultado.mensaje.ComoTexto()
 
 
 def TestDisponibilidadMixta():
@@ -150,8 +151,8 @@ def TestSinReglasAlternativasPorAdminsOCanManage():
     )
 
 
-def TestPlanoDeControlUsaCanManageComoAutoridad():
-    """En el plano de control el privilegio faltante se reporta como CAN_MANAGE."""
+def TestSinPoliticaElFaltanteEsElPrivilegioComprobado():
+    """Sin política inyectada el mensaje nombra el privilegio comprobado."""
     objeto = ObjetoSecurable(identificador=CLUSTER_ID, tipo=TipoObjeto.COMPUTO_CLASICO)
     resolutor = ResolutorFalso({CLUSTER_ID: ()})
     servicio = ServicioDisponibilidadOpciones(resolutor)
@@ -159,7 +160,7 @@ def TestPlanoDeControlUsaCanManageComoAutoridad():
     resultados = servicio.Evaluar([objeto], ["CAN_ATTACH_TO"], identidad_llamante=object())
 
     assert resultados[0].estado == EstadoDisponibilidad.NO_DISPONIBLE
-    assert resultados[0].mensaje.privilegio_faltante == "CAN_MANAGE"
+    assert resultados[0].mensaje.privilegio_faltante == "CAN_ATTACH_TO"
 
 
 def TestSinPrivilegiosEsDisponible():

@@ -89,7 +89,7 @@ def TestEscenarioLote1aNnormalizadoPorObjetoYPrivilegio():
          y, dentro de cada objeto, los privilegios en su orden de entrada.
     """
     principal = Principal(identificador="user@example.com", tipo="usuario")
-    privilegios = ["SELECT", "INSERT"]
+    privilegios = ["SELECT", "MODIFY"]
     objetos = [
         ObjetoSecurable(identificador="tabla1", tipo=TipoObjeto.TABLA_DELTA),
         ObjetoSecurable(identificador="tabla2", tipo=TipoObjeto.TABLA_DELTA),
@@ -114,7 +114,7 @@ def TestEscenarioLoteNa1NormalizadoPorPrincipalYPrivilegio():
         Principal(identificador="user2@example.com", tipo="usuario"),
         Principal(identificador="user3@example.com", tipo="usuario"),
     ]
-    privilegios = ["SELECT", "INSERT"]
+    privilegios = ["SELECT", "MODIFY"]
     objeto = ObjetoSecurable(identificador="tabla1", tipo=TipoObjeto.TABLA_DELTA)
     lote = SolicitudLoteGrant(
         principales=principales, privilegios=privilegios, objetos=[objeto]

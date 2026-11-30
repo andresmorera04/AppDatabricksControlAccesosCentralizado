@@ -48,3 +48,7 @@ class ErrorObjetivoInaccesible(ErrorResolucionPrivilegios):
         """
         super().__init__(mensaje)
         self.objeto = objeto
+
+
+class ErrorConfiguracionPoliticaAutoridad(ErrorResolucionPrivilegios):
+    """La política de autoridad falta en la configuración o no se reconoce."""

@@ -66,21 +66,37 @@ class ErrorListadoUc(RuntimeError):
     """Fallo del listado UC con la credencial OBO, distinguible del vacío."""
 
 
+# Listados que el token OBO no puede obtener por REST (no hay scope de Apps que
+# los cubra) y se consultan por la sesión SQL del llamante (scope `sql`).
+PLANTILLA_SHOW_VOLUMENES = "SHOW VOLUMES IN {catalogo}.{esquema}"
+SENTENCIA_SHOW_EXTERNAL_LOCATIONS = "SHOW EXTERNAL LOCATIONS"
+
+# Columna con el nombre en cada listado SQL.
+COLUMNA_NOMBRE_VOLUMEN = 1
+COLUMNA_NOMBRE_EXTERNAL_LOCATION = 0
+
+
 class DescubridorUc:
     """Lista objetos de Unity Catalog con la credencial OBO del llamante.
 
     Attributes:
         cliente: cliente SDK (`WorkspaceClient`) OBO, con los servicios
             `catalogs`, `schemas` y `tables` (cada uno con `list(...)`).
+        sesion_sql: sesión SQL del llamante (`.sql()`), para volúmenes y
+            external locations.
     """
 
-    def __init__(self, cliente, limite=None, registrador_errores=None):
+    def __init__(
+        self, cliente, limite=None, registrador_errores=None, sesion_sql=None
+    ):
         """Inicializa el descubridor con el cliente OBO inyectado.
 
         Args:
             cliente: `WorkspaceClient` OBO con `catalogs`, `schemas` y `tables`.
             limite (int | None): tope de elementos por listado; None no limita.
             registrador_errores (BitacoraErrores | None): bitácora opcional.
+            sesion_sql: sesión SQL OBO; sin ella los listados por SQL fallan de
+                forma controlada.
 
         Raises:
             ValueError: si el cliente no expone los servicios UC con `list`.
@@ -89,6 +105,7 @@ class DescubridorUc:
         self._cliente = cliente
         self._limite = limite
         self._registrador_errores = registrador_errores
+        self._sesion_sql = sesion_sql
 
     @staticmethod
     def _validar_cliente(cliente):
@@ -102,9 +119,7 @@ class DescubridorUc:
             "catalogs",
             "schemas",
             "tables",
-            "volumes",
             "registered_models",
-            "external_locations",
             "connections",
         ):
             servicio = getattr(cliente, nombre_servicio, None)
@@ -167,11 +182,16 @@ class DescubridorUc:
         Returns:
             tuple[ObjetoUcDescubierto, ...]: volúmenes, en el orden del servicio.
         """
+        sentencia = PLANTILLA_SHOW_VOLUMENES.format(
+            catalogo=_Entrecomillar(catalogo), esquema=_Entrecomillar(esquema)
+        )
         return self._Listar(
-            lambda: self._cliente.volumes.list(
-                catalog_name=catalogo, schema_name=esquema
+            lambda: self._ConsultarSql(sentencia),
+            _ObjetoDeFila(
+                TipoObjeto.VOLUMEN,
+                COLUMNA_NOMBRE_VOLUMEN,
+                prefijo=f"{catalogo}.{esquema}.",
             ),
-            _ObjetoSecurableTresPartes(catalogo, esquema, TipoObjeto.VOLUMEN),
         )
 
     def ListarModelosMl(self, catalogo, esquema):
@@ -198,8 +218,10 @@ class DescubridorUc:
             tuple[ObjetoUcDescubierto, ...]: external locations, en orden.
         """
         return self._Listar(
-            lambda: self._cliente.external_locations.list(),
-            _ObjetoSecurableUnaParte(TipoObjeto.EXTERNAL_LOCATION),
+            lambda: self._ConsultarSql(SENTENCIA_SHOW_EXTERNAL_LOCATIONS),
+            _ObjetoDeFila(
+                TipoObjeto.EXTERNAL_LOCATION, COLUMNA_NOMBRE_EXTERNAL_LOCATION
+            ),
         )
 
     def ListarConexiones(self):
@@ -212,6 +234,14 @@ class DescubridorUc:
             lambda: self._cliente.connections.list(),
             _ObjetoSecurableUnaParte(TipoObjeto.CONNECTION),
         )
+
+    def _ConsultarSql(self, sentencia):
+        """Ejecuta un listado por la sesión SQL del llamante."""
+        if self._sesion_sql is None:
+            raise RuntimeError(
+                "No hay una sesión SQL del llamante para este listado."
+            )
+        return self._sesion_sql.sql(sentencia)
 
     def _Listar(self, operacion, traductor):
         """Materializa el listado caminando el iterador y lo acota por límite.
@@ -260,6 +290,23 @@ class DescubridorUc:
             )
         except Exception:  # noqa: BLE001 - la bitácora nunca propaga
             return
+
+
+def _Entrecomillar(identificador):
+    """Entrecomilla un identificador SQL escapando los backticks."""
+    return "`" + str(identificador).replace("`", "``") + "`"
+
+
+def _ObjetoDeFila(tipo, columna, prefijo=""):
+    """Devuelve un traductor de fila SQL a `ObjetoUcDescubierto` (o None)."""
+
+    def traducir(fila):
+        nombre = _TextoONulo(fila[columna])
+        if nombre is None:
+            return None
+        return ObjetoUcDescubierto(tipo=tipo, identificador=f"{prefijo}{nombre}")
+
+    return traducir
 
 
 def _TextoONulo(valor):

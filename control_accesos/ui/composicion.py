@@ -32,11 +32,17 @@ from control_accesos.canales.reales.sesion_sql_remota import SesionSqlRemota
 from control_accesos.canales.reales.transporte_permisos_mixto import (
     TransportePermisosMixto,
 )
+from control_accesos.dominio.enumeraciones import Plano
 from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
 from control_accesos.pipeline.pipeline_grants import PipelineGrants
 from control_accesos.pipeline.planificador import Planificador
 from control_accesos.pipeline.pre_flight import PreFlight
 from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython
+from control_accesos.resolucion.autorizador_broker import (
+    AutorizadorBroker,
+    CanalControlBroker,
+)
+from control_accesos.resolucion.politicas import CrearPoliticasAutoridad
 from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.controlador import ControladorGrantsUi
 from control_accesos.ui.fabrica_contexto import FabricaContextoLlamante
@@ -76,11 +82,13 @@ class VerticalUi:
     identidad: object
 
 
-def CrearVerticalUi(configuracion):
+def CrearVerticalUi(configuracion, estado_sesion=None):
     """Construye la vertical completa (controlador + identidad OBO).
 
     Args:
         configuracion (ConfiguracionApp): configuración única del proyecto.
+        estado_sesion (EstadoSesionGrantsUi | None): estado de confirmación
+            que persiste entre interacciones; None crea uno efímero.
 
     Returns:
         VerticalUi: controlador listo para la pantalla Streamlit y la identidad
@@ -91,27 +99,14 @@ def CrearVerticalUi(configuracion):
             token OBO o no se puede componer el contexto (la App lo muestra y
             deshabilita la ejecución).
     """
+    # Primero las políticas: una configuración inválida impide clasificar.
+    politicas = CrearPoliticasAutoridad(configuracion)
     contexto_llamante = FabricaContextoLlamante(
         configuracion=configuracion
     ).CrearContexto()
     contexto_broker = FabricaContextoBroker(configuracion=configuracion).CrearContexto()
 
     consultora = ConsultoraMatrizPrivilegios()
-
-    # Resolutores: disponibilidad con canal de control SP (lectura de ACL) y
-    # canal de datos OBO (design.md D2 broker).
-    resolutor = ResolutorPrivilegiosEfectivos(
-        canal_datos=contexto_llamante.canal_datos,
-        canal_control=contexto_broker.canal_control,
-    )
-
-    # Ejecución: canal de control mixto (apps -> OBO, resto -> SP).
-    transporte_mixto = TransportePermisosMixto(
-        transporte_apps_obo=ClientePermisosSdk(
-            contexto_llamante.cliente_workspace
-        ),
-        transporte_control_sp=ClientePermisosSdk(contexto_broker.cliente_sp),
-    )
 
     # Auditoría con identidad de la App (INSERT vía Statement Execution).
     sesion_auditoria = SesionSqlRemota(
@@ -126,12 +121,39 @@ def CrearVerticalUi(configuracion):
         sesion=sesion_auditoria, configuracion=configuracion
     )
 
+    # Resolutores: disponibilidad con canal de control SP (lectura de ACL) y
+    # canal de datos OBO (design.md D2 broker).
+    resolutor = ResolutorPrivilegiosEfectivos(
+        canal_datos=contexto_llamante.canal_datos,
+        canal_control=contexto_broker.canal_control,
+        registrador_errores=registrador_errores,
+    )
+
+    # Ejecución: canal de control mixto (apps -> OBO, resto -> SP).
+    transporte_mixto = TransportePermisosMixto(
+        transporte_apps_obo=ClientePermisosSdk(
+            contexto_llamante.cliente_workspace
+        ),
+        transporte_control_sp=ClientePermisosSdk(contexto_broker.cliente_sp),
+    )
+
     canal_control_ejecucion = CanalControlComputo(
         transporte=transporte_mixto, registrador_errores=registrador_errores
     )
+    # Cada escritura del plano de control revalida la autoridad del llamante.
+    canal_control_broker = CanalControlBroker(
+        autorizador=AutorizadorBroker(
+            canal_control=canal_control_ejecucion,
+            resolutor_privilegios=resolutor,
+            registrador_errores=registrador_errores,
+            politicas=politicas,
+        ),
+        canal_lectura=canal_control_ejecucion,
+        identidad_llamante=contexto_llamante.identidad,
+    )
     pipeline = PipelineGrants(
         canal_datos=contexto_llamante.canal_datos,
-        canal_control=canal_control_ejecucion,
+        canal_control=canal_control_broker,
         consultora=consultora,
         identidad_llamante=contexto_llamante.identidad,
         resolutor_privilegios=resolutor,
@@ -139,6 +161,8 @@ def CrearVerticalUi(configuracion):
         registrador_errores=registrador_errores,
         agregador_lote=AgregadorReporteLotePython(),
         identidad_ejecucion=IDENTIDAD_EJECUCION_BROKER,
+        politicas=politicas,
+        usa_credencial_llamante=_CriterioDeEscritura(transporte_mixto),
     )
 
     # Descubrimiento: SCIM-SP, UC-OBO y control SP/OBO.
@@ -149,6 +173,7 @@ def CrearVerticalUi(configuracion):
         descubridor_principales=contexto_broker.descubridor_principales,
         descubridor_uc=DescubridorUc(
             cliente=contexto_llamante.cliente_workspace,
+            sesion_sql=contexto_llamante.sesion_sql,
             limite=contexto_broker.limite_opciones,
         ),
         descubridor_control=DescubridorControl(
@@ -161,19 +186,50 @@ def CrearVerticalUi(configuracion):
 
     previsualizacion = ServicioPrevisualizacionGrants(
         Planificador(),
-        PreFlight(consultora=consultora, resolutor_privilegios=resolutor),
+        PreFlight(
+            consultora=consultora,
+            resolutor_privilegios=resolutor,
+            politicas=politicas,
+        ),
     )
 
     controlador = ControladorGrantsUi(
         servicio_descubrimiento=descubrimiento,
         servicio_solicitud=ServicioSolicitudGrantsUi(consultora=consultora),
-        servicio_disponibilidad=ServicioDisponibilidadOpciones(resolutor),
+        servicio_disponibilidad=ServicioDisponibilidadOpciones(
+            resolutor, politicas=politicas
+        ),
         servicio_previsualizacion=previsualizacion,
         servicio_ejecucion=ServicioEjecucionGrantsUi(pipeline),
         presentador=PresentadorGrantsUi(),
         consultora=consultora,
+        estado=estado_sesion,
         redactor=RedactorSecretos(),
+        registrador_errores=registrador_errores,
     )
     return VerticalUi(
         controlador=controlador, identidad=contexto_llamante.identidad
     )
+
+
+def _CriterioDeEscritura(transporte_mixto):
+    """Criterio de la bitácora: qué objetos escribe la credencial del llamante.
+
+    El plano de datos se ejecuta siempre con la sesión SQL del llamante; en el
+    plano de control decide el mismo enrutamiento que escribe la ACL.
+
+    Args:
+        transporte_mixto (TransportePermisosMixto): transporte de ejecución.
+
+    Returns:
+        Callable[[ObjetoSecurable], bool]: criterio por objeto.
+    """
+
+    def UsaCredencialDelLlamante(objeto):
+        if objeto.plano is Plano.DATOS:
+            return True
+        return transporte_mixto.UsaCredencialDelLlamante(
+            CanalControlComputo.RecursoDeTipo(objeto.tipo)
+        )
+
+    return UsaCredencialDelLlamante

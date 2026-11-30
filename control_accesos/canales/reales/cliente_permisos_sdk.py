@@ -29,7 +29,10 @@ esos mensajes con sus patrones declarativos (design D6).
 """
 
 from control_accesos.canales.errores import ErrorCanal
-from control_accesos.canales.reales.entrada_acl import EntradaAcl
+from control_accesos.canales.reales.entrada_acl import (
+    EntradaAcl,
+    EntradaAclAutoridad,
+)
 from control_accesos.dominio.enumeraciones import TipoPrincipal
 from control_accesos.dominio.modelos import Principal
 
@@ -117,6 +120,51 @@ class ClientePermisosSdk:
                 if nivel is None:
                     continue
                 entradas.append(EntradaAcl(principal=principal, nivel=nivel))
+        return tuple(entradas)
+
+    def LeerAclParaAutoridad(self, recurso, identificador):
+        """Lee la ACL completa del objeto para evaluar quién lo administra.
+
+        A diferencia de `LeerAcl`, incluye los niveles heredados con su marca y
+        el objeto del que heredan (change `ui-uso-real`, design.md D3). Su
+        resultado no es escribible: la escritura se compone siempre desde
+        `LeerAcl`.
+
+        Args:
+            recurso (str): recurso de la Permissions API.
+            identificador (str): id del objeto; vacío para recursos singleton.
+
+        Returns:
+            tuple[EntradaAclAutoridad, ...]: una entrada por nivel de cada
+                otorgatario identificable.
+
+        Raises:
+            ErrorCanal: si el objeto no existe o el transporte falla.
+        """
+        try:
+            objeto = self.cliente.permissions.get(recurso, identificador)
+        except Exception as error:  # noqa: BLE001 - se traduce a canal
+            raise self._TraducirExcepcion(error)
+
+        entradas = []
+        for acl in objeto.access_control_list or ():
+            principal = _PrincipalDesdeEntrada(acl)
+            if principal is None:
+                continue
+            for permiso in acl.all_permissions or ():
+                nivel = _NivelDePermiso(permiso)
+                if nivel is None:
+                    continue
+                heredado = bool(getattr(permiso, "inherited", False))
+                padres = getattr(permiso, "inherited_from_object", None) or ()
+                entradas.append(
+                    EntradaAclAutoridad(
+                        principal=principal,
+                        nivel=nivel,
+                        heredado=heredado,
+                        heredado_de=str(padres[0]) if heredado and padres else None,
+                    )
+                )
         return tuple(entradas)
 
     def EscribirAcl(self, recurso, identificador, entradas):

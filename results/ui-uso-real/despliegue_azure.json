@@ -1,0 +1,34 @@
+{
+  "prueba": "H.3 verificación de despliegue en Azure",
+  "fecha": "2026-11-30",
+  "app": "securitymanager",
+  "app_status": "RUNNING",
+  "compute_status": "ACTIVE",
+  "despliegue": "SUCCEEDED",
+  "health_check": {
+    "ruta": "/_stcore/health",
+    "codigo": 200,
+    "cuerpo": "ok"
+  },
+  "user_api_scopes": [
+    "sql",
+    "apps",
+    "catalog.catalogs",
+    "catalog.schemas",
+    "catalog.tables",
+    "catalog.connections",
+    "workspace.workspace"
+  ],
+  "effective_user_api_scopes": [
+    "apps",
+    "catalog.catalogs",
+    "catalog.connections",
+    "catalog.schemas",
+    "catalog.tables",
+    "iam.access-control:read",
+    "iam.current-user:read",
+    "sql",
+    "workspace.workspace"
+  ],
+  "scopes_elevados_presentes": []
+}

@@ -5,8 +5,8 @@ Change C9 (`web-ui-minimalista`), capability `grant-management-ui`, tarea 3.5.
 Capa de aplicación entre el resolutor de privilegios efectivos (C3) y la vista:
 evalúa, para cada objeto descubierto, si el llamante puede otorgar los
 privilegios seleccionados, sin añadir ninguna regla de autorización propia. La
-semántica es exactamente la de C3 (coincidencia del privilegio solicitado; no
-hay expansión de jerarquías ni atajos por `admins`/`CAN_MANAGE`):
+regla la aporta la política de autoridad inyectada (change `ui-uso-real`), la
+misma que usa el pre-flight; sin política se exige la coincidencia exacta:
 
 - resuelve **una vez por objeto** dentro de la acción (los objetos se
   desduplican conservando el orden de aparición);
@@ -24,10 +24,8 @@ from typing import Optional
 
 from control_accesos.dominio.modelos import ObjetoSecurable
 from control_accesos.resolucion.errores import ErrorResolucionPrivilegios
-from control_accesos.resolucion.modelos import (
-    MensajePrivilegiosInsuficientes,
-    PRIVILEGIO_AUTORIZADOR_POR_PLANO,
-)
+from control_accesos.resolucion.modelos import MensajePrivilegiosInsuficientes
+from control_accesos.resolucion.politicas import PoliticasAutoridad
 
 # Identificador del módulo para trazas y mensajes (convención del proyecto).
 MODULO_DISPONIBILIDAD_UI = "ui.servicio_disponibilidad"
@@ -52,12 +50,15 @@ class DisponibilidadObjeto:
         mensaje (MensajePrivilegiosInsuficientes | None): dato estructurado del
             bloqueo, cuando el estado es NO_DISPONIBLE.
         detalle_error (str | None): descripción del fallo de resolución.
+        indicacion (str | None): orientación sobre la autoridad cuando la
+            decisión está delegada.
     """
 
     objeto: ObjetoSecurable
     estado: EstadoDisponibilidad
     mensaje: Optional[MensajePrivilegiosInsuficientes] = None
     detalle_error: Optional[str] = None
+    indicacion: Optional[str] = None
 
 
 class ServicioDisponibilidadOpciones:
@@ -73,11 +74,13 @@ class ServicioDisponibilidadOpciones:
             `TieneElPrivilegio(privilegio)`.
     """
 
-    def __init__(self, resolutor_privilegios):
+    def __init__(self, resolutor_privilegios, politicas=None):
         """Inicializa el servicio con el resolutor inyectado.
 
         Args:
             resolutor_privilegios: resolutor real o doble en pruebas.
+            politicas (PoliticasAutoridad | None): política por plano; None
+                exige la coincidencia exacta del privilegio.
 
         Raises:
             ValueError: si el resolutor es nulo (fail-fast de cableado).
@@ -88,6 +91,7 @@ class ServicioDisponibilidadOpciones:
                 "el servicio de disponibilidad de opciones."
             )
         self._resolutor = resolutor_privilegios
+        self._politicas = politicas or PoliticasAutoridad.PorDefecto()
 
     def Evaluar(self, objetos, privilegios, identidad_llamante):
         """Evalúa la disponibilidad de cada objeto para los privilegios dados.
@@ -125,9 +129,10 @@ class ServicioDisponibilidadOpciones:
                 no disponible (algún privilegio faltante, con su mensaje
                 estructurado) o error de resolución.
         """
+        politica = self._politicas.ParaPlano(objeto.plano)
         try:
-            vista = self._resolutor.ResolverPrivilegiosEfectivos(
-                identidad_llamante, objeto
+            vista = politica.ResolverVista(
+                self._resolutor, identidad_llamante, objeto
             )
         except ErrorResolucionPrivilegios as excepcion:
             return DisponibilidadObjeto(
@@ -136,18 +141,24 @@ class ServicioDisponibilidadOpciones:
                 detalle_error=str(excepcion),
             )
 
+        indicacion = None
         for privilegio in privilegios:
-            if not vista.TieneElPrivilegio(privilegio):
+            decision = politica.Decidir(identidad_llamante, vista, privilegio)
+            if not decision.autorizado:
                 return DisponibilidadObjeto(
                     objeto=objeto,
                     estado=EstadoDisponibilidad.NO_DISPONIBLE,
                     mensaje=self._MensajePrivilegiosInsuficientes(
-                        objeto, privilegio
+                        objeto, privilegio, decision
                     ),
                 )
+            if decision.indicacion is not None:
+                indicacion = decision.indicacion.value
 
         return DisponibilidadObjeto(
-            objeto=objeto, estado=EstadoDisponibilidad.DISPONIBLE
+            objeto=objeto,
+            estado=EstadoDisponibilidad.DISPONIBLE,
+            indicacion=indicacion,
         )
 
     @staticmethod
@@ -165,25 +176,21 @@ class ServicioDisponibilidadOpciones:
         )
 
     @staticmethod
-    def _MensajePrivilegiosInsuficientes(objeto, privilegio):
-        """Construye el bloqueo estructurado de C3 (sin regla nueva).
-
-        La autoridad faltante es la declarada por plano en
-        `PRIVILEGIO_AUTORIZADOR_POR_PLANO` (MANAGE en datos, CAN_MANAGE en
-        control), exactamente como hace el pre-flight de C3.
+    def _MensajePrivilegiosInsuficientes(objeto, privilegio, decision):
+        """Construye el bloqueo estructurado con la autoridad evaluada.
 
         Args:
             objeto (ObjetoSecurable): objeto evaluado.
-            privilegio (str): privilegio solicitado que el llamante no tiene.
+            privilegio (str): privilegio solicitado.
+            decision (DecisionAutoridad): decisión de la política.
 
         Returns:
             MensajePrivilegiosInsuficientes: dato del bloqueo.
         """
-        plano = objeto.plano
         return MensajePrivilegiosInsuficientes(
             objeto=objeto,
-            plano=plano,
+            plano=objeto.plano,
             privilegio_requerido=privilegio,
-            privilegio_faltante=PRIVILEGIO_AUTORIZADOR_POR_PLANO.get(plano)
-            or privilegio,
+            privilegio_faltante=decision.privilegio_faltante,
+            explicacion=decision.explicacion,
         )

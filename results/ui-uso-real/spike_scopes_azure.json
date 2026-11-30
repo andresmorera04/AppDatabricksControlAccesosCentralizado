@@ -1,0 +1,47 @@
+{
+  "prueba": "2.7-catalogo-scopes-apps (réplica cross-cloud, ui-uso-real H.3)",
+  "fecha": "2026-11-30",
+  "app": "securitymanager",
+  "entorno": "andresAzureDev (Azure Databricks)",
+  "metodo": "databricks apps create-update con update_mask=user_api_scopes: los 7 scopes base más un candidato por intento",
+  "intentos": [
+    {
+      "scope_candidato": "access-management",
+      "resultado": "rechazado",
+      "error": "Error: The specified scope access-management is not a valid scope. Please refer to the documentation for valid scopes."
+    },
+    {
+      "scope_candidato": "scim",
+      "resultado": "rechazado",
+      "error": "Error: The specified scope scim is not a valid scope. Please refer to the documentation for valid scopes."
+    },
+    {
+      "scope_candidato": "clusters",
+      "resultado": "rechazado",
+      "error": "Error: The specified scope clusters is not a valid scope. Please refer to the documentation for valid scopes."
+    }
+  ],
+  "estado_final_app": {
+    "user_api_scopes": [
+      "sql",
+      "apps",
+      "catalog.catalogs",
+      "catalog.schemas",
+      "catalog.tables",
+      "catalog.connections",
+      "workspace.workspace"
+    ],
+    "effective_user_api_scopes": [
+      "apps",
+      "catalog.catalogs",
+      "catalog.connections",
+      "catalog.schemas",
+      "catalog.tables",
+      "iam.access-control:read",
+      "iam.current-user:read",
+      "sql",
+      "workspace.workspace"
+    ],
+    "compute_status": "STOPPED"
+  }
+}

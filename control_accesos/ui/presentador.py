@@ -19,6 +19,9 @@ from dataclasses import dataclass
 from typing import Optional
 
 from control_accesos.dominio.enumeraciones import EstadoItem
+from control_accesos.pipeline.reportador import (
+    TRAZABILIDAD_ITINERARIO_BLOQUEADO,
+)
 from control_accesos.dominio.modelos import ResultadoItem
 
 # Identificador del módulo para trazas y mensajes (convención del proyecto).
@@ -27,6 +30,46 @@ MODULO_PRESENTADOR = "ui.presentador"
 # Estado de presentación de un ítem ejecutable en la previsualización (no es un
 # estado final del dominio: aún no se ejecutó).
 ESTADO_PREVISUALIZACION_EJECUTABLE = "ejecutable"
+
+
+# Encabezados del motivo según la causa de que un ítem no se otorgara.
+MOTIVO_RECHAZO_AUTORIDAD = "Rechazo por autoridad"
+MOTIVO_FALLO_TECNICO = "Fallo técnico"
+MOTIVO_SOLICITUD_NO_VALIDA = "Solicitud no válida"
+PLANTILLA_MOTIVO = (
+    "{encabezado} al otorgar {privilegio} sobre {tipo} '{objeto}' a "
+    "'{principal}'. Causa: {causa}"
+)
+
+
+def _MotivoComprensible(item, estado, detalle, se_intento):
+    """Explica en español por qué un ítem no se otorgó.
+
+    Args:
+        item (ItemGrant): ítem afectado.
+        estado (EstadoItem): estado final del ítem.
+        detalle (str | None): causa informada.
+        se_intento (bool): False si se bloqueó antes de ejecutar.
+
+    Returns:
+        str | None: motivo, o None si el ítem se otorgó.
+    """
+    if estado is EstadoItem.OTORGADO:
+        return None
+    if estado is EstadoItem.PRIVILEGIOS_INSUFICIENTES:
+        encabezado = MOTIVO_RECHAZO_AUTORIDAD
+    elif se_intento:
+        encabezado = MOTIVO_FALLO_TECNICO
+    else:
+        encabezado = MOTIVO_SOLICITUD_NO_VALIDA
+    return PLANTILLA_MOTIVO.format(
+        encabezado=encabezado,
+        privilegio=item.privilegio,
+        tipo=item.objeto.tipo.value,
+        objeto=item.objeto.identificador,
+        principal=item.principal.identificador,
+        causa=detalle or "sin detalle informado",
+    )
 
 
 @dataclass(frozen=True)
@@ -47,6 +90,10 @@ class FilaPresentacion:
             (bloqueos por privilegios insuficientes), desde el dato estructurado.
         privilegio_faltante (str | None): autoridad faltante para poder
             otorgarlo, desde el dato estructurado.
+        indicacion (str | None): orientación sobre la autoridad de un ítem
+            ejecutable cuando la decisión está delegada; nunca bloquea.
+        motivo (str | None): explicación en español de un ítem no otorgado, con
+            objeto, operación y causa; distingue autoridad de fallo técnico.
     """
 
     principal_identificador: str
@@ -59,6 +106,8 @@ class FilaPresentacion:
     trazabilidad: tuple
     privilegio_requerido: Optional[str] = None
     privilegio_faltante: Optional[str] = None
+    indicacion: Optional[str] = None
+    motivo: Optional[str] = None
 
 
 class PresentadorGrantsUi:
@@ -78,13 +127,16 @@ class PresentadorGrantsUi:
         """
         filas = []
 
+        decisiones = getattr(clasificacion, "decisiones_por_item", {})
         for item in clasificacion.items_ejecutables:
+            indicacion = getattr(decisiones.get(item), "indicacion", None)
             filas.append(
                 self._FilaDesdeItem(
                     item,
                     estado=ESTADO_PREVISUALIZACION_EJECUTABLE,
                     detalle=None,
                     trazabilidad=(),
+                    indicacion=getattr(indicacion, "value", None),
                 )
             )
 
@@ -135,7 +187,7 @@ class PresentadorGrantsUi:
     # ------------------------------------------------------------------ #
 
     @staticmethod
-    def _FilaDesdeItem(item, estado, detalle, trazabilidad):
+    def _FilaDesdeItem(item, estado, detalle, trazabilidad, indicacion=None):
         """Construye una fila desde un `ItemGrant` (sin resultado)."""
         return FilaPresentacion(
             principal_identificador=item.principal.identificador,
@@ -146,12 +198,17 @@ class PresentadorGrantsUi:
             estado=estado,
             detalle=detalle,
             trazabilidad=tuple(trazabilidad),
+            indicacion=indicacion,
         )
 
     @staticmethod
     def _FilaDesdeResultado(resultado, motivo=None):
         """Construye una fila desde un `ResultadoItem` (bloqueado en pre-flight)."""
         return FilaPresentacion(
+            motivo=_MotivoComprensible(
+                resultado.item, resultado.estado, resultado.detalle,
+                se_intento=False,
+            ),
             principal_identificador=resultado.item.principal.identificador,
             principal_tipo=resultado.item.principal.tipo.value,
             privilegio=resultado.item.privilegio,
@@ -177,6 +234,10 @@ class PresentadorGrantsUi:
         """Construye una fila desde una `LineaReporte` del reporte."""
         motivo = linea.motivo_insuficiencia
         return FilaPresentacion(
+            motivo=_MotivoComprensible(
+                linea.item, linea.estado, linea.detalle,
+                se_intento=linea.trazabilidad != TRAZABILIDAD_ITINERARIO_BLOQUEADO,
+            ),
             principal_identificador=linea.item.principal.identificador,
             principal_tipo=linea.item.principal.tipo.value,
             privilegio=linea.item.privilegio,
