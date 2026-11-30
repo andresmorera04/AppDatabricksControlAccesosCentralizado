@@ -48,11 +48,21 @@ class TransportePermisosMixto:
         """Lee la ACL del recurso con el transporte que le corresponde."""
         return self._ParaRecurso(recurso).LeerAcl(recurso, identificador)
 
+    def LeerAclParaAutoridad(self, recurso, identificador):
+        """Lee la ACL completa (con heredados) para evaluar autoridad."""
+        return self._ParaRecurso(recurso).LeerAclParaAutoridad(
+            recurso, identificador
+        )
+
     def EscribirAcl(self, recurso, identificador, entradas):
         """Escribe la ACL del recurso con el transporte que le corresponde."""
         return self._ParaRecurso(recurso).EscribirAcl(
             recurso, identificador, entradas
         )
+
+    def UsaCredencialDelLlamante(self, recurso):
+        """Indica si el recurso se escribe con la credencial OBO del llamante."""
+        return self._ParaRecurso(recurso) is self._transporte_apps_obo
 
     def _ParaRecurso(self, recurso):
         """Elige el transporte según el recurso (apps -> OBO, resto -> SP)."""

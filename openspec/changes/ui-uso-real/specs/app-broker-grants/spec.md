@@ -51,3 +51,32 @@ En modo broker, toda operación ejecutada con la identidad de la App SHALL estar
 
 - **WHEN** un ítem del plano de control se previsualiza como ejecutable y la autoridad del llamante no ha cambiado
 - **THEN** la validación previa del broker al ejecutar llega a la misma decisión que la previsualización
+
+### Requirement: Aislamiento entre llamantes y auditoría con usuario OBO
+
+El sistema SHALL resolver la autorización con la identidad y grupos del llamante, SHALL NO compartirla entre llamantes y SHALL registrar cada cambio con el usuario OBO que lo provoca. El detalle del evento SHALL declarar la identidad con la que se escribió cada cambio: la de la App solo cuando escribe su service principal y la credencial del llamante en los demás casos. Un ítem bloqueado o rechazado por autoridad SHALL NO declarar identidad ni base de autoridad.
+
+#### Scenario: Dos llamantes con autoridad distinta
+
+- **WHEN** dos usuarios utilizan la App con privilegios efectivos diferentes
+- **THEN** cada uno solo ejecuta lo que su propia autorización valida, aunque la ejecución use la misma identidad de App
+
+#### Scenario: Evento con usuario OBO e identidad de ejecución
+
+- **WHEN** en modo broker se ejecuta un cambio que escribe el service principal de la App
+- **THEN** la bitácora registra el usuario OBO del llamante y el detalle del evento indica que la ejecución usó la identidad de la App
+
+#### Scenario: Cambio escrito con la credencial del llamante
+
+- **WHEN** en modo broker se otorga un privilegio sobre un objeto de Unity Catalog o sobre una Databricks App
+- **THEN** el detalle del evento indica que la ejecución usó la credencial del llamante y no menciona la identidad de la App
+
+#### Scenario: Evento que resume cambios escritos con distintas identidades
+
+- **WHEN** un evento resume cambios escritos con la identidad de la App y con la credencial del llamante
+- **THEN** su detalle declara ambas
+
+#### Scenario: Ítem que no llegó a escribirse
+
+- **WHEN** un ítem queda bloqueado en la clasificación previa o por la revalidación del broker al ejecutar
+- **THEN** su evento no declara identidad de ejecución ni base de autoridad

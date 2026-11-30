@@ -35,7 +35,7 @@ class TestNormalizacionLotes:
         orden de entrada.
         """
         principal = Principal(identificador="user@example.com", tipo="usuario")
-        privilegios = ["SELECT", "INSERT"]
+        privilegios = ["SELECT", "MODIFY"]
         objetos = [
             ObjetoSecurable(
                 identificador="catalogo1.schema1.tabla1", tipo=TipoObjeto.TABLA_DELTA
@@ -56,11 +56,11 @@ class TestNormalizacionLotes:
         assert len(items) == 6
         esperado = [
             ItemGrant(principal=principal, privilegio="SELECT", objeto=objetos[0]),
-            ItemGrant(principal=principal, privilegio="INSERT", objeto=objetos[0]),
+            ItemGrant(principal=principal, privilegio="MODIFY", objeto=objetos[0]),
             ItemGrant(principal=principal, privilegio="SELECT", objeto=objetos[1]),
-            ItemGrant(principal=principal, privilegio="INSERT", objeto=objetos[1]),
+            ItemGrant(principal=principal, privilegio="MODIFY", objeto=objetos[1]),
             ItemGrant(principal=principal, privilegio="SELECT", objeto=objetos[2]),
-            ItemGrant(principal=principal, privilegio="INSERT", objeto=objetos[2]),
+            ItemGrant(principal=principal, privilegio="MODIFY", objeto=objetos[2]),
         ]
         assert items == esperado
 
@@ -77,7 +77,7 @@ class TestNormalizacionLotes:
             Principal(identificador="user2@example.com", tipo="usuario"),
             Principal(identificador="user3@example.com", tipo="usuario"),
         ]
-        privilegios = ["SELECT", "INSERT"]
+        privilegios = ["SELECT", "MODIFY"]
         objeto = ObjetoSecurable(
             identificador="catalogo1.schema1.tabla1", tipo=TipoObjeto.TABLA_DELTA
         )
@@ -90,11 +90,11 @@ class TestNormalizacionLotes:
         assert len(items) == 6
         esperado = [
             ItemGrant(principal=principales[0], privilegio="SELECT", objeto=objeto),
-            ItemGrant(principal=principales[0], privilegio="INSERT", objeto=objeto),
+            ItemGrant(principal=principales[0], privilegio="MODIFY", objeto=objeto),
             ItemGrant(principal=principales[1], privilegio="SELECT", objeto=objeto),
-            ItemGrant(principal=principales[1], privilegio="INSERT", objeto=objeto),
+            ItemGrant(principal=principales[1], privilegio="MODIFY", objeto=objeto),
             ItemGrant(principal=principales[2], privilegio="SELECT", objeto=objeto),
-            ItemGrant(principal=principales[2], privilegio="INSERT", objeto=objeto),
+            ItemGrant(principal=principales[2], privilegio="MODIFY", objeto=objeto),
         ]
         assert items == esperado
 

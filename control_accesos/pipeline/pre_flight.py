@@ -26,10 +26,8 @@ from dataclasses import dataclass, field
 from control_accesos.dominio.modelos import ResultadoItem
 from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
 from control_accesos.resolucion.errores import ErrorResolucionPrivilegios
-from control_accesos.resolucion.modelos import (
-    MensajePrivilegiosInsuficientes,
-    PRIVILEGIO_AUTORIZADOR_POR_PLANO,
-)
+from control_accesos.resolucion.modelos import MensajePrivilegiosInsuficientes
+from control_accesos.resolucion.politicas import PoliticasAutoridad
 
 # Causa reportada cuando no hay identidad del llamante: sin a quién mirar no
 # se afirma ningún privilegio, y así lo dice el bloqueo (fail-safe).
@@ -66,11 +64,14 @@ class ClasificacionPreFlight:
         mensajes_por_item (dict): ítem bloqueado por privilegios ->
             `MensajePrivilegiosInsuficientes`, para que el reporte y la
             interfaz consulten cada campo en lugar de parsear texto.
+        decisiones_por_item (dict): ítem autorizado -> `DecisionAutoridad`,
+            con la base de la autoridad para la bitácora.
     """
 
     items_ejecutables: tuple
     items_bloqueados: tuple
     mensajes_por_item: dict = field(default_factory=dict)
+    decisiones_por_item: dict = field(default_factory=dict)
 
     def mensaje_de_bloqueo(self, item):
         """Devuelve el mensaje estructurado de un ítem bloqueado.
@@ -89,7 +90,8 @@ class ClasificacionPreFlight:
 class PreFlight:
     """Fase que clasifica los ítems contra la matriz y los privilegios."""
 
-    def __init__(self, consultora=None, resolutor_privilegios=None):
+    def __init__(self, consultora=None, resolutor_privilegios=None,
+                 politicas=None):
         """Inicializa la fase con sus dependencias inyectadas.
 
         Args:
@@ -102,11 +104,15 @@ class PreFlight:
                 resolutor del eje de privilegios efectivos del llamante
                 (capability `caller-privilege-resolution`). Con None, la fase
                 se limita al eje de la matriz, como en C1.
+            politicas (PoliticasAutoridad | None): política de autoridad por
+                plano. Con None se exige la coincidencia exacta del privilegio
+                (ruta CLI/lote).
         """
         self._consultora = (
             ConsultoraMatrizPrivilegios() if consultora is None else consultora
         )
         self._resolutor_privilegios = resolutor_privilegios
+        self._politicas = politicas or PoliticasAutoridad.PorDefecto()
 
     def Clasificar(self, items, identidad_llamante=None):
         """Clasifica una lista de ítems en ejecutables y bloqueados.
@@ -182,6 +188,7 @@ class PreFlight:
         ejecutables_finales = []
         bloqueados_por_privilegios = []
         mensajes_por_item = {}
+        decisiones_por_item = {}
 
         for item in items_ejecutables:
             if identidad_llamante is None:
@@ -207,11 +214,15 @@ class PreFlight:
                 )
                 continue
 
-            if resolucion.TieneElPrivilegio(item.privilegio):
+            decision = self._politicas.ParaPlano(item.objeto.plano).Decidir(
+                identidad_llamante, resolucion, item.privilegio
+            )
+            if decision.autorizado:
                 ejecutables_finales.append(item)
+                decisiones_por_item[item] = decision
                 continue
 
-            mensaje = self._ConstruirMensaje(item)
+            mensaje = self._ConstruirMensaje(item, decision)
             bloqueados_por_privilegios.append(
                 ResultadoItem.PrivilegiosInsuficientes(
                     item, causa=mensaje.ComoTexto()
@@ -223,6 +234,7 @@ class PreFlight:
             items_ejecutables=tuple(ejecutables_finales),
             items_bloqueados=tuple(items_bloqueados) + tuple(bloqueados_por_privilegios),
             mensajes_por_item=mensajes_por_item,
+            decisiones_por_item=decisiones_por_item,
         )
 
     def _ResolverObjetos(self, items, identidad_llamante):
@@ -245,10 +257,10 @@ class PreFlight:
         # cada objeto se consulta exactamente una vez por corrida.
         for objeto in dict.fromkeys(item.objeto for item in items):
             try:
-                resoluciones[objeto] = (
-                    self._resolutor_privilegios.ResolverPrivilegiosEfectivos(
-                        identidad_llamante, objeto
-                    )
+                resoluciones[objeto] = self._politicas.ParaPlano(
+                    objeto.plano
+                ).ResolverVista(
+                    self._resolutor_privilegios, identidad_llamante, objeto
                 )
             except ErrorResolucionPrivilegios as error_de_consulta:
                 # El fallo de lectura se archiva por objeto para clasificar
@@ -258,29 +270,23 @@ class PreFlight:
         return resoluciones
 
     @staticmethod
-    def _ConstruirMensaje(item):
+    def _ConstruirMensaje(item, decision):
         """Construye el dato del bloqueo por falta de privilegios.
 
-        El privilegio faltante es la autoridad que el llamante necesita sobre
-        el objeto para poder otorgar el privilegio solicitado (declarada por
-        plano en `PRIVILEGIO_AUTORIZADOR_POR_PLANO`), no el privilegio que la
-        solicitud pretende conceder.
+        El privilegio faltante es la autoridad que la política vigente evaluó y
+        no encontró, que no tiene por qué ser el privilegio solicitado.
 
         Args:
             item (ItemGrant): ítem bloqueado por este eje.
+            decision (DecisionAutoridad): decisión de la política.
 
         Returns:
             MensajePrivilegiosInsuficientes: mensaje estructurado del bloqueo.
         """
-        plano = item.objeto.plano
         return MensajePrivilegiosInsuficientes(
             objeto=item.objeto,
-            plano=plano,
+            plano=item.objeto.plano,
             privilegio_requerido=item.privilegio,
-            # Si el plano no tiene autoridad declarada (no debe ocurrir con
-            # los dos planos actuales), se reporta el propio privilegio: así
-            # el mensaje nunca afirma un privilegio inventado.
-            privilegio_faltante=(
-                PRIVILEGIO_AUTORIZADOR_POR_PLANO.get(plano) or item.privilegio
-            ),
+            privilegio_faltante=decision.privilegio_faltante,
+            explicacion=decision.explicacion,
         )

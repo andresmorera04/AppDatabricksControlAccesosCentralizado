@@ -191,3 +191,22 @@ El sistema SHALL representar el bloqueo por falta de privilegios como un dato co
 
 - **WHEN** un ítem del plano de datos termina en `privilegios_insuficientes` por el rechazo de Unity Catalog
 - **THEN** el mensaje presenta el motivo reportado por Unity Catalog y no afirma una comprobación propia del sistema
+
+### Requirement: Errores del resolutor controlados y trazables
+
+Cuando la consulta de otorgamientos vigentes falle por una causa distinta de la falta de privilegios del llamante (objeto inexistente, error de transporte, respuesta inválida del servicio), el sistema SHALL capturar el error, registrarlo en la bitácora de errores con su detalle estructurado y clasificar los afectados como `fallido` sin afectar a los demás, salvo con decisión delegada.
+
+#### Scenario: Objeto inexistente
+
+- **WHEN** la consulta del canal responde que el objeto objetivo no existe, en un plano sin decisión delegada
+- **THEN** el sistema registra el error controlado y clasifica los ítems de ese objeto como `fallido`, nunca como `privilegios_insuficientes`
+
+#### Scenario: Fallo de transporte o respuesta inválida
+
+- **WHEN** el canal no puede consultar los otorgamientos por un fallo de transporte o una respuesta malformada, en un plano sin decisión delegada
+- **THEN** el sistema registra el error controlado y clasifica los ítems afectados como `fallido`, continuando con los demás ítems
+
+#### Scenario: Fallo de consulta con decisión delegada
+
+- **WHEN** la consulta de otorgamientos de un objeto del plano de datos falla bajo la decisión delegada
+- **THEN** el sistema registra el error controlado, mantiene el ítem ejecutable y su estado final es el que resulte de la ejecución, sin clasificarlo como `privilegios_insuficientes` por la consulta

@@ -71,6 +71,12 @@ class ServicioDescubrimientoUi:
         self._descubridor_principales = descubridor_principales
         self._descubridor_uc = descubridor_uc
         self._descubridor_control = descubridor_control
+        # Nombres legibles de los objetos descubiertos en esta acción.
+        self._etiquetas = {}
+
+    def EtiquetaDe(self, objeto):
+        """Nombre legible del objeto descubierto, o su identificador."""
+        return self._etiquetas.get(objeto, objeto.identificador)
 
     # ------------------------------------------------------------------ #
     # Principals (SCIM con el service principal, contexto broker).
@@ -260,7 +266,13 @@ class ServicioDescubrimientoUi:
                 f"objetos del plano de control: {excepcion}"
             ) from excepcion
 
-        return tuple(
-            ObjetoSecurable(identificador=objeto.identificador, tipo=objeto.tipo)
-            for objeto in descubiertos
-        )
+        objetos = []
+        for descubierto in descubiertos:
+            objeto = ObjetoSecurable(
+                identificador=descubierto.identificador, tipo=descubierto.tipo
+            )
+            nombre = getattr(descubierto, "nombre", None)
+            if nombre:
+                self._etiquetas[objeto] = nombre
+            objetos.append(objeto)
+        return tuple(objetos)

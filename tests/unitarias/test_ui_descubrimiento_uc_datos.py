@@ -82,6 +82,21 @@ class ClienteUcFalso:
         self.connections = connections or ServicioListadoFalso()
 
 
+class SesionListadosFalsa:
+    """Sesión SQL del llamante para `SHOW VOLUMES` y `SHOW EXTERNAL LOCATIONS`."""
+
+    def __init__(self, volumenes=(), ubicaciones=()):
+        self._volumenes = [["esquema", r.name] for r in volumenes]
+        self._ubicaciones = [[r.name, "url", ""] for r in ubicaciones]
+        self.sentencias = []
+
+    def sql(self, sentencia):
+        self.sentencias.append(sentencia)
+        if sentencia.startswith("SHOW VOLUMES"):
+            return self._volumenes
+        return self._ubicaciones
+
+
 def _CrearServicio(
     catalogs=(),
     schemas=(),
@@ -101,12 +116,13 @@ def _CrearServicio(
         catalogs=ServicioListadoFalso(catalogs),
         schemas=ServicioListadoFalso(schemas),
         tables=ServicioListadoFalso(tables),
-        volumes=ServicioListadoFalso(volumes),
         registered_models=ServicioListadoFalso(registered_models),
-        external_locations=ServicioListadoFalso(external_locations),
         connections=ServicioListadoFalso(connections),
     )
-    descubridor = DescubridorUc(cliente=cliente, limite=limite)
+    cliente.sesion_sql = SesionListadosFalsa(volumes, external_locations)
+    descubridor = DescubridorUc(
+        cliente=cliente, limite=limite, sesion_sql=cliente.sesion_sql
+    )
     return ServicioDescubrimientoUi(descubridor_uc=descubridor), cliente
 
 
@@ -225,8 +241,8 @@ def TestVolumenesYModelosConNombreCalificado():
     assert modelos[0].tipo == TipoObjeto.MODELO_ML
     assert modelos[0].identificador == "ventas.bronce.modelo_riesgo"
     # Los listados se pidieron acotados al catálogo y esquema solicitados.
-    assert cliente.volumes.llamadas == [
-        {"catalog_name": CATALOGO_VENTAS, "schema_name": ESQUEMA_BRONCE}
+    assert cliente.sesion_sql.sentencias == [
+        f"SHOW VOLUMES IN `{CATALOGO_VENTAS}`.`{ESQUEMA_BRONCE}`"
     ]
     assert cliente.registered_models.llamadas == [
         {"catalog_name": CATALOGO_VENTAS, "schema_name": ESQUEMA_BRONCE}

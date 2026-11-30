@@ -50,7 +50,15 @@ class ErrorEjecucionRemota(RuntimeError):
     un fallo del transporte; su mensaje NUNCA incluye el token OBO: la fábrica
     inyecta el token solo para redactarlo si aparece en el texto reportado por
     el workspace o por el SDK.
+
+    Attributes:
+        detalle_workspace (str | None): motivo reportado por el workspace para
+            una sentencia rechazada, sin la sentencia ni el token.
     """
+
+    def __init__(self, mensaje, detalle_workspace=None):
+        super().__init__(mensaje)
+        self.detalle_workspace = detalle_workspace
 
 
 def _EstadoDe(respuesta):
@@ -230,7 +238,8 @@ class SesionSqlRemota:
                     f"La sentencia no terminó en éxito en el workspace "
                     f"(estado: {estado}): {detalle} | SQL: {sentencia}",
                     self._token,
-                )
+                ),
+                detalle_workspace=_RedactarToken(detalle, self._token),
             )
 
         return _FilasDe(respuesta)

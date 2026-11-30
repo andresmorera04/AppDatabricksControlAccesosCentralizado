@@ -103,7 +103,7 @@ def TestLineaDeBloqueadoExponeElMensajePorCampo():
     assert motivo.objeto == CATALOGO
     assert motivo.plano is Plano.DATOS
     assert motivo.privilegio_requerido == "SELECT"
-    assert motivo.privilegio_faltante == "MANAGE"
+    assert motivo.privilegio_faltante == "SELECT"
 
 
 def TestElDetalleTextualDelReporteCoincideConElMensaje():

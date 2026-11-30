@@ -183,6 +183,7 @@ class ContextoOperacionLlamante:
             resolutor, bitácoras y agregador de lote en Python.
         registrador_eventos (Any | None): bitácora de eventos inyectada.
         registrador_errores (Any | None): bitácora de errores inyectada.
+        sesion_sql (Any | None): sesión SQL remota con la credencial OBO.
     """
 
     proveedor: ProveedorIdentidadLlamante
@@ -196,6 +197,7 @@ class ContextoOperacionLlamante:
     pipeline: PipelineGrants
     registrador_eventos: Any = None
     registrador_errores: Any = None
+    sesion_sql: Any = None
 
     def Cerrar(self):
         """Cierra el contexto; sin recurso Spark que liberar, es un no-op.
@@ -397,6 +399,7 @@ class FabricaContextoLlamante:
             pipeline=pipeline,
             registrador_eventos=self._registrador_eventos,
             registrador_errores=self._registrador_errores,
+            sesion_sql=sesion_sql_remota,
         )
 
     def _CrearClienteWorkspace(self, host, token):

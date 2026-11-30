@@ -155,6 +155,55 @@ Los `proposal.md` de los 10 changes ya están capturados en `openspec/changes/`.
 - **Distribución de pruebas por entorno**: `andresFree` es el entorno primario y donde corre todo lo posible; las pruebas integrales en `andresAzureDev` se limitan al mínimo necesario que Free Edition no puede cubrir (por ejemplo, permisos sobre cómputo clásico) y están **pre-aprobadas** por el humano. El marker `azure_approval` las excluye de la suite por defecto (`pytest -m "not azure_approval"`); se ejecutan explícitamente con `pytest -m azure_approval`.
 - **Fixtures integrales de objetos externos (C6)**: la external location se crea contra `andresAzureDev` descubriendo por API el storage credential y la cuenta del workspace (nada hardcodeado) sobre el contenedor de pruebas `test`; la connection se crea contra `andresFree` con los datos del SQL Server de pruebas tomados de variables de entorno (`CONTROL_ACCESOS_SQLSERVER_*`, ver `.env.example`). Sin esas variables exportadas, las integrales de connection se saltan con motivo documentado y el resto de la suite sigue en verde.
 
+## Uso de la interfaz y autoridad del llamante
+
+1. Elija el **tipo de principal** y uno o varios principals de ese tipo.
+2. Elija el **tipo de objeto**. Para objetos de Unity Catalog, el catálogo y el
+   esquema se eligen en listas desplegables encadenadas; los objetos finales
+   admiten selección múltiple. La interfaz admite 1 a 1, 1 a N y N a 1.
+3. Elija los privilegios y pulse **Previsualizar autorización**.
+4. Revise el resultado y pulse **Confirmar y ejecutar**. Cualquier cambio en la
+   selección invalida la previsualización; la autoridad se vuelve a comprobar al
+   ejecutar.
+
+Si un objeto previsualizado deja de existir antes de confirmar, la interfaz lo
+nombra y no ejecuta nada.
+
+Cada ítem no otorgado muestra un motivo que distingue un **rechazo por
+autoridad** de un **fallo técnico**.
+
+En la bitácora de eventos, `usuario` es siempre quien pidió el cambio y el
+detalle declara con qué identidad se escribió: **credencial del llamante** en
+Unity Catalog y Databricks Apps, **identidad de la App** en el resto del plano de
+control. Los ítems bloqueados o rechazados por autoridad no declaran identidad.
+
+### Quién puede otorgar
+
+| Rol | Plano de datos (Unity Catalog) | Plano de control y serverless |
+|---|---|---|
+| Propietario del objeto | Sí; lo decide Unity Catalog | Si tiene `CAN_MANAGE` o `IS_OWNER` sobre el objeto |
+| Administrador del metastore | Sí; lo decide Unity Catalog | Solo si además administra el workspace o el objeto |
+| Administrador de la cuenta | Lo que decida Unity Catalog | Solo si además administra el workspace o el objeto |
+| Administrador del workspace (grupo `admins`) | Solo sobre lo que posee | Sí |
+
+- **Plano de datos.** La previsualización es orientativa: indica si los
+  otorgamientos consultados confirman su autoridad, pero no bloquea. El grant se
+  ejecuta con su credencial y Unity Catalog lo acepta o lo rechaza.
+- **Plano de control y serverless** (cómputo clásico, cómputo serverless, SQL
+  warehouses, Databricks Apps y uso de tokens). Autoriza el nivel de
+  administración sobre el objeto, directo o heredado, o la pertenencia al grupo
+  de administradores del workspace. Un administrador de cuenta o de metastore que
+  necesite operar aquí debe tener además el rol de administrador del workspace o
+  administrar el objeto.
+- Diferenciar a los administradores de cuenta y de metastore en el plano de
+  control por su rol queda para una **versión futura**.
+
+Las políticas se declaran en `config/app_properties.json`
+(`politica_autoridad_por_plano`, `niveles_administracion_control`,
+`grupo_administradores_workspace` y
+`privilegios_confirmacion_autoridad_datos`). La ruta CLI/lote no las usa y
+mantiene la coincidencia exacta del privilegio.
+
 ## Privilegios del service principal del modo broker
 
 El change `app-broker-identidad-ejecucion` introduce un **modelo broker**: la
@@ -173,6 +222,27 @@ service principal de la Databricks App recibe:
 | Entitlement | `workspace-access` → **Workspace Access** |
 | Entitlement | `workspace-consume` → **Consumer Access** |
 | Rollback | Retirar el SP del grupo `admins` y quitar los tres entitlements |
+
+### Permisos de Unity Catalog sobre las bitácoras
+
+La App escribe las bitácoras con la identidad de su service principal. El rol
+Workspace admin no le concede permisos de Unity Catalog, así que hay que
+otorgarlos tras crear las tablas y en cada entorno; sin ellos no quedan
+registrados ni los eventos ni los errores.
+
+Sustituya `<catalogo>` por el atributo `catalogo` de
+`config/app_properties.json` y `<applicationId>` por el Client Id del service
+principal de la App (`databricks apps get securitymanager`):
+
+```sql
+GRANT USE CATALOG ON CATALOG <catalogo> TO `<applicationId>`;
+GRANT USE SCHEMA ON SCHEMA <catalogo>.control_acceso_app TO `<applicationId>`;
+GRANT SELECT, MODIFY ON TABLE <catalogo>.control_acceso_app.bitacora_eventos TO `<applicationId>`;
+GRANT SELECT, MODIFY ON TABLE <catalogo>.control_acceso_app.bitacora_errores TO `<applicationId>`;
+```
+
+Verifíquelo con `SHOW GRANTS` sobre cada tabla. Para revertirlo, ejecute las
+mismas sentencias con `REVOKE … FROM`.
 
 Estos privilegios habilitan la EJECUCIÓN; **no** sustituyen la autorización del
 llamante: toda escritura broker exige validación previa de los privilegios
@@ -220,6 +290,10 @@ databricks apps deploy securitymanager --source-code-path /Workspace/Users/<usua
 > En Azure Databricks, la App **permanece detenida fuera de las ejecuciones de prueba** (regla de costos, D13): se arranca solo para correr pruebas y se detiene al terminar.
 
 ### Scopes, recursos y configuración por entorno
+
+> **Volúmenes y external locations** se listan con `SHOW VOLUMES` y
+> `SHOW EXTERNAL LOCATIONS` por la sesión SQL del usuario (scope `sql`):
+> Databricks Apps no ofrece un scope de usuario para sus APIs REST.
 
 - **Scopes OBO de la App** (consentidos por el humano): `sql`, `apps`,
   `catalog.catalogs`, `catalog.schemas`, `catalog.tables`,

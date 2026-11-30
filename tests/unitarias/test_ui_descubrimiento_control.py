@@ -68,6 +68,8 @@ class ClienteSpFalso:
     def __init__(self, clusters=None, serverless=None):
         self.clusters = clusters or ServicioListadoFalso()
         self.serverless_compute_service = serverless or ServicioListadoFalso()
+        # El listado de políticas (cómputo automatizado) es independiente.
+        self.serverless_compute_service.list_compute_policies = lambda: []
 
 
 class ClienteOboFalso:

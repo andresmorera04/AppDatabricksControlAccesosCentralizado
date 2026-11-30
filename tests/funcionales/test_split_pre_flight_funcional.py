@@ -73,9 +73,6 @@ PRIVILEGIO_DE_CONTROL = "CAN_USE"
 # debe tener autoridad para otorgarlos).
 BENEFICIARIO = "beneficiario"
 
-# Autoridad que el sistema exige al llamante por plano (dato declarado en
-# `resolucion/modelos.py`), usada aquí para verificar el mensaje estructurado.
-AUTORIDAD_ESPERADA_EN_DATOS = "MANAGE"
 
 
 def IdentidadUsuario():
@@ -272,8 +269,9 @@ def TestBloqueadoLlevaMensajeEstructuralCompleto():
     assert linea.motivo_insuficiencia.privilegio_requerido == (
         PRIVILEGIO_BLOQUEABLE
     )
+    # Coincidencia exacta (CLI/lote): la autoridad comprobada es el privilegio.
     assert linea.motivo_insuficiencia.privilegio_faltante == (
-        AUTORIDAD_ESPERADA_EN_DATOS
+        PRIVILEGIO_BLOQUEABLE
     )
     assert PRIVILEGIO_BLOQUEABLE in linea.detalle, (
         "El detalle textual también identifica el privilegio requerido"

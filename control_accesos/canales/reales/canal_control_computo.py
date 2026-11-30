@@ -42,9 +42,13 @@ from control_accesos.canales.errores import (
     ErrorCanal,
     ErrorPrivilegiosInsuficientes,
 )
-from control_accesos.canales.reales.entrada_acl import EntradaAcl
+from control_accesos.canales.reales.entrada_acl import (
+    EntradaAcl,
+    OtorgamientoParaAutoridad,
+)
 from control_accesos.dominio.enumeraciones import TipoObjeto
 from control_accesos.dominio.modelos import ItemGrant
+from control_accesos.resolucion.enumeraciones import OrigenPrivilegio
 
 # Identificador del módulo que se declara en la bitácora de errores cuando una
 # operación falla (mismo criterio que `canal_sql` y los módulos de autenticación
@@ -124,10 +128,10 @@ PATRONES_CONFLICTO_ESCRITURA = (
     re.compile(r"CONCURRENT_MODIFICATION", re.IGNORECASE),
 )
 
-# Patrón para detectar que la Token Permissions API no está habilitada en el
-# workspace (change grants-apps-tokens, C8). El workspace responde con un error
-# que indica que la feature no está disponible; el canal lo clasifica como
-# ErrorCanal con mensaje específico que identifica la feature no habilitada.
+# Patrones para detectar que una feature de permisos (por ejemplo, la Token
+# Permissions API o el control de acceso serverless) no está habilitada en el
+# workspace (change grants-apps-tokens, C8). El canal lo clasifica como
+# ErrorCanal con un mensaje que conserva el motivo reportado por el workspace.
 PATRONES_FEATURE_NO_HABILITADA = (
     re.compile(r"not\s+enabled", re.IGNORECASE),
     re.compile(r"feature\s+not\s+enabled", re.IGNORECASE),
@@ -291,6 +295,47 @@ class CanalControlComputo(CanalControl):
             for entrada in entradas
         ]
 
+    def ListarGrantsParaAutoridad(self, objeto):
+        """Lista los permisos del objeto, directos y heredados, para autoridad.
+
+        Los directos van primero, de modo que el resolutor conserve el origen
+        directo cuando un mismo nivel llega por ambas vías.
+
+        Args:
+            objeto (ObjetoSecurable): objeto del plano de control.
+
+        Returns:
+            list[OtorgamientoParaAutoridad]: permisos con su origen.
+
+        Raises:
+            ErrorCanal: si el tipo no está soportado o la lectura falla.
+        """
+        recurso = self.RecursoDeTipo(objeto.tipo)
+        identificador = (
+            "" if objeto.tipo is TipoObjeto.USO_TOKEN
+            else objeto.identificador
+        )
+        try:
+            entradas = self.transporte.LeerAclParaAutoridad(recurso, identificador)
+        except Exception as error:  # noqa: BLE001 - se traduce a canal
+            self._RegistrarError(error, objeto=objeto)
+            self._TraducirError(error, objeto=objeto)
+
+        return [
+            OtorgamientoParaAutoridad(
+                principal=entrada.principal,
+                privilegio=entrada.nivel,
+                objeto=objeto,
+                origen=(
+                    OrigenPrivilegio.HEREDADO
+                    if entrada.heredado
+                    else OrigenPrivilegio.DIRECTO
+                ),
+                heredado_de=entrada.heredado_de,
+            )
+            for entrada in sorted(entradas, key=lambda entrada: entrada.heredado)
+        ]
+
     def _EjecutarEscritura(self, item, revocar):
         """Ejecuta la lectura-modificación-escritura de la ACL del ítem.
 
@@ -385,9 +430,11 @@ class CanalControlComputo(CanalControl):
             raise ErrorCanal(self._MensajePrincipalInexistente(item))
         if _CoincideAlgunPatron(texto, PATRONES_OBJETO_INEXISTENTE):
             raise ErrorCanal(self._MensajeObjetoInexistente(item=item, objeto=objeto))
-        # Token Permissions API no habilitada en el workspace (C8, design D6).
+        # Feature de permisos no habilitada en el workspace (C8, design D6).
         if _CoincideAlgunPatron(texto, PATRONES_FEATURE_NO_HABILITADA):
-            raise ErrorCanal(self._MensajeFeatureNoHabilitada(item=item, objeto=objeto))
+            raise ErrorCanal(
+                self._MensajeFeatureNoHabilitada(texto, item=item, objeto=objeto)
+            )
         raise ErrorCanal(texto)
 
     @staticmethod
@@ -466,10 +513,14 @@ class CanalControlComputo(CanalControl):
         )
 
     @staticmethod
-    def _MensajeFeatureNoHabilitada(item=None, objeto=None):
-        """Mensaje del caso Token Permissions API no habilitada en el workspace.
+    def _MensajeFeatureNoHabilitada(motivo, item=None, objeto=None):
+        """Mensaje del caso de feature de permisos no habilitada en el workspace.
+
+        La parte fija vale para cualquier tipo del plano de control; qué feature
+        falta lo dice el motivo del workspace.
 
         Args:
+            motivo (str): texto con el que respondió el transporte.
             item (ItemGrant | None): ítem cuya operación no pudo completarse.
             objeto (ObjetoSecurable | None): objeto consultado, si no hay ítem.
 
@@ -477,15 +528,15 @@ class CanalControlComputo(CanalControl):
             str: texto explícito en español de la feature no habilitada.
         """
         if item is not None:
-            return (
-                f"El workspace no tiene habilitada la Token Permissions API; "
-                f"no se puede gestionar {item.privilegio} sobre "
-                f"{item.objeto.tipo.value} (feature no habilitada)."
+            operacion = (
+                f"gestionar {item.privilegio} sobre {item.objeto.tipo.value}"
             )
+        else:
+            operacion = f"consultar la ACL de {objeto.tipo.value}"
         return (
-            f"El workspace no tiene habilitada la Token Permissions API; "
-            f"no se puede consultar la ACL de {objeto.tipo.value} "
-            f"(feature no habilitada)."
+            f"El workspace no tiene habilitada la función de permisos "
+            f"necesaria; no se puede {operacion} (feature no habilitada). "
+            f"Motivo reportado por el workspace: {motivo}"
         )
 
 

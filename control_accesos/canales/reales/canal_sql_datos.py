@@ -79,7 +79,13 @@ PLANTILLA_SHOW_GRANT = "SHOW GRANT ON {palabra_clave} {identificador}"
 # el workspace real en las integrales).
 PATRONES_PERMISO_DENEGADO = (
     re.compile(r"PERMISSION_DENIED", re.IGNORECASE),
+    re.compile(r"INSUFFICIENT_PERMISSIONS", re.IGNORECASE),
 )
+
+# Marca que separa el motivo del workspace de la sentencia en los mensajes de
+# las sesiones remotas: la sentencia no forma parte del motivo.
+SEPARADOR_SENTENCIA_EN_ERROR = " | SQL:"
+
 
 PATRONES_OBJETO_INEXISTENTE = (
     re.compile(r"SCHEMA_OR_OBJECT_NOT_FOUND", re.IGNORECASE),
@@ -436,7 +442,9 @@ class CanalSqlDatos(CanalDatos):
         """
         texto = str(error)
         if _CoincideAlgunPatron(texto, PATRONES_PERMISO_DENEGADO):
-            raise ErrorPrivilegiosInsuficientes(self._MensajePermisoDenegado(item))
+            raise ErrorPrivilegiosInsuficientes(
+                self._MensajePermisoDenegado(item, _MotivoDelWorkspace(error))
+            )
         if _CoincideAlgunPatron(texto, PATRONES_OBJETO_INEXISTENTE):
             raise ErrorCanal(self._MensajeObjetoInexistente(item))
         if _CoincideAlgunPatron(texto, PATRONES_PRINCIPAL_INEXISTENTE):
@@ -444,11 +452,12 @@ class CanalSqlDatos(CanalDatos):
         raise ErrorCanal(texto)
 
     @staticmethod
-    def _MensajePermisoDenegado(item):
+    def _MensajePermisoDenegado(item, motivo):
         """Mensaje del caso permiso denegado, con privilegio y objeto.
 
         Args:
             item (ItemGrant): ítem que el ejecutor no pudo otorgar/revocar.
+            motivo (str): motivo reportado por Unity Catalog.
 
         Returns:
             str: texto explícito en español del permiso denegado.
@@ -456,7 +465,8 @@ class CanalSqlDatos(CanalDatos):
         return (
             f"El ejecutor no tiene privilegios para otorgar o revocar "
             f"{item.privilegio} sobre {item.objeto.tipo.value} "
-            f"'{item.objeto.identificador}' (permiso denegado)."
+            f"'{item.objeto.identificador}' (permiso denegado). Motivo "
+            f"reportado por Unity Catalog: {motivo}"
         )
 
     @staticmethod
@@ -666,3 +676,16 @@ def _NormalizarClave(texto):
         str: clave lista para comparar con el identificador normalizado.
     """
     return texto.strip().replace("`", "").lower()
+
+
+def _MotivoDelWorkspace(error):
+    """Devuelve el motivo del rechazo, sin la sentencia ejecutada.
+
+    Args:
+        error (BaseException): error de la sesión SQL.
+
+    Returns:
+        str: motivo informado por el workspace.
+    """
+    detalle = getattr(error, "detalle_workspace", None) or str(error)
+    return detalle.split(SEPARADOR_SENTENCIA_EN_ERROR)[0].strip()

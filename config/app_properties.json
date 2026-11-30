@@ -9,6 +9,18 @@
   "tamano_pagina_descubrimiento": 100,
   "limite_items_por_lote": 200,
   "identificador_logico_uso_token": "workspace",
+  "politica_autoridad_por_plano": {
+    "datos": "decision_delegada",
+    "control": "administracion"
+  },
+  "niveles_administracion_control": [
+    "CAN_MANAGE",
+    "IS_OWNER"
+  ],
+  "grupo_administradores_workspace": "admins",
+  "privilegios_confirmacion_autoridad_datos": [
+    "MANAGE"
+  ],
   "privilegios_service_principal_broker": {
     "rol_workspace": "admins",
     "entitlements": [

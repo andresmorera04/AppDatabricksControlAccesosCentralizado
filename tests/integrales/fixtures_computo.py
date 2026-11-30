@@ -79,6 +79,12 @@ IDENTIFICADOR_INEXISTENTE = "no-existe-computo-pruebas"
 APP_ID_SP_EJECUTOR_RESTRINGIDO = "1738687d-4838-49ef-83fd-521f935a9ec2"
 VARIABLE_SECRET_EJECUTOR = "CONTROL_ACCESOS_SP_CLIENT_SECRET"
 
+# Segundo llamante del aislamiento en `andresAzureDev` (C9 design D13): service
+# principal distinto del de Free. El Client Id no es secreto; el secret lo
+# aporta el humano en la variable de entorno y nunca vive en el código.
+APP_ID_SP_AISLAMIENTO_AZURE = "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+VARIABLE_SECRET_AISLAMIENTO_AZURE = "CONTROL_ACCESOS_SP_AZURE_CLIENT_SECRET"
+
 
 def HostDePerfil(perfil):
     """Devuelve el host del workspace de un perfil CLI, sin credenciales nuevas.

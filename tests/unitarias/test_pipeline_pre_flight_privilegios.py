@@ -225,9 +225,9 @@ def TestBloqueadoLlevaElMensajeEstructuralPorCampo():
     assert mensaje.objeto == CATALOGO
     assert mensaje.plano is Plano.DATOS
     assert mensaje.privilegio_requerido == "SELECT"
-    # El llamante no tiene MANAGE sobre el catálogo: esa es la autoridad que
-    # le falta para poder otorgar un privilegio a otro principal.
-    assert mensaje.privilegio_faltante == "MANAGE"
+    # Sin política inyectada (CLI/lote) se comprueba el propio privilegio, y
+    # esa es la autoridad que nombra el mensaje (change `ui-uso-real`).
+    assert mensaje.privilegio_faltante == "SELECT"
 
 
 def TestSolicitudMixtaNoAbortaLosEjecutables():

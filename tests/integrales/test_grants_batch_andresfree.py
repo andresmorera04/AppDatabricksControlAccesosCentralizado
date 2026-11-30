@@ -151,7 +151,7 @@ class TestLote1aNIntegral:
         # Procesar el lote 1 a N con dos privilegios.
         resultado = pipeline.ProcesarLoteDesdeEntradas(
             principales=[beneficiario],
-            privilegios=["SELECT", "INSERT"],
+            privilegios=["SELECT", "MODIFY"],
             objetos=[objeto1, objeto_inexistente, objeto2],
         )
 

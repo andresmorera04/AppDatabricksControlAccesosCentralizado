@@ -34,7 +34,10 @@ las pruebas integrales de C4 en adelante (spec: "En este change no se ejecutan
 operaciones externas reales").
 """
 
+import json
+import subprocess
 import sys
+from pathlib import Path
 
 from control_accesos.canales.contratos import CanalControl, CanalDatos
 from control_accesos.canales.simulados.canales_simulados import (
@@ -54,6 +57,52 @@ from control_accesos.dominio.modelos import (
     SolicitudGrant,
 )
 from control_accesos.pipeline.pipeline_grants import PipelineGrants
+
+RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
+SEGUNDOS_MAXIMOS_DEL_FLUJO = 60
+
+# Solicitud completa del pipeline con canales simulados; imprime cuántos ítems
+# reportó y qué bibliotecas de conexión quedaron cargadas.
+FLUJO_CON_CANALES_SIMULADOS = """
+import json
+import sys
+
+from control_accesos.canales.simulados.canales_simulados import (
+    CanalControlSimulado,
+    CanalDatosSimulado,
+)
+from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
+from control_accesos.dominio.modelos import (
+    ObjetoSecurable,
+    Principal,
+    SolicitudGrant,
+)
+from control_accesos.pipeline.pipeline_grants import PipelineGrants
+
+pipeline = PipelineGrants(
+    canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado()
+)
+reporte = pipeline.Procesar(
+    SolicitudGrant.Crear(
+        principal=Principal(
+            identificador="usuario_demo", tipo=TipoPrincipal.USUARIO
+        ),
+        privilegios=["SELECT", "CAN_USE"],
+        objeto=ObjetoSecurable(
+            identificador="control.produccion.ventas",
+            tipo=TipoObjeto.TABLA_DELTA,
+        ),
+    )
+)
+print(json.dumps({
+    "items_reportados": len(reporte.lineas),
+    "modulos_de_conexion": sorted(
+        nombre
+        for nombre in sys.modules
+        if nombre.startswith(("databricks", "requests", "urllib3"))
+    ),
+}))
+"""
 
 
 def CrearItemDeDatos(privilegio="SELECT"):
@@ -284,35 +333,24 @@ def TestEscenarioEjecucionDeGrantRealFueraDeAlcance():
     WHEN se procesa una solicitud completa del pipeline con canales simulados
     THEN ninguna instrucción SQL, llamada SDK ni llamada REST es enviada a un
          workspace real.
+
+    El flujo corre en un intérprete propio: así se mide solo lo que carga él y
+    no lo que otras pruebas hayan importado en este proceso.
     """
-    canal_datos = CanalDatosSimulado()
-    canal_control = CanalControlSimulado()
-    pipeline = PipelineGrants(
-        canal_datos=canal_datos, canal_control=canal_control
-    )
-    solicitud = SolicitudGrant.Crear(
-        principal=Principal(
-            identificador="usuario_demo", tipo=TipoPrincipal.USUARIO
-        ),
-        privilegios=["SELECT", "CAN_USE"],
-        objeto=ObjetoSecurable(
-            identificador="control.produccion.ventas",
-            tipo=TipoObjeto.TABLA_DELTA,
-        ),
+    proceso = subprocess.run(
+        [sys.executable, "-c", FLUJO_CON_CANALES_SIMULADOS],
+        cwd=RAIZ_PROYECTO,
+        capture_output=True,
+        text=True,
+        timeout=SEGUNDOS_MAXIMOS_DEL_FLUJO,
     )
 
-    pipeline.Procesar(solicitud)
-
+    assert proceso.returncode == 0, proceso.stderr
+    resultado = json.loads(proceso.stdout.splitlines()[-1])
+    assert resultado["items_reportados"] == 2, "El flujo no procesó la solicitud."
     # Ninguna biblioteca de conexión externa fue cargada por el flujo: ni el
     # SDK de Databricks (llamadas SDK/REST) ni clientes HTTP.
-    modulos_de_conexion = [
-        nombre
-        for nombre in sys.modules
-        if nombre.startswith("databricks")
-        or nombre.startswith("requests")
-        or nombre.startswith("urllib3")
-    ]
-    assert modulos_de_conexion == [], (
+    assert resultado["modulos_de_conexion"] == [], (
         "El flujo con canales simulados no debe cargar bibliotecas de "
         "conexión a sistemas externos"
     )

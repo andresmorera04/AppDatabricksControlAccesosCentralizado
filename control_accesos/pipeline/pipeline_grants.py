@@ -34,11 +34,14 @@ Identidad del llamante y bitácora (change `auth-caller-obo`, C3):
 
 import sys
 
-from control_accesos.dominio.enumeraciones import EstadoItem
+from control_accesos.dominio.enumeraciones import EstadoItem, Plano
 from control_accesos.pipeline.ejecutor import Ejecutor
 from control_accesos.pipeline.planificador import Planificador
 from control_accesos.pipeline.pre_flight import PreFlight
-from control_accesos.pipeline.reportador import Reportador
+from control_accesos.pipeline.reportador import (
+    TRAZABILIDAD_ITINERARIO_BLOQUEADO,
+    Reportador,
+)
 from control_accesos.pipeline.reporte_lote import AgregadorReporteLote
 from control_accesos.pipeline.verificador import Verificador
 
@@ -70,7 +73,18 @@ RESULTADO_SIN_OTORGADOS = "sin_otorgados"
 # lo declara en su detalle para distinguirlo de la ejecución OBO del llamante. El
 # campo `usuario` sigue siendo la identidad OBO que provocó el cambio.
 IDENTIDAD_EJECUCION_APP = "app"
-MARCAR_IDENTIDAD_EJECUCION_APP = " | ejecución: identidad de la App"
+# En ese modo no todo lo escribe el service principal: el detalle declara por
+# cada cambio la identidad real (change `ui-uso-real`, design.md D15).
+PREFIJO_IDENTIDAD_EJECUCION = " | ejecución: "
+ETIQUETA_IDENTIDAD_APP = "identidad de la App"
+ETIQUETA_CREDENCIAL_LLAMANTE = "credencial del llamante"
+SEPARADOR_IDENTIDADES = "; "
+
+# Prefijo de la base de la autoridad en el detalle del evento (modo broker).
+PREFIJO_BASE_AUTORIDAD = " | autoridad: "
+
+# Separador entre bases distintas en el evento consolidado.
+SEPARADOR_BASES_AUTORIDAD = "; "
 
 
 class PipelineGrants:
@@ -88,6 +102,8 @@ class PipelineGrants:
         agregador_lote=None,
         sesion_spark=None,
         identidad_ejecucion=None,
+        politicas=None,
+        usa_credencial_llamante=None,
     ):
         """Inicializa el pipeline con sus dependencias inyectadas.
 
@@ -124,12 +140,17 @@ class PipelineGrants:
                 masiva del reporte de lote de la ruta CLI/lote (design.md D3,
                 retrocompatible). Si no hay `agregador_lote`, se construye con
                 ella un `AgregadorReporteLote` de PySpark.
-            identidad_ejecucion (str | None): identidad con la que se ejecuta el
-                cambio. None (por defecto) equivale a OBO (el llamante); en el
-                modo broker se pasa `IDENTIDAD_EJECUCION_APP`, de modo que el
-                detalle del evento de bitácora declare "identidad de la App"
-                mientras el campo `usuario` conserva al llamante OBO (spec
-                `app-broker-grants`).
+            politicas (PoliticasAutoridad | None): política de autoridad por
+                plano; None exige la coincidencia exacta del privilegio.
+            identidad_ejecucion (str | None): modo de ejecución. None (por
+                defecto) equivale a OBO (el llamante) y el detalle del evento no
+                declara identidad; en el modo broker se pasa
+                `IDENTIDAD_EJECUCION_APP` y el detalle declara la identidad de
+                cada escritura, mientras el campo `usuario` conserva al llamante
+                OBO (spec `app-broker-grants`).
+            usa_credencial_llamante (Callable[[ObjetoSecurable], bool] | None):
+                indica, en modo broker, si el objeto se escribe con la credencial
+                del llamante. None: solo el plano de datos.
 
         Raises:
             ErrorDominio: si alguno de los canales no implementa el contrato
@@ -139,13 +160,17 @@ class PipelineGrants:
         # orquestador solo las secuencia (una fase = una clase, design.md D5).
         self._planificador = Planificador()
         self._pre_flight = PreFlight(
-            consultora=consultora, resolutor_privilegios=resolutor_privilegios
+            consultora=consultora,
+            resolutor_privilegios=resolutor_privilegios,
+            politicas=politicas,
         )
         self._ejecutor = Ejecutor(
             canal_datos=canal_datos, canal_control=canal_control
         )
         self._verificador = Verificador(
-            canal_datos=canal_datos, canal_control=canal_control
+            canal_datos=canal_datos,
+            canal_control=canal_control,
+            registrador_errores=registrador_errores,
         )
         self._reportador = Reportador()
 
@@ -166,6 +191,9 @@ class PipelineGrants:
         # el modo broker). Solo informa el detalle del evento: nunca sustituye el
         # campo `usuario` (identidad OBO que provocó el cambio).
         self._identidad_ejecucion = identidad_ejecucion
+        self._usa_credencial_llamante = usa_credencial_llamante or (
+            lambda objeto: objeto.plano is Plano.DATOS
+        )
 
     def Procesar(self, solicitud, identidad_llamante=None):
         """Procesa una solicitud de grant de punta a punta.
@@ -466,7 +494,8 @@ class PipelineGrants:
         return (
             f"{item.principal.identificador} - {item.privilegio} - "
             f"{item.objeto.identificador} - {linea.estado.value}"
-            f"{self._SufijoIdentidadEjecucion()}"
+            f"{self._SufijoIdentidadEjecucion([linea])}"
+            f"{self._SufijoBaseAutoridad([linea])}"
         )
 
     def _DetalleEvento(self, reporte):
@@ -491,7 +520,8 @@ class PipelineGrants:
         )
         return (
             f"{len(reporte.lineas)} ítem(s) procesado(s): {desglose}"
-            f"{self._SufijoIdentidadEjecucion()}"
+            f"{self._SufijoIdentidadEjecucion(reporte.lineas)}"
+            f"{self._SufijoBaseAutoridad(reporte.lineas)}"
         )
 
     def _ResultadoEvento(self, reporte):
@@ -514,20 +544,77 @@ class PipelineGrants:
             return RESULTADO_PARCIAL
         return RESULTADO_SIN_OTORGADOS
 
-    def _SufijoIdentidadEjecucion(self):
-        """Devuelve la marca de ejecución de la App en el detalle (o vacío).
+    def _SufijoBaseAutoridad(self, lineas):
+        """Describe la base de la autoridad de los cambios del plano de control.
 
-        Solo en el modo broker el detalle del evento declara que la ejecución usó
-        la identidad de la App; en OBO (o sin identidad declarada) no se añade
-        nada. El campo `usuario` de la bitácora sigue siendo el llamante OBO.
+        Solo en el modo broker y para cambios escritos sobre el plano de
+        control (spec `app-broker-grants`).
+
+        Args:
+            lineas (Iterable[LineaReporte]): líneas que resume el evento.
 
         Returns:
-            str: la marca `" | ejecución: identidad de la App"` en modo broker,
-                o una cadena vacía en cualquier otro caso.
+            str: sufijo con las bases distintas, o una cadena vacía.
         """
-        if self._identidad_ejecucion == IDENTIDAD_EJECUCION_APP:
-            return MARCAR_IDENTIDAD_EJECUCION_APP
-        return ""
+        if self._identidad_ejecucion != IDENTIDAD_EJECUCION_APP:
+            return ""
+        bases = dict.fromkeys(
+            linea.base_autoridad
+            for linea in self._LineasEscritas(lineas)
+            if linea.base_autoridad is not None
+            and linea.item.objeto.plano is Plano.CONTROL
+        )
+        if not bases:
+            return ""
+        return PREFIJO_BASE_AUTORIDAD + SEPARADOR_BASES_AUTORIDAD.join(bases)
+
+    def _SufijoIdentidadEjecucion(self, lineas):
+        """Declara las identidades con las que se escribieron los cambios.
+
+        Solo en el modo broker. El campo `usuario` de la bitácora sigue siendo
+        el llamante OBO.
+
+        Args:
+            lineas (Iterable[LineaReporte]): líneas que resume el evento.
+
+        Returns:
+            str: sufijo con las identidades distintas, o una cadena vacía si no
+                es modo broker o no se escribió nada.
+        """
+        if self._identidad_ejecucion != IDENTIDAD_EJECUCION_APP:
+            return ""
+        identidades = dict.fromkeys(
+            ETIQUETA_CREDENCIAL_LLAMANTE
+            if self._usa_credencial_llamante(linea.item.objeto)
+            else ETIQUETA_IDENTIDAD_APP
+            for linea in self._LineasEscritas(lineas)
+        )
+        if not identidades:
+            return ""
+        return PREFIJO_IDENTIDAD_EJECUCION + SEPARADOR_IDENTIDADES.join(
+            identidades
+        )
+
+    @staticmethod
+    def _LineasEscritas(lineas):
+        """Líneas cuya escritura se intentó.
+
+        Quedan fuera las bloqueadas en pre-flight y las que terminan en
+        privilegios insuficientes (revalidación del broker o rechazo de la
+        plataforma): en ellas no se aplicó ningún cambio.
+
+        Args:
+            lineas (Iterable[LineaReporte]): líneas del reporte.
+
+        Returns:
+            tuple[LineaReporte, ...]: líneas que declaran identidad y autoridad.
+        """
+        return tuple(
+            linea
+            for linea in lineas
+            if linea.trazabilidad != TRAZABILIDAD_ITINERARIO_BLOQUEADO
+            and linea.estado is not EstadoItem.PRIVILEGIOS_INSUFICIENTES
+        )
 
     def _RegistrarFalloDeAuditoria(self, excepcion, usuario):
         """Registra el fallo del registro del evento sin propagarlo.

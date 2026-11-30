@@ -821,7 +821,8 @@ def TestEscenarioItemSinPrivilegioEfectivo():
     mensaje = clasificacion.mensaje_de_bloqueo(item)
     assert isinstance(mensaje, MensajePrivilegiosInsuficientes)
     assert mensaje.privilegio_requerido == "MODIFY"
-    assert mensaje.privilegio_faltante == PRIVILEGIO_AUTORIZADOR_POR_PLANO[Plano.DATOS]
+    # Coincidencia exacta (CLI/lote): la autoridad comprobada es el privilegio.
+    assert mensaje.privilegio_faltante == "MODIFY"
     assert not any(
         operacion.startswith("otorgar") for operacion, _ in secuencia
     ), "El ítem bloqueado no llega al canal"

@@ -23,6 +23,9 @@ La prueba de uso real de la App `securitymanager` (change C9 `web-ui-minimalista
 - **Compute serverless**: spike para descubrir "Default Automated Compute" (otro endpoint o identificador configurable en `config/app_properties.json`).
 - **Verificación**: pruebas de UI con `streamlit.testing` que reproducen cada observación, y gates integrales `free` y `azure_approval` (perfil `andresAzureDev`, autorizado por el humano) sobre los casos reales; Azure con la regla de costos y App detenida salvo durante las pruebas.
 - Una revisión humana del camino de autorización antes de archivar.
+- **Ajustes tras la prueba de uso real (aprobados el 2026-11-29)**: privilegios del tipo elegido visibles durante el listado; `INSERT`, `UPDATE` y `DELETE` fuera de la matriz hasta que sean GA; `EXTERNAL USE SCHEMA` en catálogo; permisos de bitácora documentados.
+- **Auditoría (aprobado el 2026-11-29)**: la bitácora declara la identidad que realmente escribe cada cambio («identidad de la App» o «credencial del llamante»).
+- **Aviso de objeto no disponible (aprobado el 2026-11-29)**: si un objeto previsualizado deja de existir antes de confirmar, la interfaz lo nombra y explica que no se ejecutó nada.
 
 ## Capabilities
 
@@ -35,6 +38,7 @@ La prueba de uso real de la App `securitymanager` (change C9 `web-ui-minimalista
 - `grant-management-ui`: selección en cascada, filtro y uso del principal elegido, previsualización orientativa en datos, descubrimiento de volúmenes/external locations y del compute serverless automated. (Capability introducida por C9; si C9 no está archivado al aplicar este change, el delta se reconcilia con el de C9.)
 - `caller-privilege-resolution`: autoridad del llamante en el plano de control incluye ACL heredadas y `admins`; en el plano de datos la decisión se delega en UC (OBO) en lugar de coincidencia exacta del privilegio solicitado.
 - `app-broker-grants`: la validación previa de autoridad del broker usa la misma regla de control (heredado + `admins`).
+- `privilege-matrix`: solo se ofrecen privilegios disponibles de forma general; catálogo admite `EXTERNAL USE SCHEMA` (aprobado el 2026-11-29).
 
 ## Impact
 

@@ -209,14 +209,17 @@ class MensajePrivilegiosInsuficientes:
         plano (Plano): plano del objeto (`datos` o `control`).
         privilegio_requerido (str): privilegio que la solicitud pretendía
             otorgar, en su forma canónica.
-        privilegio_faltante (str): privilegio que le hace falta al llamante
-            para poder otorgarlo, en su forma canónica.
+        privilegio_faltante (str): autoridad que se evaluó y no se encontró,
+            en su forma canónica.
+        explicacion (str | None): descripción de la comprobación fallida,
+            cuando no basta con nombrar un privilegio.
     """
 
     objeto: ObjetoSecurable
     plano: Plano
     privilegio_requerido: str
     privilegio_faltante: str
+    explicacion: Optional[str] = None
 
     def __post_init__(self):
         """Valida los cuatro elementos obligatorios del bloqueo.
@@ -249,12 +252,14 @@ class MensajePrivilegiosInsuficientes:
             str: mensaje en español que identifica el objeto, su plano, el
                 privilegio requerido y el privilegio faltante.
         """
+        causa = self.explicacion or (
+            f"le falta el privilegio {self.privilegio_faltante}"
+        )
         return (
             f"Privilegios insuficientes: el llamante no puede otorgar "
             f"{self.privilegio_requerido} sobre "
             f"{self.objeto.tipo.value} '{self.objeto.identificador}' "
-            f"(plano {self.plano.value}) porque le falta el privilegio "
-            f"{self.privilegio_faltante}."
+            f"(plano {self.plano.value}) porque {causa}."
         )
 
 

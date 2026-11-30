@@ -7,7 +7,8 @@ Motivación y observaciones (H5) en `proposal.md`; contrato observable en los de
 Estado verificado en el código:
 
 - **Autoridad por coincidencia exacta.** `PreFlight._AplicarEjeDePrivilegios` y `ServicioDisponibilidadOpciones` exigen `vista.TieneElPrivilegio(item.privilegio)`: el llamante debe tener el mismo privilegio que pretende otorgar. El mensaje, en cambio, afirma que falta `MANAGE`/`CAN_MANAGE` (`PRIVILEGIO_AUTORIZADOR_POR_PLANO`), una autoridad que no se comprobó.
-- **Broker con otra regla.** `AutorizadorBroker.ValidarAutoridad` exige `CAN_MANAGE`. Previsualización y ejecución aplican reglas distintas.
+- **Broker con otra regla y sin conectar.** `AutorizadorBroker.ValidarAutoridad` exigía `CAN_MANAGE`, y la composición de la App no lo invoca: las escrituras van directas a `CanalControlComputo` y la única validación en ejecución es la del pre-flight (corrección del 2026-11-27 sobre la versión inicial de este diseño).
+- **La confirmación nunca ejecuta.** `app.py` recompone la vertical, con un `EstadoSesionGrantsUi` vacío, en cada rerun de Streamlit; al pulsar «Confirmar y ejecutar» no queda previsualización vigente y el pipeline no se invoca. Reproducido con `AppTest` (observación 7; evidencia en `results/ui-uso-real/spike_uso_real.json`).
 - **ACL heredadas descartadas.** `ClientePermisosSdk.LeerAcl` omite los permisos con `inherited=true`. Es correcto para la lectura-modificación-escritura por PUT y erróneo para evaluar autoridad: la ACL real trae `admins → CAN_MANAGE (inherited)`. El spec principal ya exigía contar lo heredado.
 - **Plano de datos.** `CanalSqlDatos` consulta `SHOW GRANT`, que no refleja la propiedad ni al administrador del metastore; el canal ya traduce `PERMISSION_DENIED` a `ErrorPrivilegiosInsuficientes` y el GRANT se ejecuta con el token OBO.
 - **Selección.** `app.py` pide catálogo y esquema con `st.text_input`, lista todos los principals sin filtrar y resuelve el principal con una rama inalcanzable (`tipo_principal == "principal"`), de modo que usa el primero del tipo. El principal es un `selectbox` único, así que la cardinalidad N a 1 exigida por el spec de C9 no es alcanzable desde la pantalla.
@@ -96,7 +97,7 @@ El diseño lo deja preparado: la política de autoridad es una estrategia inyect
 
 ### D4 — El broker aplica la misma política y revalida
 
-`AutorizadorBroker` deja de consultar `PRIVILEGIO_AUTORIZADOR_POR_PLANO` y delega en la política de D2, con lectura nueva en cada escritura (sin caché) y sin estado entre llamantes. El detalle del evento de bitácora añade la base de la autoridad. La lectura de ACL y de pertenencia sigue haciéndose con el canal del SP; la identidad evaluada es siempre la del llamante.
+`AutorizadorBroker` delega en la política de D2, con lectura nueva en cada escritura (sin caché) y sin estado entre llamantes. La composición de la App envuelve el canal de ejecución del plano de control con el autorizador, de modo que cada escritura, tanto con el service principal como con OBO en Apps, pasa por él además del pre-flight (aprobado por el humano el 2026-11-27). El detalle del evento de bitácora añade la base de la autoridad. La lectura de ACL y de pertenencia sigue haciéndose con el canal del SP; la identidad evaluada es siempre la del llamante.
 
 ### D5 — Plano de datos: decisión delegada en Unity Catalog
 
@@ -122,10 +123,13 @@ El controlador expone los catálogos y los esquemas de un catálogo como opcione
 El spike 1.1 intenta añadir a la App el scope de Unity Catalog que cubre volúmenes y external locations (acción humana: `databricks apps update` y reconsentimiento). Si la plataforma lo acepta, el descubrimiento por SDK no cambia. Si lo rechaza, el descubrimiento de esos dos tipos pasa a SQL con OBO (`SHOW VOLUMES IN <catálogo>.<esquema>`, `SHOW EXTERNAL LOCATIONS`) sobre `SesionSqlRemota`, que ya usa el scope `sql`. En ambos casos la credencial es la del llamante.
 
 - *Alternativa: listar con el SP.* Descartada: mostraría objetos que el llamante no puede ver.
+- *Avance del spike 1.1 (2026-11-27):* la plataforma rechazó `unity-catalog` («The specified scope unity-catalog is not a valid scope») y la lista de scopes admitidos para Apps de la documentación no incluye ninguno para volúmenes ni external locations. **Decisión (aprobada por el humano):** descubrimiento por SQL con OBO.
 
 ### D9 — Serverless compute automatizado
 
 El spike 1.2 determina si existe un listado que devuelva «Default Automated Compute». Si lo hay, `ListarServerless` lo incorpora. Si no, los identificadores adicionales se declaran en una propiedad de `config/app_properties.json` y se agregan al listado, validando su existencia con una lectura de ACL antes de ofrecerlos.
+
+*Resultado del spike 1.2:* hay listado. «Default Automated Compute» es una política de cómputo (`list_compute_policies`) cuyo `compute_policy_id` usa el mismo recurso de ACL `serverless-compute`. No se necesita la alternativa por configuración.
 
 ### D10 — Pruebas y entornos
 
@@ -139,6 +143,45 @@ El spike 1.2 determina si existe un listado que devuelva «Default Automated Com
 ### D11 — Revisión humana del camino de autorización
 
 Antes de las tareas de Azure, el humano revisa las políticas de D2 y D5, la lectura de ACL de D3 y el broker de D4, y repite la prueba de uso real en Free. Sin esa revisión no se despliega en Azure.
+
+### D12 — El estado de confirmación persiste en la sesión de Streamlit
+
+El estado de la previsualización vigente (huella, identificador del llamante, clasificación y marca de consumo) se guarda en `st.session_state` y se inyecta en el controlador que se recompone en cada rerun. No contiene tokens, clientes ni sesiones; la composición OBO sigue siendo por acción (D3/D11 de C9). La confirmación sigue siendo de un solo uso, cualquier cambio de selección o de llamante la invalida y la ejecución revalida la autoridad.
+
+- *Por qué:* es el mínimo que sobrevive entre la previsualización y la confirmación sin retener credenciales.
+- *Alternativa: cachear la vertical completa en la sesión.* Descartada: retendría clientes con el token del llamante.
+
+### D13 — Los privilegios del tipo elegido no esperan a los listados
+
+Streamlit mantiene en pantalla, atenuados pero utilizables, los elementos que la reejecución aún no ha vuelto a pintar. La pantalla reserva una zona para los objetos y otra para los privilegios, pinta los privilegios antes de listar y muestra un indicador de carga en la zona de objetos. El orden visual no cambia.
+
+- *Por qué:* reproducido en un navegador el 2026-11-29: al pasar de catálogo a volumen se ofrecían los privilegios de catálogo mientras se listaban los catálogos.
+- *Alternativa: subir los privilegios por encima de los objetos.* Descartada: cambia el orden del formulario.
+- *Alternativa: cachear los listados.* Descartada aquí: reduce la espera, pero no elimina la ventana y requiere decidir cuándo caducan.
+
+### D14 — La matriz ofrece privilegios disponibles de forma general
+
+`INSERT`, `UPDATE` y `DELETE` son privilegios de Unity Catalog en Beta (exigen Databricks Runtime 18.1 o superior y no funcionan en cómputo de acceso dedicado) y salen de la matriz hasta que sean GA; `MODIFY` cubre las tres operaciones. Es el criterio que la matriz ya aplica a `CAN_VIEW`. `EXTERNAL USE SCHEMA` se añade a catálogo porque la referencia oficial lo declara otorgable ahí.
+
+- *Alternativa: ofrecerlos marcados como Beta.* Descartada por el humano el 2026-11-29.
+- *Consecuencia:* la ruta CLI/lote también los rechaza, porque comparte la matriz.
+- *Fuentes (consultadas el 2026-11-29):* <https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference> y <https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/fine-grained-dml-privileges>.
+
+### D15 — La bitácora declara la identidad que realmente escribe
+
+La marca «identidad de la App» se añadía a todo evento del modo broker. En la App solo escribe el service principal en el plano de control distinto de Databricks Apps; Unity Catalog y Databricks Apps se escriben con la credencial del llamante. El pipeline decide por ítem: «identidad de la App» o «credencial del llamante», según el mismo enrutamiento del transporte de permisos que inyecta la composición. Un evento que resume varios ítems declara las identidades distintas. No declaran identidad ni base de autoridad los ítems bloqueados en pre-flight ni los que terminan en `privilegios_insuficientes` (por la revalidación del broker o el rechazo de la plataforma no se aplica ningún cambio). La ruta CLI/lote no cambia.
+
+- *Alternativa: quitar la marca.* Descartada: la auditoría perdería la distinción exigida para el modo broker.
+- *Alternativa: que cada canal informe la identidad en su resultado.* Descartada: cambia el contrato de canales y el modelo de dominio por un dato que la composición ya conoce.
+- *Límite:* en un ítem `fallido` se declara la identidad con la que se intentó, aunque la escritura no llegara a enviarse.
+- *Eventos anteriores:* no se reescriben; los registrados antes del redespliegue conservan la marca antigua.
+
+### D16 — Aviso cuando un objeto previsualizado deja de estar disponible
+
+Cada reejecución vuelve a descubrir las opciones; si un objeto elegido ya no figura, Streamlit lo retira de la selección y la previsualización queda invalidada. El controlador compara los objetos previsualizados con cada listado (también los de catálogos y esquemas, por si desaparece el contenedor) y la pantalla avisa nombrándolos. No cambia qué se ejecuta: nada.
+
+- *Alternativa: conservar el objeto en la selección y dejar que la ejecución falle.* Descartada: ofrecería como opción algo que no existe.
+- *Límite:* cubre objetos y sus contenedores, no principals eliminados. Un fallo de listado se informa como tal, no como desaparición.
 
 ## Risks / Trade-offs
 

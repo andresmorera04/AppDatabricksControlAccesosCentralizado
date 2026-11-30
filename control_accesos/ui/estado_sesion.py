@@ -38,6 +38,31 @@ class EstadoSesionGrantsUi:
         self._clasificacion = None
         self._consumida = False
 
+    def TienePrevisualizacion(self):
+        """Indica si hay una previsualización guardada y sin consumir."""
+        return self._clasificacion is not None and not self._consumida
+
+    def ObjetosPrevisualizados(self):
+        """Objetos de la previsualización guardada y sin consumir.
+
+        Returns:
+            tuple[ObjetoSecurable, ...]: objetos distintos; vacío sin
+                previsualización.
+        """
+        if not self.TienePrevisualizacion():
+            return ()
+        items = list(self._clasificacion.items_ejecutables) + [
+            resultado.item for resultado in self._clasificacion.items_bloqueados
+        ]
+        return tuple(dict.fromkeys(item.objeto for item in items))
+
+    def Invalidar(self):
+        """Descarta la previsualización guardada: habrá que previsualizar."""
+        self._huella = None
+        self._identidad = None
+        self._clasificacion = None
+        self._consumida = False
+
     @staticmethod
     def Huella(principales, objetos, privilegios):
         """Firma canónica de una solicitud, independiente del orden.

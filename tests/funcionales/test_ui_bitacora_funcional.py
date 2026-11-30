@@ -8,8 +8,8 @@ registra las sentencias INSERT: el pipeline usa `BitacoraEventosRemota` y
 
 Contrato que fija esta prueba (D10):
 
-- los eventos conservan `usuario` OBO del llamante y la marca de ejecución de la
-  App en el detalle cuando el pipeline opera en modo broker;
+- los eventos conservan `usuario` OBO del llamante y declaran en el detalle la
+  identidad de cada escritura cuando el pipeline opera en modo broker;
 - los errores conservan `usuario`, `modulo` y el detalle STRUCT (NAMED_STRUCT);
 - un fallo de bitácora NO oculta el reporte ya obtenido (degradación);
 - la inicialización persiste idempotente (CREATE ... IF NOT EXISTS re-usable).
@@ -93,7 +93,7 @@ def _Construir(identidad_ejecucion=None, sesion=None):
 
 
 def TestEventosConservanUsuarioOboYEjecucionBroker():
-    """Los eventos registran usuario OBO y la marca de ejecución de la App."""
+    """Los eventos registran usuario OBO y la identidad de la escritura."""
     sesion, pipeline = _Construir(identidad_ejecucion="app")
     solicitud = SolicitudGrant.Crear(DESTINO, ["SELECT"], VENTAS)
 
@@ -108,9 +108,10 @@ def TestEventosConservanUsuarioOboYEjecucionBroker():
     assert "caller@example.com" in sentencia, (
         "El campo usuario debe conservar la identidad OBO del llamante."
     )
-    assert "ejecución: identidad de la App" in sentencia, (
-        "El detalle del evento debe marcar que la ejecución usó la identidad de la App."
+    assert "ejecución: credencial del llamante" in sentencia, (
+        "El grant sobre Unity Catalog se ejecuta con la credencial del llamante."
     )
+    assert "identidad de la App" not in sentencia
     # SQL generado en mayúsculas y sin secretos: sentencia de columna-valores.
     assert sentencia.lstrip().upper().startswith("INSERT INTO")
 

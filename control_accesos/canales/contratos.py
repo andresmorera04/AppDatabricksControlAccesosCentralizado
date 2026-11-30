@@ -127,6 +127,21 @@ class Canal(ABC):
                 plano de control, a la lectura de la ACL del objeto).
         """
 
+    def ListarGrantsParaAutoridad(self, objeto):
+        """Lista los otorgamientos con los que se evalúa quién tiene autoridad.
+
+        Por defecto coincide con `ListarGrantsVigentes`. Un canal cuyo listado
+        vigente omite entradas relevantes para la autoridad (las heredadas de
+        la ACL en el plano de control) lo redefine.
+
+        Args:
+            objeto (ObjetoSecurable): objeto consultado.
+
+        Returns:
+            list: otorgamientos con principal, privilegio y objeto.
+        """
+        return self.ListarGrantsVigentes(objeto)
+
 
 class CanalDatos(Canal):
     """Contrato del canal SQL para el plano de datos (Unity Catalog).
