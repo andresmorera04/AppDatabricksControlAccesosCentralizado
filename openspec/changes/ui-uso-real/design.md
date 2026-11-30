@@ -183,6 +183,16 @@ Cada reejecución vuelve a descubrir las opciones; si un objeto elegido ya no fi
 - *Alternativa: conservar el objeto en la selección y dejar que la ejecución falle.* Descartada: ofrecería como opción algo que no existe.
 - *Límite:* cubre objetos y sus contenedores, no principals eliminados. Un fallo de listado se informa como tal, no como desaparición.
 
+### D17 — Catálogo propio por entorno según el host del workspace
+
+El workspace de Azure usa `control_dev` y Free `control`. La configuración asocia sufijos de host con catálogos (`catalogo_por_sufijo_host`) y `ConfiguracionApp` resuelve el catálogo una vez, con el host que la plataforma inyecta en la variable que ya declara `variable_entorno_host_workspace`. El mismo código y el mismo archivo se despliegan en ambos entornos.
+
+- *Alternativa: editar el valor antes de cada despliegue.* Descartada: un olvido escribiría la auditoría en otro catálogo o la perdería.
+- *Alternativa: variable de entorno en `app.yaml`.* Descartada: el manifiesto también es único para ambos entornos.
+- *Alternativa: asociar por host completo.* Descartada: versionaría el identificador del workspace.
+- *Límite:* todo workspace de Azure usaría `control_dev`; un segundo workspace de Azure con otro catálogo requeriría declarar un sufijo más específico.
+- *CLI local:* sin la variable del host se usa `control`.
+
 ## Risks / Trade-offs
 
 - [La política de control autoriza de más por tratar `IS_OWNER` como administración] → verificación en el spike 1.3; si no se confirma, el nivel se retira de la configuración sin tocar código.

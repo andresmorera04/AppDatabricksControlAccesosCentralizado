@@ -3,7 +3,7 @@
 Cada prueba es trazable 1:1 a un `Scenario` de los tres delta-specs de
 `openspec/changes/ui-uso-real/specs/` (el nombre del escenario va en el
 docstring): `app-broker-grants`, `caller-privilege-resolution`,
-`grant-management-ui` y `privilege-matrix`. Se ejercita la composición real de la App y `app.py`,
+`grant-management-ui`, `privilege-matrix` y `app-configuration`. Se ejercita la composición real de la App y `app.py`,
 con dobles solo en los extremos que hablan con el workspace. Cambiar un delta
 exige actualizar esta suite en el mismo paso.
 """
@@ -46,8 +46,15 @@ from control_accesos.canales.simulados.canales_simulados import (  # noqa: E402
     CanalControlSimulado,
     CanalDatosSimulado,
 )
+from control_accesos.bitacora.escritores_remotos import (  # noqa: E402
+    BitacoraEventosRemota,
+)
 from control_accesos.configuracion.configuracion_app import (  # noqa: E402
     ConfiguracionApp,
+)
+from control_accesos.configuracion.errores import (  # noqa: E402
+    ErrorArchivoPropiedadesInvalido,
+    ErrorAtributoConfiguracionAusente,
 )
 from control_accesos.dominio.enumeraciones import (  # noqa: E402
     TipoObjeto,
@@ -1724,3 +1731,66 @@ def TestUiCambioDeSeleccionHechoPorElUsuario(monkeypatch):
 
     assert _AvisosDeNoDisponible(pantalla) == []
     assert "confirmar" not in Claves(pantalla, "button")
+
+
+# ===================================================================== #
+# app-configuration: catálogo por entorno
+# ===================================================================== #
+
+HOST_AZURE = "https://adb-1.2.azuredatabricks.net"
+
+
+def _Propiedades(tmp_path, quitar=None, **cambios):
+    atributos = json.loads(
+        (RAIZ / "config" / "app_properties.json").read_text(encoding="utf-8")
+    )
+    atributos.update(cambios)
+    if quitar:
+        del atributos[quitar]
+    ruta = tmp_path / "app_properties.json"
+    ruta.write_text(json.dumps(atributos), encoding="utf-8")
+    return ruta
+
+
+def TestConfiguracionLecturaDelCatalogo():
+    """Scenario: Lectura del catálogo configurado."""
+    assert ConfiguracionApp.Cargar(entorno={}).catalogo == "control"
+
+
+def TestConfiguracionCatalogoAusente(tmp_path):
+    """Scenario: Atributo catalogo ausente."""
+    with pytest.raises(ErrorAtributoConfiguracionAusente):
+        ConfiguracionApp.Cargar(_Propiedades(tmp_path, quitar="catalogo"))
+
+
+def TestConfiguracionCatalogoPropioDeUnEntorno():
+    """Scenario: Catálogo propio de un entorno."""
+    configuracion = ConfiguracionApp.Cargar(
+        entorno={"DATABRICKS_HOST": HOST_AZURE}
+    )
+    sentencias = []
+    BitacoraEventosRemota(
+        sesion=SimpleNamespace(sql=sentencias.append),
+        configuracion=configuracion,
+    ).Registrar("accion")
+
+    assert configuracion.catalogo == "control_dev"
+    assert "control_dev.control_acceso_app" in sentencias[0]
+
+
+@pytest.mark.parametrize(
+    "entorno", [{}, {"DATABRICKS_HOST": "https://dbc-1.cloud.databricks.com"}]
+)
+def TestConfiguracionHostSinCatalogoPropio(entorno):
+    """Scenario: Host sin catálogo propio."""
+    assert ConfiguracionApp.Cargar(entorno=entorno).catalogo == "control"
+
+
+def TestConfiguracionCorrespondenciaMalFormada(tmp_path):
+    """Scenario: Correspondencia de catálogos mal formada."""
+    ruta = _Propiedades(
+        tmp_path, catalogo_por_sufijo_host={".azuredatabricks.net": ""}
+    )
+
+    with pytest.raises(ErrorArchivoPropiedadesInvalido):
+        ConfiguracionApp.Cargar(ruta, entorno={})

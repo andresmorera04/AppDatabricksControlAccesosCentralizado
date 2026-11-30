@@ -49,3 +49,6 @@ def TestHealthCheckDeLaApp(app):
     )
     with urllib.request.urlopen(peticion, timeout=30) as respuesta:
         assert respuesta.status == 200
+        # Una redirección al inicio de sesión también responde 200: el cuerpo
+        # distingue a la App de la página de acceso.
+        assert respuesta.read().decode("utf-8", "replace").strip() == "ok"

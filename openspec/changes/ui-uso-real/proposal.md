@@ -38,6 +38,7 @@ La prueba de uso real de la App `securitymanager` (change C9 `web-ui-minimalista
 - `grant-management-ui`: selección en cascada, filtro y uso del principal elegido, previsualización orientativa en datos, descubrimiento de volúmenes/external locations y del compute serverless automated. (Capability introducida por C9; si C9 no está archivado al aplicar este change, el delta se reconcilia con el de C9.)
 - `caller-privilege-resolution`: autoridad del llamante en el plano de control incluye ACL heredadas y `admins`; en el plano de datos la decisión se delega en UC (OBO) en lugar de coincidencia exacta del privilegio solicitado.
 - `app-broker-grants`: la validación previa de autoridad del broker usa la misma regla de control (heredado + `admins`).
+- `app-configuration`: el catálogo puede depender del entorno; Azure usa `control_dev` (decisión del 2026-11-30).
 - `privilege-matrix`: solo se ofrecen privilegios disponibles de forma general; catálogo admite `EXTERNAL USE SCHEMA` (aprobado el 2026-11-29).
 
 ## Impact

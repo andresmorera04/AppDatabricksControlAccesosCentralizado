@@ -230,9 +230,13 @@ Workspace admin no le concede permisos de Unity Catalog, así que hay que
 otorgarlos tras crear las tablas y en cada entorno; sin ellos no quedan
 registrados ni los eventos ni los errores.
 
-Sustituya `<catalogo>` por el atributo `catalogo` de
-`config/app_properties.json` y `<applicationId>` por el Client Id del service
-principal de la App (`databricks apps get securitymanager`):
+Sustituya `<catalogo>` por el catálogo del entorno y `<applicationId>` por el
+Client Id del service principal de la App
+(`databricks apps get securitymanager`). El catálogo es el atributo `catalogo`
+de `config/app_properties.json` (`control`), salvo que el host del workspace
+termine en un sufijo declarado en `catalogo_por_sufijo_host` (en Azure
+Databricks, `control_dev`). Desde la terminal el host se toma de
+`DATABRICKS_HOST`; sin esa variable se usa `catalogo`.
 
 ```sql
 GRANT USE CATALOG ON CATALOG <catalogo> TO `<applicationId>`;

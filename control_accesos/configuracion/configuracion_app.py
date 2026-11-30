@@ -23,13 +23,18 @@ Atributos actuales del archivo de propiedades:
 
 - `catalogo`: catálogo de Unity Catalog donde la aplicación crea su esquema
   dedicado `control_acceso_app`. Valor distribuido por defecto: `control`.
+- `catalogo_por_sufijo_host` (opcional): catálogo propio de los workspaces cuyo
+  host termina en un sufijo declarado; el host se lee de la variable de entorno
+  que nombra `variable_entorno_host_workspace` (change `ui-uso-real`, D17).
 
 Ver design.md D2 del change `persistencia-bitacora`.
 """
 
 import json
+import os
 from pathlib import Path
 from types import MappingProxyType
+from urllib.parse import urlsplit
 
 from control_accesos.configuracion.errores import (
     ErrorArchivoPropiedadesInexistente,
@@ -54,6 +59,10 @@ RUTA_ARCHIVO_PROPIEDADES_POR_DEFECTO = (
 # Nombre del atributo que indica el catálogo de Unity Catalog donde vive el
 # esquema dedicado de la aplicación (ver spec `app-configuration`).
 ATRIBUTO_CATALOGO = "catalogo"
+
+# Catálogos propios por sufijo del host del workspace y variable que lo informa.
+ATRIBUTO_CATALOGO_POR_SUFIJO_HOST = "catalogo_por_sufijo_host"
+ATRIBUTO_VARIABLE_HOST = "variable_entorno_host_workspace"
 
 # Atributos obligatorios del archivo de propiedades. Se declaran como dato
 # (tupla) para que un change futuro que agregue un atributo obligatorio solo
@@ -81,7 +90,7 @@ class ConfiguracionApp:
         'control'
     """
 
-    def __init__(self, ruta_archivo=None):
+    def __init__(self, ruta_archivo=None, entorno=None):
         """Carga y valida la configuración desde el archivo de propiedades.
 
         La lectura ocurre exactamente una vez aquí; los atributos quedan en
@@ -114,9 +123,13 @@ class ConfiguracionApp:
 
         # Lectura única + validación fail-fast (design.md D2).
         self._atributos = self._LeerYValidarArchivo(ruta)
+        # El catálogo se resuelve una sola vez: no cambia durante la ejecución.
+        self._catalogo = self._ResolverCatalogo(
+            os.environ if entorno is None else entorno
+        )
 
     @classmethod
-    def Cargar(cls, ruta_archivo=None):
+    def Cargar(cls, ruta_archivo=None, entorno=None):
         """Fábrica explícita de la configuración (lectura única del archivo).
 
         Args:
@@ -131,7 +144,7 @@ class ConfiguracionApp:
             ErrorArchivoPropiedadesInvalido: si el JSON es inválido.
             ErrorAtributoConfiguracionAusente: si falta un atributo obligatorio.
         """
-        return cls(ruta_archivo=ruta_archivo)
+        return cls(ruta_archivo=ruta_archivo, entorno=entorno)
 
     @property
     def catalogo(self):
@@ -143,9 +156,10 @@ class ConfiguracionApp:
         solo lectura").
 
         Returns:
-            str: nombre del catálogo donde vive el esquema dedicado de la app.
+            str: nombre del catálogo donde vive el esquema dedicado de la app en
+                el workspace actual.
         """
-        return self._atributos[ATRIBUTO_CATALOGO]
+        return self._catalogo
 
     @property
     def atributos(self):
@@ -195,6 +209,45 @@ class ConfiguracionApp:
                 f"disponibles: {', '.join(sorted(self._atributos))}."
             )
         return self._atributos[nombre_atributo]
+
+    def _ResolverCatalogo(self, entorno):
+        """Catálogo del workspace actual según el sufijo de su host.
+
+        Args:
+            entorno (Mapping[str, str]): variables de entorno.
+
+        Returns:
+            str: el catálogo del primer sufijo (el más largo) en que termina el
+                host; si no hay host o no coincide ninguno, `catalogo`.
+
+        Raises:
+            ErrorArchivoPropiedadesInvalido: si la correspondencia no es un
+                objeto de sufijos y catálogos no vacíos.
+        """
+        por_defecto = self._atributos[ATRIBUTO_CATALOGO]
+        if ATRIBUTO_CATALOGO_POR_SUFIJO_HOST not in self._atributos:
+            return por_defecto
+
+        correspondencia = self._atributos[ATRIBUTO_CATALOGO_POR_SUFIJO_HOST]
+        if not isinstance(correspondencia, dict) or not all(
+            isinstance(texto, str) and texto.strip()
+            for par in correspondencia.items()
+            for texto in par
+        ):
+            raise ErrorArchivoPropiedadesInvalido(
+                f"El atributo '{ATRIBUTO_CATALOGO_POR_SUFIJO_HOST}' del archivo "
+                f"{self._ruta_archivo} debe ser un objeto que asocie sufijos de "
+                "host con nombres de catálogo, ambos no vacíos."
+            )
+
+        variable = self._atributos.get(ATRIBUTO_VARIABLE_HOST)
+        host = _NombreDeHost(entorno.get(variable) if variable else None)
+        if not host:
+            return por_defecto
+        for sufijo in sorted(correspondencia, key=len, reverse=True):
+            if host.endswith(sufijo.strip().lower()):
+                return correspondencia[sufijo].strip()
+        return por_defecto
 
     @staticmethod
     def _LeerYValidarArchivo(ruta):
@@ -276,3 +329,23 @@ class ConfiguracionApp:
             f"{type(self).__name__}(ruta_archivo={self._ruta_archivo}, "
             f"atributos=[{nombres}])"
         )
+
+
+def _NombreDeHost(valor):
+    """Nombre de host en minúsculas de un valor con o sin esquema y ruta.
+
+    Args:
+        valor (str | None): host o URL del workspace.
+
+    Returns:
+        str: el nombre del host, o una cadena vacía si no se puede determinar.
+    """
+    texto = (valor or "").strip()
+    if not texto:
+        return ""
+    if "//" not in texto:
+        texto = f"//{texto}"
+    try:
+        return urlsplit(texto).hostname or ""
+    except ValueError:
+        return ""
