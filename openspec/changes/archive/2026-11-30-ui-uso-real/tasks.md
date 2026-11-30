@@ -46,6 +46,7 @@ Se registra aquí cada aprobación o decisión que cambie el alcance, el diseño
 | 2026-11-30 | El humano retiró de `admins` al service principal de aislamiento y le dio `CAN_USE` sobre el SQL warehouse (verificado en modo lectura). | Tareas H.3 y H.4 |
 | 2026-11-30 | El humano habilitó en el workspace de Azure la vista previa de autorización de usuario, creó la App, asignó permisos a su service principal, la desplegó, consintió los scopes y la detuvo; ordenó proceder con las pruebas. | Tareas H.3 a H.5 |
 | 2026-11-30 | Autorizada la ejecución por la IA de la prueba de scopes en Azure al fallar el comando entregado al humano. | Tarea H.3, `spike_scopes_azure.json` |
+| 2026-11-30 | Aprobado y autorizado el archivado: primero `web-ui-minimalista`, después este change y `compute-grants-mensaje-feature`; sin `git push` hasta terminar. Al existir ya el spec `grant-management-ui`, la validación estricta exigió acortar a 500 caracteres tres requisitos MODIFIED (descubrimiento, disponibilidad y previsualización); se reformularon sin cambiar sus obligaciones ni sus escenarios. | Archivado, `specs/grant-management-ui/spec.md` |
 
 ## 1. Spikes en Free y evidencia
 

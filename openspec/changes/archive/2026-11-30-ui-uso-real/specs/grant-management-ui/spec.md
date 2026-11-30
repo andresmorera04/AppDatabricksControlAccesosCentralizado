@@ -106,7 +106,7 @@ Todo ítem que la interfaz reporte con un estado distinto de `otorgado` SHALL mo
 
 ### Requirement: Descubrimiento de principals y objetos
 
-La interfaz SHALL ofrecer opciones de usuarios, grupos, service principals y objetos soportados obtenidas del workspace: con la credencial OBO del llamante para Unity Catalog, SQL warehouses y Databricks Apps, y con la identidad de la App (modo broker) para los listados SCIM y de cómputo, cuyos scopes OBO no existen. El descubrimiento SHALL cubrir todos los tipos de objeto que la interfaz permite elegir, incluidos volúmenes, external locations y todos los serverless compute objects del workspace. Un fallo de descubrimiento SHALL presentarse de forma controlada, sin elevar privilegios ni convertirlo en una lista aparentemente vacía.
+La interfaz SHALL ofrecer usuarios, grupos, service principals y objetos de todos los tipos que permite elegir, incluidos volúmenes, external locations y todos los serverless compute objects. Los SHALL descubrir con la credencial OBO del llamante (Unity Catalog, SQL warehouses y Databricks Apps) o, para SCIM y cómputo, sin scopes OBO, con la identidad de la App en modo broker. Un fallo de descubrimiento SHALL mostrarse de forma controlada, sin elevar privilegios ni parecer una lista vacía.
 
 #### Scenario: Opciones descubiertas para el tipo elegido
 
@@ -140,7 +140,7 @@ La interfaz SHALL ofrecer opciones de usuarios, grupos, service principals y obj
 
 ### Requirement: Disponibilidad según privilegios efectivos
 
-Para las entradas descubiertas del plano de control, la interfaz SHALL evaluar la autoridad de administración del llamante y marcar como no disponibles, con su motivo, las combinaciones que no pueda otorgar. Una opción inhabilitada SHALL NO poder enviarse a ejecución desde la interfaz. Para las entradas del plano de datos, la interfaz SHALL mostrar una indicación orientativa de la autoridad y SHALL NO inhabilitar ninguna combinación por una regla propia: la decisión corresponde a Unity Catalog al ejecutar con la credencial del llamante.
+En el plano de control, la interfaz SHALL evaluar la autoridad de administración del llamante y marcar como no disponibles, con su motivo, las combinaciones que no pueda otorgar; una opción inhabilitada SHALL NO poder enviarse a ejecución. En el plano de datos SHALL mostrar una indicación orientativa de la autoridad y SHALL NO inhabilitar combinaciones por una regla propia: decide Unity Catalog al ejecutar con la credencial del llamante.
 
 #### Scenario: Objeto sin autorización para el privilegio elegido
 
@@ -164,7 +164,7 @@ Para las entradas descubiertas del plano de control, la interfaz SHALL evaluar l
 
 ### Requirement: Previsualización del split ejecutable y bloqueado
 
-Antes de habilitar la ejecución, la interfaz SHALL mostrar todos los ítems planificados clasificados como ejecutables o bloqueados, con principal, privilegio, objeto, estado y motivo. La previsualización SHALL ser de solo lectura y SHALL NO otorgar, revocar ni modificar permisos. Para los ítems del plano de datos la previsualización SHALL ser orientativa: los muestra como ejecutables con la indicación de autoridad y deja la decisión a Unity Catalog; el bloqueo por la matriz de compatibilidad se conserva.
+Antes de habilitar la ejecución, la interfaz SHALL mostrar todos los ítems planificados como ejecutables o bloqueados, con principal, privilegio, objeto, estado y motivo. La previsualización SHALL ser de solo lectura y SHALL NO otorgar, revocar ni modificar permisos. En el plano de datos SHALL ser orientativa: muestra los ítems como ejecutables con la indicación de autoridad y deja la decisión a Unity Catalog, conservando el bloqueo por la matriz de compatibilidad.
 
 #### Scenario: Previsualización con resultado mixto
 
