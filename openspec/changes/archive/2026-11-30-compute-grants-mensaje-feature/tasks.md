@@ -3,6 +3,7 @@
 ## Aprobaciones
 
 - **2026-11-28 (humano):** resolver en este change las tres pruebas en rojo que bloquean la tarea 6.4 de `ui-uso-real`, añadiendo la de `channel-adapters`.
+- **2026-11-30 (humano):** aprobado y autorizado el archivado de este change, sin `git push` hasta terminar.
 - **2026-11-28 (humano):** aplicar el plan (`proposal.md`, `design.md` D1–D3 y estas tareas) con `/openspec-apply-change`. La reconciliación de los escenarios «Tipo de objeto no soportado por el canal» queda fuera de alcance, como propone `design.md`.
 
 ## 1. Mensaje de feature no habilitada
@@ -21,4 +22,4 @@
 ## Workflow follow-up
 
 - Cerrar después la tarea 6.4 de `ui-uso-real`.
-- Archivar el change cuando el humano lo apruebe.
+- Archivar el change cuando el humano lo apruebe. **Aprobado el 2026-11-30 junto con el cierre de `web-ui-minimalista` y `ui-uso-real`.**
