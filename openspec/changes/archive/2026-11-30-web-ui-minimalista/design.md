@@ -1,6 +1,8 @@
 # Design
 
-> **ESTADO: EN HOLD (2026-11-27, D14).** C9 queda implementado y verificado solo en Free, abierto y sin archivar. La verificación en Azure, los lotes 1:N/N:1 y la verificación integral final se trasladan al change `ui-uso-real`. No se trabaja ni se archiva C9 hasta que `ui-uso-real` esté verificado; entonces C9 se archiva primero y `ui-uso-real` después.
+> **ESTADO: CERRADO (2026-11-30, D14.6).** Terminó el hold: `ui-uso-real` quedó verificado en Free y en Azure, y C9 se archiva antes que él.
+
+> **ESTADO HISTÓRICO: EN HOLD (2026-11-27, D14).** C9 queda implementado y verificado solo en Free, abierto y sin archivar. La verificación en Azure, los lotes 1:N/N:1 y la verificación integral final se trasladan al change `ui-uso-real`. No se trabaja ni se archiva C9 hasta que `ui-uso-real` esté verificado; entonces C9 se archiva primero y `ui-uso-real` después.
 
 ## Context
 
@@ -157,6 +159,9 @@ La prueba de uso real de la App en Free (hallazgo H5, tarea 6.6) reveló defecto
 3. **`ui-uso-real` ejecuta todas las pruebas**: las suyas, la re-ejecución de las que C9 ya pasó en Free y una única pasada en `andresAzureDev` con la App corregida. Las pruebas que se ejecutan en Azure llevan el marker `azure_approval` (autorización de D13.2 vigente). Motivo: no desplegar en Azure una versión que se sabe defectuosa, dentro de la vigencia del secreto del SP Azure.
 4. **Los escenarios Azure del requisito «Despliegue multi-entorno Free y Azure Databricks»** del delta de C9 siguen siendo contrato vigente; su evidencia la aportan las tareas H.3–H.5 de `ui-uso-real`, con JUnit en `results/ui-uso-real/`.
 5. **Fin del hold y orden de archivado**: cuando `ui-uso-real` esté implementado y verificado se marca la 6.6 y se archiva **primero C9 y después `ui-uso-real`**, porque `ui-uso-real` modifica el spec `grant-management-ui` que C9 introduce. La tarea 2.4 permanece *superseded* y sin marcar (gate sustituido por el del change `app-broker-identidad-ejecucion`); es la única tarea con checkbox abierto que se acepta al archivar C9.
+6. **Cierre (2026-11-30, decisión del humano)**: `ui-uso-real` quedó implementado y verificado (38/38 tareas, integrales `free` y `azure_approval` en verde), así que termina el hold y se marca la 6.6. Sustituye al punto 5 en lo relativo a la 2.4: pasa a texto sin casilla, conservando su texto original.
+   - *Por qué:* una casilla abierta indica trabajo pendiente, y la 2.4 no se hará nunca porque su gate OBO se sustituyó por el gate broker (GO); marcarla como completada falsearía que el gate OBO pasó. Sin casilla se trata igual que 2.11, 7.4 y 8.3 y el conteo del change refleja solo trabajo real.
+   - *Alternativa descartada:* archivar con la casilla abierta (punto 5), que dejaba el change archivado como incompleto sin trabajo que lo justificara.
 
 ## Risks / Trade-offs
 
