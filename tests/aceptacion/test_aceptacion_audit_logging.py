@@ -16,6 +16,12 @@ Trazabilidad 1:1 con los escenarios del spec
 - Degradación controlada ante fallo de la propia bitácora:
   - Fallo al escribir la bitácora de errores -> TestEscenarioFalloAlEscribirLaBitacoraDeErrores
 
+- Detalle por ítem en las solicitudes 1 a 1 (delta del change
+  `fronted-mejorado-base`, `openspec/changes/fronted-mejorado-base/specs/audit-logging/spec.md`):
+  - Solicitud 1 a 1 con varios privilegios -> TestEscenarioSolicitud1A1ConVariosPrivilegios
+  - Ítem bloqueado o fallido en una solicitud 1 a 1 -> TestEscenarioItemBloqueadoOFallidoEnUnaSolicitud1A1
+  - Solicitud 1 a 1 sin identidad de usuario -> TestEscenarioSolicitud1A1SinIdentidadDeUsuario
+
 Las pruebas con escritura corren contra Spark local con Delta (fixture
 `sesion_spark`) sobre el catálogo local `spark_catalog`; el escenario de
 degradación usa destino simulado y no requiere Spark.
@@ -379,3 +385,80 @@ def TestEscenarioFalloAlEscribirLaBitacoraDeErrores(capsys):
         "No debe haber reintentos recursivos: exactamente un intento de "
         "escritura fallido"
     )
+
+
+# ===================================================================== #
+# Detalle por ítem en las solicitudes 1 a 1 (AÑADIDO por el change
+# `fronted-mejorado-base`, tarea 10.9; hallazgo 3 de la prueba de uso real).
+# Recorre el pipeline real con canales simulados y un escritor espía.
+# ===================================================================== #
+
+from control_accesos.canales.simulados.canales_simulados import (  # noqa: E402
+    CanalControlSimulado,
+    CanalDatosSimulado,
+    EscenarioSimulacion,
+)
+from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal  # noqa: E402
+from control_accesos.dominio.modelos import ItemGrant, ObjetoSecurable, Principal  # noqa: E402
+from control_accesos.pipeline.pipeline_grants import PipelineGrants  # noqa: E402
+
+GRUPO_1A1 = Principal("Desarrollador", TipoPrincipal.GRUPO)
+VISTA_1A1 = ObjetoSecurable("oro.lab1.resumen_integral_cliente", TipoObjeto.VISTA_MATERIALIZADA)
+
+
+class _EscritorEventosEspia:
+    def __init__(self):
+        self.eventos = []
+
+    def Registrar(self, accion, usuario=None, detalle=None, resultado=None):
+        self.eventos.append({"accion": accion, "usuario": usuario, "detalle": detalle, "resultado": resultado})
+
+
+class _Llamante:
+    usuario_bitacora = "ana@empresa.com"
+
+
+def _Otorgar1A1(privilegios, identidad=_Llamante(), canal_datos=None):
+    escritor = _EscritorEventosEspia()
+    reporte = PipelineGrants(
+        canal_datos=canal_datos or CanalDatosSimulado(),
+        canal_control=CanalControlSimulado(),
+        identidad_llamante=identidad,
+        registrador_eventos=escritor,
+    ).ProcesarDesdeEntradas(principal=GRUPO_1A1, privilegios=privilegios, objeto=VISTA_1A1)
+    return reporte, escritor.eventos
+
+
+def TestEscenarioSolicitud1A1ConVariosPrivilegios():
+    """Scenario: Solicitud 1 a 1 con varios privilegios."""
+    privilegios = ["READ METADATA", "SELECT", "REFRESH"]
+
+    _, eventos = _Otorgar1A1(privilegios)
+
+    *por_item, consolidado = eventos
+    assert [e["detalle"].split(" - ")[:4] for e in por_item] == [
+        ["Desarrollador", privilegio, VISTA_1A1.identificador, "otorgado"] for privilegio in privilegios
+    ]
+    assert all(e["usuario"] == "ana@empresa.com" for e in eventos)
+    assert consolidado["detalle"].startswith("3 ítem(s) procesado(s): otorgado=3")
+
+
+def TestEscenarioItemBloqueadoOFallidoEnUnaSolicitud1A1():
+    """Scenario: Ítem bloqueado o fallido en una solicitud 1 a 1."""
+    canal = CanalDatosSimulado()
+    canal.ConfigurarEscenario(ItemGrant(GRUPO_1A1, "SELECT", VISTA_1A1), EscenarioSimulacion.OBJETO_INEXISTENTE)
+
+    reporte, eventos = _Otorgar1A1(["READ METADATA", "SELECT"], canal_datos=canal)
+
+    *por_item, consolidado = eventos
+    assert [e["resultado"] for e in por_item] == [linea.estado.value for linea in reporte.lineas]
+    assert [e["resultado"] for e in por_item] == ["otorgado", "fallido"]
+    assert "fallido=1" in consolidado["detalle"] and "otorgado=1" in consolidado["detalle"]
+
+
+def TestEscenarioSolicitud1A1SinIdentidadDeUsuario():
+    """Scenario: Solicitud 1 a 1 sin identidad de usuario."""
+    _, eventos = _Otorgar1A1(["SELECT"], identidad=None)
+
+    assert len(eventos) == 2
+    assert all(evento["usuario"] is None for evento in eventos)

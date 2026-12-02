@@ -1,0 +1,118 @@
+{
+  "identificador_spike": "spike-arquitectura-fronted-mejorado-base",
+  "generada": "2026-12-01T07:21:35.386Z",
+  "navegador": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "sondas": {
+    "salud": {
+      "estado": "ok",
+      "spike": "spike-arquitectura-fronted-mejorado-base",
+      "codigo_http": 200
+    },
+    "encabezado_obo": {
+      "estado": "ok",
+      "encabezado": "x-forwarded-access-token",
+      "presente": true,
+      "longitud": 1078,
+      "encabezados_reenviados": [
+        "x-forwarded-access-token",
+        "x-forwarded-email",
+        "x-forwarded-for",
+        "x-forwarded-host",
+        "x-forwarded-preferred-username",
+        "x-forwarded-proto",
+        "x-forwarded-user",
+        "x-real-ip",
+        "x-request-id"
+      ],
+      "codigo_http": 200
+    },
+    "identidad_llamante": {
+      "estado": "ok",
+      "user_name": "andresmorera04@gmail.com",
+      "display_name": "Andrés Morea",
+      "grupos": [
+        "Administrador",
+        "admins",
+        "users",
+        "users-clone-2026-08-07-0419-UTC (created by Databricks)"
+      ],
+      "codigo_http": 200
+    },
+    "logo_volumen": {
+      "estado": "ok",
+      "bytes": 13448,
+      "dentro_del_maximo": true,
+      "tipo_contenido": "application/octet-stream",
+      "codigo_http": 200
+    },
+    "logo_abfss": {
+      "estado": "no_disponible",
+      "motivo": "No se configuró una ubicación abfss para la prueba.",
+      "codigo_http": 200
+    },
+    "permisos_warehouse_llamante": {
+      "estado": "ok",
+      "entradas": 4,
+      "codigo_http": 200
+    },
+    "estaticos": {
+      "estado": "ok",
+      "recurso_compilado": "assets/index-CSn8RZ_D.js"
+    }
+  },
+  "despliegue_app": {
+    "fuente": "databricks apps get securitymanager-spike-api --profile andresFree (2026-12-01)",
+    "estado_app": "RUNNING",
+    "estado_computo": "ACTIVE",
+    "scopes_declarados": [
+      "sql"
+    ],
+    "scopes_efectivos": [
+      "iam.access-control:read",
+      "iam.current-user:read",
+      "sql"
+    ],
+    "recursos": [
+      "sql-warehouse"
+    ],
+    "estado_despliegue": "SUCCEEDED",
+    "modo_despliegue": "SNAPSHOT",
+    "id_despliegue": "01f1ed57387b15ab9a66161d6e7175af"
+  },
+  "conclusiones_logo": {
+    "volumes": {
+      "viable": true,
+      "detalle": "La identidad de la App leyó 13 448 bytes por la Files API, dentro del tamaño máximo (1 MiB).",
+      "hallazgo": "La Files API devuelve el tipo de contenido 'application/octet-stream' aunque el archivo sea una imagen: el servidor debe determinar el tipo por la extensión y por la firma del archivo antes de servirlo (design.md D8)."
+    },
+    "abfss": {
+      "viable": null,
+      "detalle": "No probado en andresFree: el workspace Free no tiene ubicaciones externas en Azure Storage. Se verifica en andresAzureDev (tarea 11.2).",
+      "alternativa_si_no_es_viable": "Exponer la ubicación como volumen externo y referenciar el logo por su ruta de Volumes (design.md D8)."
+    }
+  },
+  "conclusiones_permisos_llamante": {
+    "resultado": "Con solo el scope 'sql', el token del llamante LEYÓ la lista de permisos del SQL warehouse (4 entradas).",
+    "alcance": "Solo lectura. No demuestra que pueda escribir permisos; el spike nunca escribe. El scope 'access-management' se prueba en la tarea 2.6.",
+    "efecto": "Informativo: no cambia el modo broker del plano de control en estos tres changes."
+  },
+  "compilacion_en_plataforma": {
+    "pregunta": "¿Compila Databricks Apps el frontend por sí misma cuando encuentra un package.json? (dato comparativo, tarea 2.4)",
+    "resultado": "Sí",
+    "evidencia": "spike_arquitectura_variante_compilacion.json (2026-12-01T07:46Z): la sonda 'estaticos' quedó en 'ok' con el recurso assets/index-CSn8RZ_D.js.",
+    "comprobacion": "La carpeta desplegada /Workspace/Users/<usuario>/securitymanager-spike-api-compilacion contenía app.py, app.yaml, requirements.txt, configuracion_spike.json, index.html, src/ y package.json, sin dist/: el compilado se generó durante el despliegue (despliegue 2026-12-01T07:45:10Z, SUCCEEDED).",
+    "observacion": "El nombre del recurso compilado coincide con el de la compilación local porque Vite genera nombres deterministas a partir del contenido y la versión es la misma.",
+    "nota": "La variante no fijaba rutas del logo, por eso su sonda 'logo_volumen' quedó 'no_disponible'; no es un fallo."
+  },
+  "scope_access_management": {
+    "solicitud": "databricks apps update con user_api_scopes ['sql', 'access-management'] conservando el resto de la App (tarea 2.6, 2026-12-01).",
+    "resultado": "Rechazado",
+    "respuesta_literal": "Error: The specified scope access-management is not a valid scope. Please refer to the documentation for valid scopes.",
+    "estado_posterior": "La App conservó solo el scope 'sql' (verificado con apps get).",
+    "conclusion_tarea_2_7": "Scope rechazado: la sonda de lectura con ese scope no aplica. Con el scope 'sql' el token del llamante sí lee la lista de permisos del warehouse (solo lectura). Estos tres changes mantienen el modo broker en el plano de control."
+  },
+  "redespliegue_normal": {
+    "evidencia": "spike_arquitectura_redespliegue.json (2026-12-01T07:51Z)",
+    "resultado": "Tras volver al despliegue normal, las mismas sondas quedaron en el mismo estado que la primera ejecución."
+  }
+}

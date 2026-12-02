@@ -1,12 +1,14 @@
-"""Lotes 1 a N y N a 1 de la App corregida contra `andresFree`.
+"""Lotes 1 a N y N a 1 de la App contra `andresFree`, por su API.
 
-Change `ui-uso-real`, tarea H.1 (hereda C9 7.4, parte `free`). Flujos reales con
-totales y resultados parciales, en el plano de datos y en el de control, sobre la
-composición de producción (ver `soporte_ui_integral`).
+Change `ui-uso-real`, tarea H.1 (hereda C9 7.4, parte `free`); migrada por
+`fronted-mejorado-base` (tarea 10.2) al API de la App desplegada. Flujos reales
+con totales y resultados parciales, en el plano de datos y en el de control.
 
-Los lotes completos se recorren en `app.py`. Los parciales se ejecutan por el
-controlador compuesto: la pantalla solo ofrece principals y objetos existentes, y
-si uno desaparece antes de confirmar invalida la previsualización.
+Cambio respecto de la pantalla de Streamlit: al confirmar, el API comprueba que
+cada objeto previsualizado (y sus contenedores) siga en los listados actuales.
+Un objeto inexistente ya no produce un lote parcial: la confirmación se rechaza
+con `409 objeto_no_disponible` y no se otorga nada (spec `app-web-api`). El
+resultado parcial real se conserva con un principal inexistente.
 
 Residuos: cada prueba de datos usa su propio catálogo efímero (se elimina en
 `finally`); las ACL de los serverless compute objects se restauran y se comparan
@@ -19,8 +21,6 @@ import pytest
 
 import fixtures_computo
 import soporte_ui_integral as soporte
-from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 from test_grants_batch_andresfree import USUARIO_AUTORIZADO_NA1
 
 pytestmark = pytest.mark.free
@@ -44,49 +44,31 @@ def objetos_uc():
         yield objetos
 
 
-def _Totales(pantalla, total, otorgados, fallidos=0):
-    """Comprueba el pie de totales que muestra la App."""
-    (pie,) = [c.value for c in pantalla.caption if "Total de ítems" in c.value]
-    assert f"Total de ítems: {total}" in pie, pie
-    assert f"'otorgado': {otorgados}" in pie, pie
-    assert f"'fallido': {fallidos}" in pie, pie
-    assert "'privilegios_insuficientes': 0" in pie, pie
-
-
-def _PrevisualizarDosTablas(monkeypatch, objetos_uc):
-    _, nombres = objetos_uc
-    tablas = [nombres["tabla"], nombres["otra_tabla"]]
-    pantalla, bitacora = soporte.Abrir(monkeypatch, ENTORNO)
-    soporte.ElegirGrupo(pantalla, ENTORNO)
-    clave = soporte.ElegirEnEsquema(pantalla, nombres, "tabla_delta")
-    previa = soporte.Previsualizar(
-        pantalla, clave, tablas, "tabla_delta", "SELECT"
-    )
-    assert list(previa["estado"]) == ["ejecutable"] * 2
-    return pantalla, bitacora, tablas
-
-
-def _Grupo():
-    return Principal(ENTORNO.grupo, TipoPrincipal.GRUPO)
-
-
-def _Controlador(monkeypatch):
-    """Controlador de la composición de la App, con su identidad y bitácora."""
-    bitacora = soporte.Componer(monkeypatch, ENTORNO)
-    vertical = soporte.composicion.CrearVerticalUi(
-        soporte.ConfiguracionApp.Cargar()
-    )
-    return vertical.controlador, vertical.identidad, bitacora
-
-
-def _TotalesDelControlador(controlador, otorgados, fallidos):
-    totales = controlador.TotalesDelUltimoReporte()
-    assert totales["total_items"] == otorgados + fallidos
+def _Totales(respuesta, otorgados, fallidos=0):
+    """Comprueba los totales del lote que devuelve el API."""
+    totales = respuesta.json()["totales"]
+    assert totales["total_items"] == otorgados + fallidos, totales
     assert totales["totales_por_estado"] == {
         "otorgado": otorgados,
         "fallido": fallidos,
         "privilegios_insuficientes": 0,
-    }
+    }, totales
+
+
+def _Confirmada(api, seleccion):
+    """Previsualiza y confirma; devuelve la respuesta de la confirmación."""
+    previa = api.Previsualizar(seleccion)
+    assert previa["id_previsualizacion"], previa
+    return api.Confirmar(previa["id_previsualizacion"], seleccion)
+
+
+def _ConflictoObjetoNoDisponible(respuesta, faltante, disponible=None):
+    assert respuesta.status_code == 409, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["codigo"] == "objeto_no_disponible"
+    assert faltante in cuerpo["mensaje"]
+    if disponible:
+        assert disponible not in cuerpo["mensaje"], cuerpo["mensaje"]
 
 
 # --------------------------------------------------------------------- #
@@ -94,23 +76,25 @@ def _TotalesDelControlador(controlador, otorgados, fallidos):
 # --------------------------------------------------------------------- #
 
 
-def TestUnoANSobreDosTablas(monkeypatch, objetos_uc):
-    sesion, _ = objetos_uc
-    pantalla, bitacora, tablas = _PrevisualizarDosTablas(monkeypatch, objetos_uc)
+def TestUnoANSobreDosTablas(objetos_uc):
+    sesion, nombres = objetos_uc
+    tablas = [nombres["tabla"], nombres["otra_tabla"]]
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = soporte.Seleccion("tabla_delta", tablas, ["SELECT"], [ENTORNO.grupo])
     try:
-        reporte = soporte.Confirmar(pantalla)
+        respuesta = _Confirmada(api, seleccion)
 
-        assert list(reporte["objeto_identificador"]) == tablas
-        assert list(reporte["estado"]) == ["otorgado"] * 2
-        _Totales(pantalla, total=2, otorgados=2)
+        assert respuesta.status_code == 200, respuesta.text
+        filas = respuesta.json()["filas"]
+        assert [f["objeto_identificador"] for f in filas] == tablas
+        assert soporte.Estados(filas) == ["otorgado"] * 2
+        _Totales(respuesta, otorgados=2)
         for tabla in tablas:
             assert soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
-        # Un evento por ítem más el consolidado.
-        assert len(bitacora.eventos) == 3
-        assert all(
-            "ejecución: credencial del llamante" in e["detalle"]
-            for e in bitacora.eventos
-        )
+        # Un evento por ítem más el consolidado, todos con la credencial del llamante.
+        eventos = api.Eventos()
+        assert len(eventos) == 3, eventos
+        assert all("ejecución: credencial del llamante" in e["detalle"] for e in eventos)
     finally:
         for tabla in tablas:
             soporte.RevocarSelect(sesion, tabla, ENTORNO.grupo)
@@ -118,68 +102,58 @@ def TestUnoANSobreDosTablas(monkeypatch, objetos_uc):
         assert not soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
 
 
-def TestUnObjetoQueDesapareceObligaAPrevisualizarDeNuevo(monkeypatch, objetos_uc):
+def TestUnObjetoQueDesapareceObligaAPrevisualizarDeNuevo(objetos_uc):
     """Una tabla elegida se elimina antes de confirmar: no se ejecuta nada."""
-    sesion, _ = objetos_uc
-    pantalla, bitacora, (viva, eliminada) = _PrevisualizarDosTablas(
-        monkeypatch, objetos_uc
-    )
+    sesion, nombres = objetos_uc
+    viva, eliminada = nombres["tabla"], nombres["otra_tabla"]
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = soporte.Seleccion("tabla_delta", [viva, eliminada], ["SELECT"], [ENTORNO.grupo])
+    previa = api.Previsualizar(seleccion)
+    assert soporte.Estados(previa["filas"]) == ["ejecutable"] * 2
     sesion.sql(f"DROP TABLE {eliminada}")
 
-    pantalla.button(key="confirmar").click().run()
+    respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-    soporte.SinFallos(pantalla)
-    (aviso,) = [w.value for w in pantalla.warning]
-    assert eliminada in aviso and viva not in aviso, aviso
-    assert "confirmar" not in [b.key for b in pantalla.button]
-    assert len(pantalla.dataframe) == 0
-    assert bitacora.eventos == []
+    _ConflictoObjetoNoDisponible(respuesta, eliminada, viva)
+    # La previsualización quedó consumida: confirmar de nuevo exige otra.
+    repetida = api.Confirmar(previa["id_previsualizacion"], seleccion)
+    assert repetida.status_code == 409 and repetida.json()["codigo"] == "previsualizacion_no_vigente"
+    assert api.Eventos() == []
     assert not soporte.TieneSelect(sesion, viva, ENTORNO.grupo)
 
 
-def TestUnoANParcialConUnaTablaInexistente(monkeypatch, objetos_uc):
+def TestUnaTablaInexistenteSeRechazaAlConfirmarSinOtorgarNada(objetos_uc):
     sesion, nombres = objetos_uc
     viva = nombres["tabla"]
     inexistente = f"{nombres['catalogo']}.{nombres['esquema']}.no_existe"
-    controlador, identidad, bitacora = _Controlador(monkeypatch)
-    controlador.SeleccionarObjetos(
-        [ObjetoSecurable(t, TipoObjeto.TABLA_DELTA) for t in (viva, inexistente)]
+    api = soporte.ApiDesplegada(ENTORNO)
+
+    respuesta = _Confirmada(
+        api, soporte.Seleccion("tabla_delta", [viva, inexistente], ["SELECT"], [ENTORNO.grupo])
     )
-    controlador.SeleccionarPrivilegios(["SELECT"])
-    controlador.SeleccionarPrincipales([_Grupo()])
-    try:
-        controlador.Previsualizar(identidad)
 
-        filas = controlador.ConfirmarYEejecutar(identidad)
-
-        assert [f.estado for f in filas] == ["otorgado", "fallido"]
-        assert inexistente in filas[1].motivo
-        assert "Fallo técnico" in filas[1].motivo
-        _TotalesDelControlador(controlador, otorgados=1, fallidos=1)
-        assert soporte.TieneSelect(sesion, viva, ENTORNO.grupo)
-        assert bitacora.eventos[-1]["resultado"] == "parcial"
-    finally:
-        soporte.RevocarSelect(sesion, viva, ENTORNO.grupo)
+    _ConflictoObjetoNoDisponible(respuesta, inexistente, viva)
+    assert api.Eventos() == []
     assert not soporte.TieneSelect(sesion, viva, ENTORNO.grupo)
 
 
-def TestNAUnoConDosUsuarios(monkeypatch, objetos_uc):
+def TestNAUnoConDosUsuarios(objetos_uc):
     sesion, nombres = objetos_uc
     tabla = nombres["tabla"]
-    llamante = soporte.Cliente(ENTORNO).current_user.me().user_name
-    usuarios = [llamante, USUARIO_AUTORIZADO_NA1]
-    assert llamante != USUARIO_AUTORIZADO_NA1, "N a 1 exige dos principals."
-    pantalla, _ = soporte.Abrir(monkeypatch, ENTORNO)
-    soporte.Elegir(pantalla, "multiselect", "principales::usuario", usuarios)
-    clave = soporte.ElegirEnEsquema(pantalla, nombres, "tabla_delta")
+    api = soporte.ApiDesplegada(ENTORNO)
+    usuarios = [api.usuario, USUARIO_AUTORIZADO_NA1]
+    assert api.usuario != USUARIO_AUTORIZADO_NA1, "N a 1 exige dos principals."
+    nombres_usuarios = [o["identificador"] for o in api.Opciones("ruta_principales", tipo_principal="usuario")]
+    assert set(usuarios) <= set(nombres_usuarios), "El API debe ofrecer ambos usuarios."
+    seleccion = soporte.Seleccion("tabla_delta", [tabla], ["SELECT"], usuarios, tipo_principal="usuario")
     try:
-        soporte.Previsualizar(pantalla, clave, [tabla], "tabla_delta", "SELECT")
+        respuesta = _Confirmada(api, seleccion)
 
-        reporte = soporte.Confirmar(pantalla)
-
-        assert list(reporte["principal_identificador"]) == usuarios
-        assert list(reporte["estado"]) == ["otorgado"] * 2
-        _Totales(pantalla, total=2, otorgados=2)
+        assert respuesta.status_code == 200, respuesta.text
+        filas = respuesta.json()["filas"]
+        assert [f["principal_identificador"] for f in filas] == usuarios
+        assert soporte.Estados(filas) == ["otorgado"] * 2
+        _Totales(respuesta, otorgados=2)
         for usuario in usuarios:
             assert soporte.TieneSelect(sesion, tabla, usuario)
     finally:
@@ -189,26 +163,28 @@ def TestNAUnoConDosUsuarios(monkeypatch, objetos_uc):
         assert not soporte.TieneSelect(sesion, tabla, usuario)
 
 
-def TestNAUnoParcialConUnPrincipalInexistente(monkeypatch, objetos_uc):
+def TestNAUnoParcialConUnPrincipalInexistente(objetos_uc):
     sesion, nombres = objetos_uc
     tabla = nombres["tabla"]
-    controlador, identidad, _ = _Controlador(monkeypatch)
-    controlador.SeleccionarObjetos(
-        [ObjetoSecurable(tabla, TipoObjeto.TABLA_DELTA)]
-    )
-    controlador.SeleccionarPrivilegios(["SELECT"])
-    controlador.SeleccionarPrincipales(
-        [_Grupo(), Principal(PRINCIPAL_INEXISTENTE, TipoPrincipal.USUARIO)]
-    )
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = {
+        "principales": [
+            {"tipo": "grupo", "identificador": ENTORNO.grupo},
+            {"tipo": "usuario", "identificador": PRINCIPAL_INEXISTENTE},
+        ],
+        "objetos": [{"tipo": "tabla_delta", "identificador": tabla}],
+        "privilegios": ["SELECT"],
+    }
     try:
-        controlador.Previsualizar(identidad)
+        respuesta = _Confirmada(api, seleccion)
 
-        filas = controlador.ConfirmarYEejecutar(identidad)
-
-        assert [f.estado for f in filas] == ["otorgado", "fallido"]
-        assert PRINCIPAL_INEXISTENTE in filas[1].motivo
-        _TotalesDelControlador(controlador, otorgados=1, fallidos=1)
+        assert respuesta.status_code == 200, respuesta.text
+        filas = respuesta.json()["filas"]
+        assert soporte.Estados(filas) == ["otorgado", "fallido"], filas
+        assert PRINCIPAL_INEXISTENTE in filas[1]["motivo"]
+        _Totales(respuesta, otorgados=1, fallidos=1)
         assert soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
+        assert api.Eventos()[-1]["resultado"] == "parcial"
     finally:
         soporte.RevocarSelect(sesion, tabla, ENTORNO.grupo)
     assert not soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
@@ -231,16 +207,13 @@ def _Serverless():
     return [interactivo, *automatizados]
 
 
-def TestUnoANEnControlOtorgaYRestauraLasAcl(monkeypatch):
+def TestUnoANEnControlOtorgaYRestauraLasAcl():
     canal = fixtures_computo.CanalParaPerfil(ENTORNO.perfil)
     objetos = _Serverless()
     assert len(objetos) == 2, objetos
 
     def Instantaneas():
-        return [
-            soporte.InstantaneaAcl(canal, RECURSO_SERVERLESS, o)
-            for o in objetos
-        ]
+        return [soporte.InstantaneaAcl(canal, RECURSO_SERVERLESS, o) for o in objetos]
 
     antes = Instantaneas()
     assert all(ENTORNO.grupo not in [p for p, _ in acl] for acl in antes), (
@@ -248,60 +221,35 @@ def TestUnoANEnControlOtorgaYRestauraLasAcl(monkeypatch):
     )
 
     with fixtures_computo.ACLRestaurada(canal, RECURSO_SERVERLESS, objetos[0]):
-        with fixtures_computo.ACLRestaurada(
-            canal, RECURSO_SERVERLESS, objetos[1]
-        ):
-            pantalla, bitacora = soporte.Abrir(monkeypatch, ENTORNO)
-            soporte.ElegirGrupo(pantalla, ENTORNO)
-            soporte.Elegir(
-                pantalla, "selectbox", "tipo_objeto", "computo_serverless"
-            )
-            soporte.Previsualizar(
-                pantalla, "objetos::computo_serverless::None::None", objetos,
-                "computo_serverless", "CAN_USE",
+        with fixtures_computo.ACLRestaurada(canal, RECURSO_SERVERLESS, objetos[1]):
+            api = soporte.ApiDesplegada(ENTORNO)
+
+            respuesta = _Confirmada(
+                api, soporte.Seleccion("computo_serverless", objetos, ["CAN_USE"], [ENTORNO.grupo])
             )
 
-            reporte = soporte.Confirmar(pantalla)
-
-            assert list(reporte["estado"]) == ["otorgado"] * 2, list(
-                reporte["motivo"]
-            )
-            _Totales(pantalla, total=2, otorgados=2)
-            assert Instantaneas() == [
-                sorted(acl + [(ENTORNO.grupo, "CAN_USE")]) for acl in antes
-            ]
-            assert all(
-                "ejecución: identidad de la App" in e["detalle"]
-                for e in bitacora.eventos
-            )
+            assert respuesta.status_code == 200, respuesta.text
+            assert soporte.Estados(respuesta.json()["filas"]) == ["otorgado"] * 2, respuesta.text
+            _Totales(respuesta, otorgados=2)
+            assert Instantaneas() == [sorted(acl + [(ENTORNO.grupo, "CAN_USE")]) for acl in antes]
+            assert all("ejecución: identidad de la App" in e["detalle"] for e in api.Eventos())
 
     assert Instantaneas() == antes, "Alguna ACL quedó distinta."
 
 
-def TestUnoANEnControlParcialConUnObjetoInexistente(monkeypatch):
+def TestUnObjetoDeControlInexistenteSeRechazaAlConfirmarSinTocarLaAcl():
     canal = fixtures_computo.CanalParaPerfil(ENTORNO.perfil)
     real = _Serverless()[0]
     inexistente = fixtures_computo.IDENTIFICADOR_INEXISTENTE
     antes = soporte.InstantaneaAcl(canal, RECURSO_SERVERLESS, real)
 
     with fixtures_computo.ACLRestaurada(canal, RECURSO_SERVERLESS, real):
-        controlador, identidad, _ = _Controlador(monkeypatch)
-        controlador.SeleccionarObjetos(
-            [
-                ObjetoSecurable(i, TipoObjeto.COMPUTO_SERVERLESS)
-                for i in (real, inexistente)
-            ]
-        )
-        controlador.SeleccionarPrivilegios(["CAN_USE"])
-        controlador.SeleccionarPrincipales([_Grupo()])
-        controlador.Previsualizar(identidad)
+        api = soporte.ApiDesplegada(ENTORNO)
+        seleccion = soporte.Seleccion("computo_serverless", [real, inexistente], ["CAN_USE"], [ENTORNO.grupo])
+        respuesta = _Confirmada(api, seleccion)
 
-        filas = controlador.ConfirmarYEejecutar(identidad)
-
-        assert [f.estado for f in filas] == ["otorgado", "fallido"], [
-            f.detalle for f in filas
-        ]
-        assert inexistente in filas[1].motivo
-        _TotalesDelControlador(controlador, otorgados=1, fallidos=1)
+        _ConflictoObjetoNoDisponible(respuesta, inexistente, real)
+        assert api.Eventos() == []
+        assert soporte.InstantaneaAcl(canal, RECURSO_SERVERLESS, real) == antes
 
     assert soporte.InstantaneaAcl(canal, RECURSO_SERVERLESS, real) == antes

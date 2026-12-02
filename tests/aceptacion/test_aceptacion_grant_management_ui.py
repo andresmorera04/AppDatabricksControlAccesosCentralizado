@@ -12,8 +12,16 @@ El change `ui-uso-real` modifica varios de esos requisitos (tarea H.2): los
 escenarios de autorización se comprueban con las políticas de la App, donde el
 plano de control exige autoridad de administración y el plano de datos delega la
 decisión en Unity Catalog.
+
+El change `fronted-mejorado-base` (tarea 10.1) modifica la confirmación (la
+previsualización vive en el servidor, por llamante, con caducidad y de un solo
+uso) y añade la respuesta ágil y los listados reutilizados sin mezclar
+llamantes. Esos escenarios se recorren por el API; los de presentación se
+aceptan con las pruebas del frontend que los cubren (`_soporte_frontend`).
 """
 
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -54,7 +62,6 @@ from control_accesos.pipeline.reporte_lote import ReporteLoteGrant
 from control_accesos.resolucion.politicas import CrearPoliticasAutoridad
 from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.controlador import ControladorGrantsUi
-from control_accesos.ui.estado_sesion import EstadoSesionGrantsUi
 from control_accesos.ui.presentador import PresentadorGrantsUi
 from control_accesos.ui.redaccion import RedactorSecretos
 from control_accesos.ui.servicio_descubrimiento import (
@@ -69,6 +76,86 @@ from control_accesos.ui.servicio_solicitud import (
     ErrorSolicitudUi,
     ServicioSolicitudGrantsUi,
 )
+
+RAIZ = Path(__file__).resolve().parents[2]
+for _ruta in (RAIZ / "tests" / "aceptacion", RAIZ / "tests" / "funcionales"):
+    if str(_ruta) not in sys.path:
+        sys.path.insert(0, str(_ruta))
+
+from _soporte_api import TOKEN_ANA, TOKEN_BETO, MontarApi  # noqa: E402
+from _soporte_frontend import ExigirNavegador, ExigirVitest  # noqa: E402
+from _soporte_vertical_api import (  # noqa: E402
+    ClientePermisos,
+    EntradaSdk,
+    MontarApiReal,
+)
+from _soporte_vertical_api import Descubrimiento as DescubrimientoVertical  # noqa: E402
+from _soporte_vertical_api import Identidad as IdentidadVertical  # noqa: E402
+from control_accesos.api.almacen_previsualizaciones import AlmacenPrevisualizaciones  # noqa: E402
+
+SELECCION_API = {
+    "principales": [{"tipo": "usuario", "identificador": "ana@empresa.com"}],
+    "objetos": [{"tipo": "catalogo", "identificador": "ventas"}],
+    "privilegios": ["SELECT", "USE CATALOG"],
+}
+SELECCION_WAREHOUSE = {
+    "principales": [{"tipo": "usuario", "identificador": "segundo@example.com"}],
+    "objetos": [{"tipo": "sql_warehouse", "identificador": "wh-1"}],
+    "privilegios": ["CAN_USE"],
+}
+
+
+class RelojFalso:
+    def __init__(self):
+        self.segundos = 0.0
+
+    def __call__(self):
+        return self.segundos
+
+
+def MontarApiPorLlamante(catalogos_por_token):
+    """API cuyo descubrimiento depende del token on-behalf-of de cada petición."""
+    from _soporte_api import ContextoDe, DescubrimientoFalso, EntornoApi
+    from fastapi.testclient import TestClient
+    from control_accesos.api import CrearAplicacion
+    from control_accesos.api.simulados import FabricaIdentidadSimulada
+    from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
+    from control_accesos.ui.composicion import VerticalUi
+    from _soporte_api import DisponibilidadPassthrough, EjecucionEspia, PrevisualizacionTodoEjecutable
+
+    configuracion = ConfiguracionApp.Cargar()
+    encabezado = configuracion.ObtenerAtributo("nombre_encabezado_token_obo")
+    ejecucion, previsualizacion = EjecucionEspia(), PrevisualizacionTodoEjecutable()
+
+    def FabricaVertical(acceso_encabezados):
+        visibles = catalogos_por_token[acceso_encabezados()[encabezado]]
+        descubrimiento = DescubrimientoFalso(
+            catalogos=tuple(ObjetoSecurable(c, TipoObjeto.CATALOGO) for c in visibles)
+        )
+        controlador = ControladorGrantsUi(
+            servicio_descubrimiento=descubrimiento,
+            servicio_solicitud=ServicioSolicitudGrantsUi(),
+            servicio_disponibilidad=DisponibilidadPassthrough(),
+            servicio_previsualizacion=previsualizacion,
+            servicio_ejecucion=ejecucion,
+            presentador=PresentadorGrantsUi(),
+            consultora=ConsultoraMatrizPrivilegios(),
+        )
+        return VerticalUi(controlador=controlador, identidad=None)
+
+    aplicacion = CrearAplicacion(
+        configuracion,
+        fabrica_servicio_identidad=FabricaIdentidadSimulada(
+            contextos={TOKEN_ANA: ContextoDe("ana@empresa.com"), TOKEN_BETO: ContextoDe("beto@empresa.com")},
+            configuracion=configuracion,
+        ),
+        fabrica_vertical=FabricaVertical,
+    )
+    return EntornoApi(
+        cliente=TestClient(aplicacion, raise_server_exceptions=False), configuracion=configuracion,
+        descubrimiento=None, previsualizacion=previsualizacion, ejecucion=ejecucion, verticales_creadas=[],
+    )
+
 
 LLAMANTE = Principal("caller@example.com", TipoPrincipal.USUARIO)
 DESTINO = Principal("destino@example.com", TipoPrincipal.USUARIO)
@@ -472,30 +559,231 @@ def TestEscenarioTodosLosItemsBloqueados():
     assert PresentadorGrantsUi().PresentarPrevisualizacion(clasificacion) == ()
 
 
+# --------------------------------------------------------------------- #
+# Confirmación explícita y revalidación al ejecutar (MODIFICADO por
+# `fronted-mejorado-base`): la previsualización vive en el servidor, asociada a
+# su llamante, con caducidad y de un solo uso. Se recorre por el API.
+# --------------------------------------------------------------------- #
+
+
+def _Previsualizar(entorno, seleccion=None, token=TOKEN_ANA):
+    return entorno.cliente.post(
+        entorno.Ruta("ruta_previsualizacion"),
+        json={"seleccion": seleccion or SELECCION_API},
+        headers=entorno.Encabezados(token),
+    )
+
+
+def _Confirmar(entorno, identificador, seleccion=None, token=TOKEN_ANA):
+    return entorno.cliente.post(
+        entorno.Ruta("ruta_confirmacion"),
+        json={"id_previsualizacion": identificador, "seleccion": seleccion or SELECCION_API},
+        headers=entorno.Encabezados(token, escritura=True),
+    )
+
+
+def _NoVigente(respuesta):
+    assert respuesta.status_code == 409, respuesta.text
+    assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
+    assert "previsualiza" in respuesta.json()["mensaje"].lower()
+
+
 def TestEscenarioEjecucionConfirmada():
-    """Ejecución confirmada por el usuario, una sola vez."""
-    estado = EstadoSesionGrantsUi()
-    huella = EstadoSesionGrantsUi.Huella([DESTINO], [VENTAS], ["SELECT"])
-    estado.GuardarPrevisualizacion(huella, LLAMANTE.identificador, _ClasificacionMixta())
-    assert estado.Confirmar(huella, LLAMANTE.identificador) is True
-    assert estado.Confirmar(huella, LLAMANTE.identificador) is False
+    """Scenario: Ejecución confirmada por el usuario."""
+    entorno = MontarApi()
+    identificador = _Previsualizar(entorno).json()["id_previsualizacion"]
+
+    respuesta = _Confirmar(entorno, identificador)
+
+    assert respuesta.status_code == 200
+    assert {f["estado"] for f in respuesta.json()["filas"]} == {"otorgado"}
+    assert len(entorno.ejecucion.solicitudes) == 1
 
 
-def TestEscenarioFormularioModificadoTrasPrevisualizar():
-    """Formulario modificado tras previsualizar: invalida la confirmación."""
-    estado = EstadoSesionGrantsUi()
-    original = EstadoSesionGrantsUi.Huella([DESTINO], [VENTAS], ["SELECT"])
-    estado.GuardarPrevisualizacion(original, LLAMANTE.identificador, _ClasificacionMixta())
-    distinto = EstadoSesionGrantsUi.Huella([DESTINO], [VENTAS], ["MODIFY"])
-    assert estado.PrevisualizacionVigente(distinto, LLAMANTE.identificador) is None
+@pytest.mark.parametrize("campo, valor", [
+    ("principales", [{"tipo": "grupo", "identificador": "analistas"}]),
+    ("privilegios", ["SELECT"]),
+    ("objetos", [{"tipo": "catalogo", "identificador": "otro"}]),
+])
+def TestEscenarioFormularioModificadoTrasPrevisualizar(campo, valor):
+    """Scenario: Formulario modificado tras previsualizar."""
+    entorno = MontarApi()
+    identificador = _Previsualizar(entorno).json()["id_previsualizacion"]
+
+    respuesta = _Confirmar(entorno, identificador, {**SELECCION_API, campo: valor})
+
+    _NoVigente(respuesta)
+    assert entorno.ejecucion.solicitudes == []
 
 
-def TestEscenarioPrivilegiosModificadosEntreRevisionYEjecucion():
-    """Privilegios modificados entre revisión y ejecución: revalidación."""
-    estado = EstadoSesionGrantsUi()
-    huella = EstadoSesionGrantsUi.Huella([DESTINO], [VENTAS], ["SELECT"])
-    estado.GuardarPrevisualizacion(huella, "otro@example.com", _ClasificacionMixta())
-    assert estado.PrevisualizacionVigente(huella, LLAMANTE.identificador) is None
+def TestEscenarioPrivilegiosModificadosEntreRevisionYEjecucion(monkeypatch):
+    """Scenario: Privilegios modificados entre revisión y ejecución."""
+    cliente = ClientePermisos([EntradaSdk("equipo")])
+    api = MontarApiReal(monkeypatch, IdentidadVertical("equipo"), cliente=cliente, descubrimiento=DescubrimientoVertical())
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
+    assert identificador
+    cliente.lecturas = [[]]  # El llamante pierde la administración del warehouse.
+
+    (fila,) = api.Confirmar(identificador, SELECCION_WAREHOUSE).json()["filas"]
+
+    assert fila["estado"] == "privilegios_insuficientes"
+    assert cliente.escrituras == []
+
+
+def TestEscenarioConfirmacionEnUnaInteraccionPosterior():
+    """Scenario: Confirmación en una interacción posterior."""
+    entorno = MontarApi()
+    identificador = _Previsualizar(entorno).json()["id_previsualizacion"]
+    # Otra interacción de la pantalla entre la revisión y la confirmación.
+    entorno.cliente.get(entorno.Ruta("ruta_catalogos"), headers=entorno.Encabezados())
+
+    respuesta = _Confirmar(entorno, identificador)
+
+    assert respuesta.status_code == 200
+    assert len(entorno.ejecucion.solicitudes) == 1
+    assert TOKEN_ANA not in repr(entorno.ejecucion.solicitudes)
+
+
+def TestEscenarioConfirmacionRepetida():
+    """Scenario: Confirmación repetida."""
+    entorno = MontarApi()
+    identificador = _Previsualizar(entorno).json()["id_previsualizacion"]
+
+    with ThreadPoolExecutor(max_workers=2) as ejecutor:
+        respuestas = list(ejecutor.map(lambda _: _Confirmar(entorno, identificador), range(2)))
+
+    assert sorted(r.status_code for r in respuestas) == [200, 409]
+    _NoVigente(next(r for r in respuestas if r.status_code == 409))
+    assert len(entorno.ejecucion.solicitudes) == 1
+
+
+def TestEscenarioPrevisualizacionCaducada():
+    """Scenario: Previsualización caducada."""
+    reloj = RelojFalso()
+    almacen = AlmacenPrevisualizaciones(minutos_vigencia=1, maximo_por_llamante=5, reloj=reloj)
+    entorno = MontarApi(almacen_previsualizaciones=almacen)
+    identificador = _Previsualizar(entorno).json()["id_previsualizacion"]
+    reloj.segundos = 61
+
+    _NoVigente(_Confirmar(entorno, identificador))
+    assert entorno.ejecucion.solicitudes == []
+
+
+def TestEscenarioReinicioDeLaAplicacionEntreRevisionYConfirmacion():
+    """Scenario: Reinicio de la aplicación entre revisión y confirmación."""
+    antes = MontarApi()
+    identificador = _Previsualizar(antes).json()["id_previsualizacion"]
+    despues = MontarApi()  # Otra instancia: el almacén en memoria empieza vacío.
+
+    _NoVigente(_Confirmar(despues, identificador))
+    assert despues.ejecucion.solicitudes == []
+
+
+def TestEscenarioPrevisualizacionDeOtroLlamante():
+    """Scenario: Previsualización de otro llamante."""
+    entorno = MontarApi()
+    identificador = _Previsualizar(entorno, token=TOKEN_ANA).json()["id_previsualizacion"]
+
+    _NoVigente(_Confirmar(entorno, identificador, token=TOKEN_BETO))
+    assert entorno.ejecucion.solicitudes == []
+
+
+def TestEscenarioDosPestanasDelMismoUsuario():
+    """Scenario: Dos pestañas del mismo usuario."""
+    entorno = MontarApi()
+    otra = {**SELECCION_API, "privilegios": ["SELECT"]}
+    pestana_uno = _Previsualizar(entorno, SELECCION_API).json()["id_previsualizacion"]
+    pestana_dos = _Previsualizar(entorno, otra).json()["id_previsualizacion"]
+
+    assert _Confirmar(entorno, pestana_uno, SELECCION_API).status_code == 200
+    assert len(entorno.ejecucion.solicitudes) == 1
+    assert _Confirmar(entorno, pestana_dos, otra).status_code == 200, "La otra pestaña sigue vigente."
+    assert len(entorno.ejecucion.solicitudes) == 2
+
+
+# --------------------------------------------------------------------- #
+# Respuesta ágil de la interfaz (AÑADIDO por `fronted-mejorado-base`)
+# --------------------------------------------------------------------- #
+
+
+def TestEscenarioRegresoAUnTipoDeObjetoYaListado():
+    """Scenario: Regreso a un tipo de objeto ya listado."""
+    entorno = MontarApi()
+    parametros_tabla = {"tipo_objeto": "tabla_delta", "catalogo": "ventas", "esquema": "core"}
+
+    for parametros in (parametros_tabla, {"tipo_objeto": "sql_warehouse"}, parametros_tabla):
+        respuesta = entorno.cliente.get(entorno.Ruta("ruta_objetos"), params=parametros, headers=entorno.Encabezados())
+        assert respuesta.status_code == 200
+
+    assert entorno.descubrimiento.llamadas.count("tablas:ventas.core") == 1
+    ExigirVitest("guarda un listado en la caché de la sesión")
+
+
+def TestEscenarioActualizacionManualDeLasOpciones():
+    """Scenario: Actualización manual de las opciones."""
+    entorno = MontarApi()
+    ruta = entorno.Ruta("ruta_catalogos")
+    entorno.cliente.get(ruta, headers=entorno.Encabezados())
+    entorno.descubrimiento.catalogos = (ObjetoSecurable("ventas", TipoObjeto.CATALOGO), FINANZAS)
+
+    actualizado = entorno.cliente.get(ruta, params={"actualizar": "true"}, headers=entorno.Encabezados())
+
+    assert actualizado.json()["opciones"] == ["ventas", "finanzas"]
+    assert entorno.descubrimiento.llamadas.count("catalogos") == 2
+    ExigirVitest("ofrece actualizar el listado", "la actualización manual pide actualizar=true y reemplaza lo guardado")
+
+
+def TestEscenarioConsultaEnCurso():
+    """Scenario: Consulta en curso."""
+    ExigirVitest(
+        "indica que está listando y no se puede abrir",
+        "indica que está listando y queda deshabilitada",
+        "los privilegios del tipo elegido no esperan al listado de objetos e indica que lista",
+    )
+
+
+def TestEscenarioListadoExtenso():
+    """Scenario: Listado extenso."""
+    ExigirNavegador("un listado de cientos de opciones se virtualiza y se filtra sin bloquear")
+
+
+# --------------------------------------------------------------------- #
+# Listados reutilizados sin mezclar llamantes (AÑADIDO por `fronted-mejorado-base`)
+# --------------------------------------------------------------------- #
+
+
+def TestEscenarioDosUsuariosConVisibilidadDistinta():
+    """Scenario: Dos usuarios con visibilidad distinta."""
+    visibles = {TOKEN_ANA: ("ventas",), TOKEN_BETO: ("finanzas",)}
+    entorno = MontarApiPorLlamante(visibles)
+    ruta = entorno.Ruta("ruta_catalogos")
+    tokens = [TOKEN_ANA, TOKEN_BETO] * 10
+
+    with ThreadPoolExecutor(max_workers=6) as ejecutor:
+        respuestas = list(ejecutor.map(
+            lambda token: entorno.cliente.get(ruta, headers=entorno.Encabezados(token)).json()["opciones"], tokens
+        ))
+
+    for token, opciones in zip(tokens, respuestas):
+        assert opciones == list(visibles[token])
+
+
+def TestEscenarioAutorizacionSiempreVigente(monkeypatch):
+    """Scenario: Autorización siempre vigente."""
+    cliente = ClientePermisos([EntradaSdk("equipo")])
+    api = MontarApiReal(monkeypatch, IdentidadVertical("equipo"), cliente=cliente, descubrimiento=DescubrimientoVertical())
+    listado = api.cliente.get(api.Ruta("ruta_objetos"), params={"tipo_objeto": "sql_warehouse"}, headers=api.Encabezados())
+    assert "wh-1" in [o["identificador"] for o in listado.json()["opciones"]]
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
+    cliente.lecturas = [[]]  # Pierde la autoridad; el listado sigue en la caché.
+
+    confirmada = api.Confirmar(identificador, SELECCION_WAREHOUSE).json()["filas"]
+    nueva = api.Previsualizar(SELECCION_WAREHOUSE).json()
+
+    assert [f["estado"] for f in confirmada] == ["privilegios_insuficientes"]
+    assert [f["estado"] for f in nueva["filas"]] == ["privilegios_insuficientes"]
+    assert nueva["id_previsualizacion"] is None
+    assert cliente.escrituras == []
 
 
 def TestEscenarioReporteConResultadosParciales():

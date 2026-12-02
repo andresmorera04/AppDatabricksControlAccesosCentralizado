@@ -106,8 +106,9 @@ ARCHIVOS_BUNDLE_DESPLEGABLE = (
     "config/app_properties.json",
 )
 
-# Pines de runtime que el bundle debe declarar (tras 2.2, Connect quedó fuera).
-PINES_RUNTIME_ESPERADOS = ("streamlit==", "databricks-sdk==")
+# Pines de runtime que el bundle debe declarar (tras 2.2, Connect quedó fuera;
+# el framework de la interfaz anterior se retiró en `fronted-mejorado-base` 10.4).
+PINES_RUNTIME_ESPERADOS = ("databricks-sdk==", "fastapi==", "uvicorn==")
 PINES_RUNTIME_RETIRADOS = ("databricks-connect==",)
 
 # Instrucciones para el humano cuando falta la App o la evidencia.

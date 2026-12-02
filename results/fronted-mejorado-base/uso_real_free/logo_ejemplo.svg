@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="56" viewBox="0 0 220 56" role="img" aria-label="Logo de ejemplo">
+  <path d="M28 4 L48 11 V27 C48 40 39 49 28 52 C17 49 8 40 8 27 V11 Z" fill="#1F5F8B"/>
+  <path d="M28 12 L40 16.5 V27 C40 35 35 41 28 43.5 C21 41 16 35 16 27 V16.5 Z" fill="#48CAE4"/>
+  <path d="M22 28 L26.5 32.5 L35 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="60" y="36" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#1F5F8B">Ejemplo</text>
+  <text x="152" y="36" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#2A9D8F">Corp</text>
+</svg>

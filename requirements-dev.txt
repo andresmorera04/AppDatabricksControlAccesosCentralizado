@@ -8,7 +8,7 @@
 #   instalado; la suite local necesita pyspark. Connect se valida en el
 #   entorno desplegado, nunca en ~/.venv.
 # - NO declarar databricks-connect.
-# - Los pins compartidos con requirements.txt (databricks-sdk, streamlit)
+# - Los pins compartidos con requirements.txt (databricks-sdk)
 #   deben coincidir EXACTAMENTE: lo que la suite prueba localmente es lo que
 #   el contenedor despliega.
 #
@@ -43,14 +43,22 @@ delta-spark==4.4.1
 # (C7/C8) y el descubrimiento OBO de la UI (C9, design.md D6).
 databricks-sdk==0.170.0
 
-# streamlit: pin COMPARTIDO con requirements.txt (deben coincidir). Las pruebas
-# funcionales de UI recorren las pantallas con `streamlit.testing.v1.AppTest`
-# sin navegador (design.md D12). Instalado con autorización expresa del humano
-# en la tarea 1.1 de C9.
-streamlit==1.67.0
-
 # PyYAML: parsing estructurado del manifiesto app.yaml en las pruebas
 # unitarias de configuración de despliegue (tarea 1.3, design.md D1). Solo
 # desarrollo: el runtime de la App no parsea su propio manifiesto (lo hace la
 # plataforma Databricks Apps). Instalado con autorización expresa del humano.
 PyYAML==6.0.4
+
+# --- Change `fronted-mejorado-base` (design.md D12 y D13) -------------------
+# Pines COMPARTIDOS con requirements.txt (deben coincidir exactamente): las
+# pruebas unitarias y funcionales importan la capa API de la App. Versiones
+# fijadas con el humano en la tarea 1.1 (2026-12-01).
+fastapi==0.165.0
+pydantic==2.14.4
+uvicorn==0.55.0
+
+# httpx: solo desarrollo. Lo exige el cliente de pruebas de FastAPI
+# (`fastapi.testclient.TestClient`) para recorrer el API por HTTP sin servidor
+# real en las pruebas funcionales (design.md D13). Aprobado por el humano el
+# 2026-11-30. Pin 0.29.0.
+httpx==0.29.0

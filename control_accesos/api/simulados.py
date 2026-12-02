@@ -1,0 +1,232 @@
+"""Identidad simulada para pruebas y desarrollo local (change `fronted-mejorado-base`).
+
+Se usa en las pruebas funcionales del API y, con `modo_canales_simulados`
+activo, en el servidor local de las pruebas de navegador (tareas 5.4 y 6.8).
+Nunca se activa en el despliegue: el archivo de propiedades distribuido tiene
+el modo desactivado y una prueba de configuración lo verifica (tarea 9.1).
+
+`FabricaIdentidadSimulada` resuelve la identidad a partir del token del
+encabezado on-behalf-of, sin red:
+
+- con `contextos`, cada token se asocia a un contexto de llamante o a una
+  excepción (por ejemplo, un token expirado); un token desconocido falla;
+- sin `contextos`, cualquier token no vacío corresponde al usuario de
+  demostración con grupos.
+"""
+
+from control_accesos.autenticacion.errores import ErrorAutenticacionLlamante
+from control_accesos.autenticacion.proveedores import ProveedorIdentidadLlamante
+from control_accesos.autenticacion.servicio import ServicioIdentidadLlamante
+from control_accesos.autenticacion.simulados import IdentidadUsuarioConGrupos
+from control_accesos.ui.proveedor_identidad_app import LeerTokenObo
+
+
+class ProveedorIdentidadPorToken(ProveedorIdentidadLlamante):
+    """Proveedor que traduce el token de la petición en un contexto simulado."""
+
+    def __init__(self, acceso_encabezados, configuracion, contextos=None):
+        """Inicializa el proveedor.
+
+        Args:
+            acceso_encabezados (callable): acceso a los encabezados de la petición.
+            configuracion (ConfiguracionApp): aporta el nombre del encabezado OBO.
+            contextos (dict | None): token -> ContextoLlamante o excepción.
+        """
+        self._acceso_encabezados = acceso_encabezados
+        self._configuracion = configuracion
+        self._contextos = contextos
+
+    def ObtenerContexto(self):
+        """Contexto asociado al token de la petición.
+
+        Raises:
+            ErrorContextoLlamanteAusente: si falta el encabezado o está vacío.
+            ErrorAutenticacionLlamante: si el token no se reconoce, o la
+                excepción asociada al token.
+        """
+        token = LeerTokenObo(self._acceso_encabezados, self._configuracion)
+        if self._contextos is None:
+            return IdentidadUsuarioConGrupos()
+        if token not in self._contextos:
+            raise ErrorAutenticacionLlamante("El token del llamante no es válido.")
+        resultado = self._contextos[token]
+        if isinstance(resultado, BaseException):
+            raise resultado
+        return resultado
+
+
+class FabricaIdentidadSimulada:
+    """Servicio de identidad simulado por petición."""
+
+    def __init__(self, contextos=None, registrador_errores=None, configuracion=None):
+        """Inicializa la fábrica.
+
+        Args:
+            contextos (dict | None): token -> ContextoLlamante o excepción.
+            registrador_errores: bitácora de errores; None usa la salida local.
+            configuracion (ConfiguracionApp | None): None carga la del proyecto.
+        """
+        if configuracion is None:
+            from control_accesos.configuracion import ConfiguracionApp
+
+            configuracion = ConfiguracionApp.Cargar()
+        self._contextos = contextos
+        self._registrador_errores = registrador_errores
+        self._configuracion = configuracion
+
+    def __call__(self, acceso_encabezados):
+        """Crea el servicio de identidad simulado de una petición."""
+        return ServicioIdentidadLlamante(
+            ProveedorIdentidadPorToken(acceso_encabezados, self._configuracion, self._contextos),
+            registrador_errores=self._registrador_errores,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Vertical simulada (tarea 6.8): descubrimiento con datos de demostración y
+# pipeline real sobre los canales simulados, sin conexión a ningún workspace.
+# ---------------------------------------------------------------------------
+
+from control_accesos.canales.simulados.canales_simulados import (  # noqa: E402
+    CanalControlSimulado,
+    CanalDatosSimulado,
+)
+from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal  # noqa: E402
+from control_accesos.dominio.modelos import ObjetoSecurable, Principal  # noqa: E402
+from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios  # noqa: E402
+from control_accesos.pipeline.pipeline_grants import PipelineGrants  # noqa: E402
+from control_accesos.pipeline.planificador import Planificador  # noqa: E402
+from control_accesos.pipeline.pre_flight import PreFlight  # noqa: E402
+from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython  # noqa: E402
+from control_accesos.ui.composicion import VerticalUi  # noqa: E402
+from control_accesos.ui.controlador import ControladorGrantsUi  # noqa: E402
+from control_accesos.ui.presentador import PresentadorGrantsUi  # noqa: E402
+from control_accesos.ui.servicio_ejecucion import ServicioEjecucionGrantsUi  # noqa: E402
+from control_accesos.ui.servicio_previsualizacion import ServicioPrevisualizacionGrants  # noqa: E402
+from control_accesos.ui.servicio_solicitud import ServicioSolicitudGrantsUi  # noqa: E402
+
+# Cantidad de tablas del esquema de demostración extenso (listas virtualizadas).
+TABLAS_ESQUEMA_EXTENSO = 300
+
+
+def _Objetos(tipo, identificadores):
+    return tuple(ObjetoSecurable(identificador, tipo) for identificador in identificadores)
+
+
+class DescubrimientoSimulado:
+    """Descubrimiento con datos de demostración fijos para desarrollo y pruebas."""
+
+    USUARIOS = ("ana.mora@empresa.com", "beto.solis@empresa.com", "carla.vega@empresa.com")
+    GRUPOS = ("analistas", "ingenieria-datos", "auditoria")
+    SERVICE_PRINCIPALS = ("11111111-2222-3333-4444-555555555555",)
+    ESQUEMAS = {"ventas": ("core", "historico", "staging"), "finanzas": ("contabilidad",)}
+    TABLAS_CORE = (
+        ("ventas.core.clientes", TipoObjeto.TABLA_DELTA),
+        ("ventas.core.pedidos", TipoObjeto.TABLA_DELTA),
+        ("ventas.core.eventos", TipoObjeto.STREAMING_TABLE),
+        ("ventas.core.resumen_mensual", TipoObjeto.VISTA_MATERIALIZADA),
+        ("ventas.core.clientes_activos", TipoObjeto.VISTA_SQL),
+    )
+    NOMBRES_CONTROL = {
+        "0123-456789-demo": "Cluster de análisis",
+        "id-interactivo": "Default Interactive Compute",
+        "id-automatizado": "Default Automated Compute",
+        "abc123def456": "Warehouse de ventas",
+    }
+
+    def EtiquetaDe(self, objeto):
+        return self.NOMBRES_CONTROL.get(objeto.identificador, objeto.identificador)
+
+    def DescubrirUsuarios(self):
+        return tuple(Principal(nombre, TipoPrincipal.USUARIO) for nombre in self.USUARIOS)
+
+    def DescubrirGrupos(self):
+        return tuple(Principal(nombre, TipoPrincipal.GRUPO) for nombre in self.GRUPOS)
+
+    def DescubrirServicePrincipals(self):
+        return tuple(Principal(nombre, TipoPrincipal.SERVICE_PRINCIPAL) for nombre in self.SERVICE_PRINCIPALS)
+
+    def DescubrirPrincipales(self):
+        return self.DescubrirUsuarios() + self.DescubrirGrupos() + self.DescubrirServicePrincipals()
+
+    def DescubrirCatalogos(self):
+        return _Objetos(TipoObjeto.CATALOGO, self.ESQUEMAS)
+
+    def DescubrirEsquemas(self, catalogo):
+        return _Objetos(TipoObjeto.ESQUEMA, (f"{catalogo}.{e}" for e in self.ESQUEMAS.get(catalogo, ())))
+
+    def DescubrirTablas(self, catalogo, esquema):
+        if (catalogo, esquema) == ("ventas", "core"):
+            return tuple(ObjetoSecurable(identificador, tipo) for identificador, tipo in self.TABLAS_CORE)
+        if (catalogo, esquema) == ("ventas", "historico"):
+            return _Objetos(
+                TipoObjeto.TABLA_DELTA,
+                (f"ventas.historico.tabla_{indice:03d}" for indice in range(1, TABLAS_ESQUEMA_EXTENSO + 1)),
+            )
+        if esquema in self.ESQUEMAS.get(catalogo, ()):
+            return _Objetos(TipoObjeto.TABLA_DELTA, (f"{catalogo}.{esquema}.movimientos",))
+        return ()
+
+    def DescubrirVolumenes(self, catalogo, esquema):
+        return _Objetos(TipoObjeto.VOLUMEN, (f"{catalogo}.{esquema}.archivos",))
+
+    def DescubrirModelosMl(self, catalogo, esquema):
+        return _Objetos(TipoObjeto.MODELO_ML, (f"{catalogo}.{esquema}.modelo_churn",))
+
+    def DescubrirExternalLocations(self):
+        return _Objetos(TipoObjeto.EXTERNAL_LOCATION, ("zona_externa_ventas",))
+
+    def DescubrirConexiones(self):
+        return _Objetos(TipoObjeto.CONNECTION, ("conexion_sqlserver",))
+
+    def DescubrirClusters(self):
+        return _Objetos(TipoObjeto.COMPUTO_CLASICO, ("0123-456789-demo",))
+
+    def DescubrirServerless(self):
+        return _Objetos(TipoObjeto.COMPUTO_SERVERLESS, ("id-interactivo", "id-automatizado"))
+
+    def DescubrirWarehouses(self):
+        return _Objetos(TipoObjeto.SQL_WAREHOUSE, ("abc123def456",))
+
+    def DescubrirApps(self):
+        return _Objetos(TipoObjeto.DATABRICK_APP, ("securitymanager",))
+
+    def DescubrirUsoTokens(self):
+        return _Objetos(TipoObjeto.USO_TOKEN, ("workspace",))
+
+
+class DisponibilidadSimulada:
+    """Disponibilidad sin bloqueos previos: decide la previsualización."""
+
+    def Evaluar(self, objetos, privilegios, identidad):
+        return ()
+
+
+class FabricaVerticalSimulada:
+    """Vertical por petición con la identidad simulada y los canales simulados."""
+
+    def __init__(self, configuracion):
+        self._fabrica_identidad = FabricaIdentidadSimulada(configuracion=configuracion)
+
+    def __call__(self, acceso_encabezados):
+        identidad = self._fabrica_identidad(acceso_encabezados).ObtenerIdentidadLlamante()
+        consultora = ConsultoraMatrizPrivilegios()
+        pipeline = PipelineGrants(
+            canal_datos=CanalDatosSimulado(),
+            canal_control=CanalControlSimulado(),
+            consultora=consultora,
+            identidad_llamante=identidad,
+            agregador_lote=AgregadorReporteLotePython(),
+        )
+        controlador = ControladorGrantsUi(
+            servicio_descubrimiento=DescubrimientoSimulado(),
+            servicio_solicitud=ServicioSolicitudGrantsUi(consultora=consultora),
+            servicio_disponibilidad=DisponibilidadSimulada(),
+            servicio_previsualizacion=ServicioPrevisualizacionGrants(
+                Planificador(), PreFlight(consultora=consultora)
+            ),
+            servicio_ejecucion=ServicioEjecucionGrantsUi(pipeline),
+            presentador=PresentadorGrantsUi(),
+            consultora=consultora,
+        )
+        return VerticalUi(controlador=controlador, identidad=identidad)

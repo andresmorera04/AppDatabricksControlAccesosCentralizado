@@ -82,17 +82,20 @@ class VerticalUi:
     identidad: object
 
 
-def CrearVerticalUi(configuracion, estado_sesion=None):
+def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
     """Construye la vertical completa (controlador + identidad OBO).
 
     Args:
         configuracion (ConfiguracionApp): configuración única del proyecto.
         estado_sesion (EstadoSesionGrantsUi | None): estado de confirmación
             que persiste entre interacciones; None crea uno efímero.
+        acceso_encabezados (callable): acceso a los encabezados de la
+            petición en curso (`CrearAccesoEncabezados`); obligatorio desde
+            `fronted-mejorado-base` (tarea 5.1).
 
     Returns:
-        VerticalUi: controlador listo para la pantalla Streamlit y la identidad
-            OBO resuelta (la entrada delgada solo consume y renderiza).
+        VerticalUi: controlador listo para una petición del API y la
+            identidad OBO resuelta.
 
     Raises:
         ErrorContextoLlamanteAusente / ErrorAutenticacionLlamante: si no hay
@@ -102,7 +105,7 @@ def CrearVerticalUi(configuracion, estado_sesion=None):
     # Primero las políticas: una configuración inválida impide clasificar.
     politicas = CrearPoliticasAutoridad(configuracion)
     contexto_llamante = FabricaContextoLlamante(
-        configuracion=configuracion
+        configuracion=configuracion, acceso_encabezados=acceso_encabezados
     ).CrearContexto()
     contexto_broker = FabricaContextoBroker(configuracion=configuracion).CrearContexto()
 

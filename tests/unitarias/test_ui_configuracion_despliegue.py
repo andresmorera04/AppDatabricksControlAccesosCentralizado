@@ -5,12 +5,11 @@ Change C9 (`web-ui-minimalista`), capability `grant-management-ui`.
 Fija dos contratos del empaquetado de la Databricks App (design.md D1/D11):
 
 1. **Manifiesto ``app.yaml``** (documentación oficial de Databricks Apps,
-   "Configure app execution"): declara el comando de arranque con Streamlit
-   (el comando por defecto de la plataforma es ``python app.py``, que NO
-   sirve para Streamlit), un health check sobre la ruta real de salud del
-   servidor Streamlit instalado (``ROUTE_HEALTH`` = ``_stcore/health`` en
-   ``streamlit.web.server.starlette.starlette_routes``, servida como
-   ``/_stcore/health``) y únicamente variables de entorno no sensibles.
+   "Configure app execution"): arranca ``python app.py``, que lanza uvicorn
+   con un único proceso en el puerto que inyecta la plataforma (change
+   `fronted-mejorado-base`, tarea 9.1); declara el health check sobre la ruta
+   de salud del API configurada en ``api`` y únicamente variables de entorno
+   no sensibles.
 
 2. **Configuración ``config/app_properties.json``**: la regla estricta "código
    NO hardcodeado" extiende a la UI sus valores parametrizables — nombres de
@@ -40,19 +39,28 @@ RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
 NOMBRE_ARCHIVO_MANIFIESTO = "app.yaml"
 RUTA_ARCHIVO_MANIFIESTO = RAIZ_PROYECTO / NOMBRE_ARCHIVO_MANIFIESTO
 
-# Nombre del punto de entrada delgado de la UI (design.md D2): el manifiesto
-# debe arrancar exactamente este archivo con Streamlit.
+# Nombre del punto de entrada de la App: el manifiesto debe arrancar
+# exactamente este archivo.
 NOMBRE_ARCHIVO_ENTRADA = "app.py"
 
-# Comando de arranque exigido: `streamlit run app.py` como secuencia (la
-# plataforma no lo ejecuta en un shell; documentación oficial de app.yaml).
-COMANDO_ESPERADO_MANIFIESTO = ["streamlit", "run", NOMBRE_ARCHIVO_ENTRADA]
+# Comando de arranque exigido como secuencia (documentación oficial de
+# app.yaml). Desde `fronted-mejorado-base` (tarea 9.1) la App arranca con
+# Python: `app.py`
+# lanza uvicorn en el puerto que inyecta la plataforma. El comando del
+# manifiesto no se ejecuta en un shell, así que no podría expandir la variable
+# del puerto por sí mismo.
+COMANDO_ESPERADO_MANIFIESTO = ["python", NOMBRE_ARCHIVO_ENTRADA]
 
-# Ruta del health check: la ruta real de salud del servidor Streamlit
-# (ROUTE_HEALTH = "_stcore/health"), con la barra inicial que exige el
-# manifiesto. Se fija como constante del contrato, no se importa del
-# internals de Streamlit en tiempo de prueba.
-RUTA_HEALTH_CHECK_ESPERADA = "/_stcore/health"
+# Prefijo de las variables de entorno del framework de la interfaz anterior
+# (retirado en la tarea 10.4): no deben volver al manifiesto.
+PREFIJO_VARIABLES_STREAMLIT = "STREAMLIT"
+
+# Ruta del health check: la operación de salud del API, tomada del archivo de
+# propiedades para no repetirla.
+def _RutaSaludDelApi():
+    """Ruta de salud del API según el archivo de propiedades (tarea 3.1)."""
+    rutas = ConfiguracionApp.Cargar().ObtenerAtributo("api")
+    return f"{rutas['prefijo']}{rutas['ruta_salud']}"
 
 # Patrones prohibidos en ambos artefactos: prefijo de personal access token
 # de Databricks (`dapi...`) y URLs absolutas (el host del workspace lo inyecta
@@ -61,7 +69,7 @@ PATRONES_SENSIBLES_PROHIBIDOS = ("dapi", "https://", "http://")
 
 # Atributos de la UI en config/app_properties.json y sus valores de protocolo
 # esperados (contratos de la plataforma Databricks Apps, no preferencias):
-# - header del token OBO documentado para apps Streamlit;
+# - header del token OBO documentado por Databricks Apps;
 # - variable de entorno del host del workspace inyectada por el runtime;
 # - variable de entorno del cómputo serverless para Databricks Connect.
 NOMBRE_ATRIBUTO_ENCABEZADO_TOKEN_OBO = "nombre_encabezado_token_obo"
@@ -149,44 +157,80 @@ def _CargarManifiesto():
     return datos
 
 
-def TestManifiestoArrancaStreamlitConEntradaDelgada():
-    """app.yaml debe declarar `streamlit run app.py` como secuencia."""
+def TestManifiestoArrancaLaEntradaDeLaApp():
+    """app.yaml arranca `python app.py` (servidor FastAPI, tarea 9.1)."""
     datos = _CargarManifiesto()
 
-    assert "command" in datos, (
-        f"{NOMBRE_ARCHIVO_MANIFIESTO} debe declarar la clave 'command': el "
-        f"comando por defecto de la plataforma es 'python app.py', que no "
-        f"arranca un servidor Streamlit (design.md D1)."
-    )
-    assert datos["command"] == COMANDO_ESPERADO_MANIFIESTO, (
+    assert datos.get("command") == COMANDO_ESPERADO_MANIFIESTO, (
         f"El comando del manifiesto debe ser {COMANDO_ESPERADO_MANIFIESTO}; "
-        f"se encontró: {datos['command']!r}"
+        f"se encontró: {datos.get('command')!r}"
     )
 
 
-def TestManifiestoDeclaraHealthCheckDeStreamlit():
-    """app.yaml debe apuntar el health check a la ruta real de Streamlit."""
+def TestEntradaArrancaUnSoloProcesoEnElPuertoDeLaPlataforma():
+    """`app.py` arranca uvicorn con un único proceso en el puerto inyectado.
+
+    El almacén de previsualizaciones vive en memoria (design.md D5): con más
+    de un proceso, una confirmación podría llegar a otro sin el estado.
+    """
+    import app
+
+    configuracion = ConfiguracionApp.Cargar()
+    servidor = configuracion.ObtenerAtributo("servidor")
+    llamadas = []
+
+    app.Ejecutar(
+        ejecutar_servidor=lambda *argumentos, **opciones: llamadas.append((argumentos, opciones)),
+        entorno={servidor["variable_entorno_puerto"]: "8123"},
+    )
+
+    (argumentos, opciones), = llamadas
+    assert opciones["workers"] == 1
+    assert opciones["port"] == 8123
+    assert opciones["host"] == servidor["anfitrion"]
+    assert opciones["factory"] is True
+    assert argumentos == ("control_accesos.api.aplicacion:CrearAplicacionDesdeConfiguracion",)
+
+
+def TestEntradaUsaElPuertoPorDefectoSinVariable():
+    """Sin la variable de la plataforma, la entrada usa el puerto por defecto."""
+    import app
+
+    servidor = ConfiguracionApp.Cargar().ObtenerAtributo("servidor")
+    llamadas = []
+
+    app.Ejecutar(ejecutar_servidor=lambda *a, **o: llamadas.append(o), entorno={})
+
+    assert llamadas[0]["port"] == servidor["puerto_por_defecto"]
+
+
+def TestConfiguracionDelServidorConUnSoloProceso():
+    """El archivo de propiedades fija un único proceso de trabajo."""
+    assert ConfiguracionApp.Cargar().ObtenerAtributo("servidor")["procesos_de_trabajo"] == 1
+
+
+def TestManifiestoDeclaraLaSaludDelApi():
+    """app.yaml apunta la verificación de salud a la operación de salud del API."""
     datos = _CargarManifiesto()
 
-    assert "health_check" in datos, (
-        f"{NOMBRE_ARCHIVO_MANIFIESTO} debe declarar 'health_check' para que "
-        f"la plataforma verifique el arranque antes de marcar el despliegue "
-        f"como exitoso (documentación oficial de app.yaml)."
+    health_check = datos.get("health_check")
+    assert isinstance(health_check, dict), "app.yaml debe declarar 'health_check' con 'path'."
+    assert health_check.get("path") == _RutaSaludDelApi(), (
+        f"El health check debe usar la ruta de salud del API ({_RutaSaludDelApi()}); "
+        f"se encontró: {health_check.get('path')!r}"
     )
-    health_check = datos["health_check"]
-    assert isinstance(health_check, dict), (
-        f"'health_check' debe ser un mapeo con 'path'; se encontró: "
-        f"{type(health_check).__name__}"
-    )
-    ruta = health_check.get("path")
-    assert ruta == RUTA_HEALTH_CHECK_ESPERADA, (
-        f"El health check debe usar la ruta de salud real del servidor "
-        f"Streamlit ({RUTA_HEALTH_CHECK_ESPERADA}); se encontró: {ruta!r}"
-    )
-    assert str(ruta).startswith("/"), (
-        "La documentación oficial exige que 'health_check.path' empiece "
-        f"con '/'; se encontró: {ruta!r}"
-    )
+
+
+def TestManifiestoSinVariablesDeStreamlit():
+    """El manifiesto ya no declara variables de Streamlit."""
+    nombres = [entrada.get("name", "") for entrada in (_CargarManifiesto().get("env") or [])]
+
+    assert not [nombre for nombre in nombres if nombre.upper().startswith(PREFIJO_VARIABLES_STREAMLIT)]
+
+
+def TestModoSimuladoDesactivadoParaElDespliegue():
+    """El archivo distribuido nunca activa los servicios simulados (tarea 6.8)."""
+    assert ConfiguracionApp.Cargar().ObtenerAtributo("modo_canales_simulados") is False
 
 
 def TestManifiestoSoloVariablesNoSensibles():

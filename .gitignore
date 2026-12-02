@@ -123,6 +123,18 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
+
+# Frontend de la App (change fronted-mejorado-base, design.md D10). Ya cubiertos
+# por las reglas globales `node_modules/` y `dist/`; se declaran explícitamente
+# para que su exclusión no dependa de esas reglas. `frontend/dist` se incluye en
+# el despliegue por `sync.include` de databricks.yml, no por git.
+frontend/node_modules/
+frontend/dist/
+# Resultados locales de Playwright (los informes JUnit van a results/).
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
 .pnpm-debug.log*
 
 # Estado local de gestores alternativos.
@@ -189,3 +201,13 @@ dist/
 .idea/
 *.iml
 .vscode/
+
+# ----------------------------------------------------------------------------
+# Capturas de evidencia de las pruebas manuales: pueden mostrar marcas de
+# terceros, identidades o datos del workspace, así que no se versionan. Los
+# registros de `results/` las citan como «capturas aportadas por el humano».
+# Los SVG de ejemplo propios (p. ej. logo_ejemplo.svg) sí se versionan.
+# ----------------------------------------------------------------------------
+results/**/*.jpg
+results/**/*.jpeg
+results/**/*.png

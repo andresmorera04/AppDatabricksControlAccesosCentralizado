@@ -1,15 +1,17 @@
-"""Despliegue de la App corregida en `andresAzureDev`.
+"""Despliegue de la App en `andresAzureDev`.
 
-Change `ui-uso-real`, tareas 6.3 (escritura) y H.3/H.5 (ejecución). Requiere la
-App `securitymanager` desplegada y arrancada por el humano. Solo lectura.
+Change `ui-uso-real`, tareas 6.3 (escritura) y H.3/H.5 (ejecución); migrada a la
+entrada FastAPI por `fronted-mejorado-base` (tarea 11.4). Requiere la App
+`securitymanager` desplegada y arrancada por el humano (tarea 11.1). Solo
+lectura.
 """
 
 import shutil
-import urllib.request
 
 import pytest
 
 import fixtures_computo
+import soporte_ui_integral as soporte
 from adaptador_sql_databricks import EjecutarComandoCli
 from test_ui_despliegue_andresfree import (
     NOMBRE_APP,
@@ -25,9 +27,7 @@ def app():
     """Descripción de la App desplegada en Azure."""
     if shutil.which("databricks") is None:
         pytest.skip("El CLI de Databricks no está instalado.")
-    return EjecutarComandoCli(
-        ["get", f"/api/2.0/apps/{NOMBRE_APP}"], fixtures_computo.PERFIL_AZURE
-    )
+    return EjecutarComandoCli(["get", f"/api/2.0/apps/{NOMBRE_APP}"], fixtures_computo.PERFIL_AZURE)
 
 
 def TestAppEnEjecucionConLosScopesEsperados(app):
@@ -37,18 +37,14 @@ def TestAppEnEjecucionConLosScopesEsperados(app):
     assert not scopes & set(SCOPES_ELEVADOS_PROHIBIDOS)
 
 
-def TestHealthCheckDeLaApp(app):
-    # La URL de la App exige sesión: se usa la credencial del perfil.
-    from databricks.sdk import WorkspaceClient
+def TestHealthCheckYFrontendServidosPorLaApp(app):
+    """A través del proxy, /api/salud responde 200 y la raíz sirve el frontend."""
+    api = soporte.ApiDesplegada(soporte.ENTORNO_AZURE)
 
-    cabeceras = WorkspaceClient(
-        profile=fixtures_computo.PERFIL_AZURE
-    ).config.authenticate()
-    peticion = urllib.request.Request(
-        f"{app['url']}/_stcore/health", headers=cabeceras
-    )
-    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
-        assert respuesta.status == 200
-        # Una redirección al inicio de sesión también responde 200: el cuerpo
-        # distingue a la App de la página de acceso.
-        assert respuesta.read().decode("utf-8", "replace").strip() == "ok"
+    salud = api.Obtener(api.Ruta("ruta_salud"))
+    raiz = api.Obtener("/")
+
+    assert salud.status_code == 200 and salud.json() == {"estado": "operativo"}, salud.text
+    assert raiz.status_code == 200
+    assert raiz.headers["content-type"].startswith("text/html")
+    assert "<title>SecurityManager</title>" in raiz.text

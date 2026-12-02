@@ -1,0 +1,15 @@
+{
+  "identificador_spike": "spike-arquitectura-fronted-mejorado-base",
+  "nombre_app_spike": "securitymanager-spike-api",
+  "nombre_encabezado_token_obo": "x-forwarded-access-token",
+  "variable_entorno_host_workspace": "DATABRICKS_HOST",
+  "variable_entorno_puerto_app": "DATABRICKS_APP_PORT",
+  "puerto_por_defecto": 8000,
+  "variable_entorno_id_warehouse": "CONTROL_ACCESOS_ID_WAREHOUSE",
+  "variable_entorno_ruta_logo_volumen": "SPIKE_RUTA_LOGO_VOLUMEN",
+  "variable_entorno_ruta_logo_abfss": "SPIKE_RUTA_LOGO_ABFSS",
+  "tamano_maximo_logo_bytes": 1048576,
+  "segundos_espera_sentencia": "30s",
+  "prefijo_api": "/api",
+  "directorio_estaticos": "dist"
+}

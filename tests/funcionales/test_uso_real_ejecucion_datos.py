@@ -7,7 +7,7 @@ sentencia usa solo la credencial del llamante.
 
 import pytest
 
-from _soporte_vertical_app import ComponerVertical, Identidad, SesionSqlFalsa
+from _soporte_vertical_api import ComponerVertical, Identidad, SesionSqlFalsa
 from control_accesos.canales.reales.canal_sql_datos import CanalSqlDatos
 from control_accesos.canales.reales.sesion_sql_remota import ErrorEjecucionRemota
 from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
@@ -92,7 +92,7 @@ def TestOtroErrorSigueSiendoFalloTecnico(monkeypatch):
 def TestElPlanoDeDatosUsaSoloLaCredencialDelLlamante(monkeypatch):
     sesion = SesionSqlFalsa()
     llamadas_sp = []
-    from _soporte_vertical_app import ClientePermisos
+    from _soporte_vertical_api import ClientePermisos
 
     cliente = ClientePermisos()
     cliente.statement_execution.execute_statement = (

@@ -1,0 +1,59 @@
+/* Encabezado (tarea 7.4). Solo variables del tema. */
+/*
+ * Fondo claro con una franja del color primario: así cualquier logo de la
+ * marca (que suele usar el primario) se distingue del encabezado.
+ */
+.encabezado {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-encabezado);
+  /* Opaco: el contenido que pasa por debajo al desplazar no se transparenta
+     junto al logo ni a la identidad (hallazgo de la prueba de uso real, 10.7). */
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  border-top: var(--espacio-1) solid var(--color-primario);
+  border-bottom: var(--grosor-borde) solid var(--color-borde);
+}
+
+.contenido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  min-height: var(--alto-encabezado);
+  max-width: var(--ancho-maximo-contenido);
+  margin: 0 auto;
+  padding: 0 var(--espacio-5);
+}
+
+.inicio {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-width: 0;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.identidad {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.etiqueta {
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 40rem) {
+  .etiqueta {
+    display: none;
+  }
+}

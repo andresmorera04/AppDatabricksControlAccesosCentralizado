@@ -1,0 +1,48 @@
+<testsuites id="" name="" tests="19" failures="0" skipped="0" errors="0" time="4.2641100000000005">
+<testsuite name="humo.spec.ts" timestamp="2026-12-01T17:22:17.127Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.16" errors="0">
+<testcase name="la salud del API responde a través del servidor del frontend" classname="humo.spec.ts" time="0.16">
+</testcase>
+</testsuite>
+<testsuite name="navegacion.spec.ts" timestamp="2026-12-01T17:22:17.127Z" hostname="chromium" tests="9" failures="0" skipped="0" time="5.269" errors="0">
+<testcase name="navegación en escritorio › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.604">
+</testcase>
+<testcase name="navegación en escritorio › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.9">
+</testcase>
+<testcase name="navegación en portátil › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.604">
+</testcase>
+<testcase name="navegación en portátil › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.925">
+</testcase>
+<testcase name="navegación en tableta › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.42">
+</testcase>
+<testcase name="navegación en tableta › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.624">
+</testcase>
+<testcase name="el contenido queda centrado con márgenes simétricos en escritorio" classname="navegacion.spec.ts" time="0.323">
+</testcase>
+<testcase name="recargar en la pantalla de otorgamiento la vuelve a mostrar sin error" classname="navegacion.spec.ts" time="0.545">
+</testcase>
+<testcase name="el menú de hamburguesa se usa con el teclado y escape devuelve el foco" classname="navegacion.spec.ts" time="0.324">
+</testcase>
+</testsuite>
+<testsuite name="otorgar.spec.ts" timestamp="2026-12-01T17:22:17.127Z" hostname="chromium" tests="6" failures="0" skipped="0" time="4.759" errors="0">
+<testcase name="Otorgar accesos › flujo completo: selección, previsualización, confirmación y reporte" classname="otorgar.spec.ts" time="1.01">
+</testcase>
+<testcase name="Otorgar accesos › la confirmación repetida ejecuta una sola vez" classname="otorgar.spec.ts" time="1.04">
+</testcase>
+<testcase name="Otorgar accesos › cambiar la selección tras previsualizar exige una nueva revisión" classname="otorgar.spec.ts" time="0.934">
+</testcase>
+<testcase name="Otorgar accesos › salir con una selección en curso pide confirmar el descarte" classname="otorgar.spec.ts" time="0.903">
+</testcase>
+<testcase name="Otorgar accesos › los mensajes de la pantalla están en español" classname="otorgar.spec.ts" time="0.338">
+</testcase>
+<testcase name="Otorgar accesos › un listado de cientos de opciones se virtualiza y se filtra sin bloquear" classname="otorgar.spec.ts" time="0.534">
+</testcase>
+</testsuite>
+<testsuite name="tema.spec.ts" timestamp="2026-12-01T17:22:17.127Z" hostname="chromium" tests="3" failures="0" skipped="0" time="1.552" errors="0">
+<testcase name="aplica el color primario del archivo de propiedades" classname="tema.spec.ts" time="0.257">
+</testcase>
+<testcase name="el encabezado muestra el logo o, en su defecto, el nombre de la aplicación" classname="tema.spec.ts" time="1.063">
+</testcase>
+<testcase name="las variables tipográficas incluyen el respaldo genérico" classname="tema.spec.ts" time="0.232">
+</testcase>
+</testsuite>
+</testsuites>

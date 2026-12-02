@@ -1,0 +1,63 @@
+{
+  "change": "fronted-mejorado-base",
+  "tarea": "11.2",
+  "entorno": "andresAzureDev",
+  "app": "securitymanager",
+  "metodo": "Sondas del gate por el proxy de Databricks Apps con el token del perfil CLI",
+  "sondas": {
+    "app": {
+      "estado": "RUNNING",
+      "scopes": [
+        "apps",
+        "catalog.catalogs",
+        "catalog.connections",
+        "catalog.schemas",
+        "catalog.tables",
+        "iam.access-control:read",
+        "iam.current-user:read",
+        "sql",
+        "workspace.workspace"
+      ]
+    },
+    "encabezado_obo": {
+      "estado": "ok",
+      "codigo": 200
+    },
+    "estaticos": {
+      "estado": "ok",
+      "codigo": 200,
+      "tipo": "text/html; charset=utf-8"
+    },
+    "identidad_llamante": {
+      "estado": "ok",
+      "user_name": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+      "tipo": "usuario"
+    },
+    "logo": {
+      "estado": "ok",
+      "via": "remoto",
+      "url": "<omitida: Valor de la marca de terceros configurada entonces; omitido del repositorio por decisión del humano (2026-12-01)>"
+    },
+    "salud": {
+      "estado": "ok",
+      "codigo": 200
+    }
+  },
+  "sonda_access_management": {
+    "fecha": "2026-12-01",
+    "ejecutada_por": "humano (tarea 11.3)",
+    "comando": "databricks apps update securitymanager --profile andresAzureDev --json <scopes actuales + access-management>",
+    "resultado": "rechazado",
+    "salida_literal": "Error: The specified scope access-management is not a valid scope. Please refer to the documentation for valid scopes.",
+    "scopes_tras_restaurar": [
+      "sql",
+      "apps",
+      "catalog.catalogs",
+      "catalog.schemas",
+      "catalog.tables",
+      "catalog.connections",
+      "workspace.workspace"
+    ],
+    "conclusion": "Igual que en Free: la plataforma no admite el scope; se mantiene el modo broker para el plano de control."
+  }
+}

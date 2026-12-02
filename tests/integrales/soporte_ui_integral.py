@@ -1,46 +1,58 @@
-"""Soporte compartido de las integrales de la App (change `ui-uso-real`).
+"""Soporte compartido de las integrales de la App (changes `ui-uso-real` y `fronted-mejorado-base`).
 
-Ejecuta `app.py` con la composición de producción contra un workspace real. Solo
-cambian el origen de las credenciales y las bitácoras:
+Change `fronted-mejorado-base`, tarea 10.2: las integrales recorren el **API**
+de la App, ya no la pantalla de Streamlit. Hay dos formas de hacerlo, con la
+misma interfaz (`Opciones`, `Previsualizar`, `Confirmar`, `Eventos`):
 
-- el llamante (OBO) y el modo broker usan el cliente del perfil CLI del
-  entorno, es decir, el usuario administrador. El service principal propio de la
-  App y sus scopes solo se verifican en la App desplegada;
-- las bitácoras son en memoria, para no dejar eventos en las tablas reales.
+- `ApiDesplegada`: peticiones HTTPS a la App `securitymanager` desplegada en
+  el workspace, con el token del perfil CLI (el proxy de Databricks Apps añade
+  el encabezado on-behalf-of). La App ejecuta con la credencial del llamante y,
+  en el plano de control, con su service principal en modo broker; los eventos
+  se leen de la bitácora real.
+- `ApiLocal`: el API construido en local sobre la composición de producción,
+  con las credenciales del perfil (o las de un service principal restringido)
+  y bitácoras en memoria. Se usa para el llamante sin autoridad, que no puede
+  pasar por el proxy de la App.
 
 Los casos (`Caso*`) los comparten los módulos `free` y `azure_approval`. No
 conecta con ningún workspace al importarse.
 """
 
+import json
 import os
+import subprocess
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
 
+import httpx
 import pytest
-from streamlit.testing.v1 import AppTest
+from fastapi.testclient import TestClient
 
 import control_accesos.ui.composicion as composicion
+from control_accesos.api import CrearAplicacion
+from control_accesos.autenticacion.servicio import ServicioIdentidadLlamante
 from control_accesos.configuracion.configuracion_app import ConfiguracionApp
-from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 from control_accesos.ui.fabrica_contexto import FabricaContextoLlamante
 from control_accesos.ui.fabrica_contexto_broker import FabricaContextoBroker
+from control_accesos.ui.proveedor_identidad_app import ProveedorIdentidadDatabricksApp
 
 import fixtures_computo
 from adaptador_sql_databricks import (
     DescubrirWarehouseServerless,
+    EjecutarComandoCli,
     SesionSqlDatabricks,
 )
 
-RUTA_APP = Path(__file__).resolve().parents[2] / "app.py"
-# El warehouse serverless puede arrancar en frío durante una interacción.
-SEGUNDOS_POR_INTERACCION = 300
+NOMBRE_APP = "securitymanager"
+# El warehouse serverless puede arrancar en frío durante una petición.
+SEGUNDOS_POR_PETICION = 300
 NO_DETERMINADA = "no determinada; decide Unity Catalog"
 PREFIJO_LOCATION_INTERNA = "__databricks"
 NOMBRES_SERVERLESS = ("Default Interactive Compute", "Default Automated Compute")
 RECURSO_WAREHOUSE = "sql/warehouses"
+TOKEN_LOCAL = "token-integral-local"
+ESTADOS_APP_OPERATIVA = ("RUNNING", "ACTIVE")
 
 
 @dataclass(frozen=True)
@@ -90,7 +102,7 @@ class Bitacora:
 
 
 # --------------------------------------------------------------------- #
-# Credenciales y composición.
+# Credenciales y composición local.
 # --------------------------------------------------------------------- #
 
 
@@ -125,7 +137,11 @@ def ClienteRestringido(entorno):
 
 
 def Componer(monkeypatch, entorno, cliente_llamante=None):
-    """Conecta la composición de producción con las credenciales de la prueba."""
+    """Conecta la composición de producción con las credenciales de la prueba.
+
+    Las fábricas sustituidas aceptan los argumentos con nombre que la
+    composición les pasa (incluido el acceso a los encabezados, tarea 5.1).
+    """
     cliente_broker = Cliente(entorno)
     host = cliente_broker.config.host
     configuracion = ConfiguracionApp.Cargar()
@@ -136,7 +152,7 @@ def Componer(monkeypatch, entorno, cliente_llamante=None):
     monkeypatch.setattr(
         composicion,
         "FabricaContextoLlamante",
-        lambda configuracion: FabricaContextoLlamante(
+        lambda configuracion, **_: FabricaContextoLlamante(
             acceso_encabezados=lambda: {encabezado: "credencial-del-perfil"},
             fabrica_cliente_workspace=lambda **_: llamante,
             configuracion=configuracion,
@@ -146,7 +162,7 @@ def Componer(monkeypatch, entorno, cliente_llamante=None):
     monkeypatch.setattr(
         composicion,
         "FabricaContextoBroker",
-        lambda configuracion: FabricaContextoBroker(
+        lambda configuracion, **_: FabricaContextoBroker(
             fabrica_cliente_sp=lambda: cliente_broker,
             configuracion=configuracion,
         ),
@@ -157,66 +173,145 @@ def Componer(monkeypatch, entorno, cliente_llamante=None):
 
 
 # --------------------------------------------------------------------- #
-# Pantalla.
+# Clientes del API.
 # --------------------------------------------------------------------- #
 
 
-def Abrir(monkeypatch, entorno, cliente_llamante=None):
-    """Arranca `app.py`; devuelve la pantalla y la bitácora."""
-    bitacora = Componer(monkeypatch, entorno, cliente_llamante)
-    pantalla = AppTest.from_file(
-        str(RUTA_APP), default_timeout=SEGUNDOS_POR_INTERACCION
-    )
-    pantalla.run()
-    SinFallos(pantalla)
-    return pantalla, bitacora
+class _ApiBase:
+    """Operaciones del API comunes a la App desplegada y al API local."""
+
+    def __init__(self):
+        configuracion = ConfiguracionApp.Cargar()
+        self._rutas = configuracion.ObtenerAtributo("api")
+        marca = configuracion.ObtenerAtributo("marca_peticion_interfaz")
+        self._marca = {marca["encabezado"]: marca["valor"]}
+
+    def Ruta(self, nombre):
+        return f"{self._rutas['prefijo']}{self._rutas[nombre]}"
+
+    def Obtener(self, ruta):
+        """GET de una ruta cualquiera de la App (por ejemplo, la raíz)."""
+        return self._cliente.get(ruta)
+
+    def Opciones(self, nombre_ruta, **parametros):
+        """Opciones de un listado; falla con el motivo si no responde 200."""
+        respuesta = self._cliente.get(self.Ruta(nombre_ruta), params=parametros)
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()["opciones"]
+
+    def Privilegios(self, tipo_objeto):
+        respuesta = self._cliente.get(self.Ruta("ruta_privilegios"), params={"tipo_objeto": tipo_objeto})
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()["privilegios"]
+
+    def PrevisualizarRespuesta(self, seleccion):
+        return self._cliente.post(self.Ruta("ruta_previsualizacion"), json={"seleccion": seleccion})
+
+    def Previsualizar(self, seleccion):
+        """Previsualización correcta (200), con sus filas y su identificador."""
+        respuesta = self.PrevisualizarRespuesta(seleccion)
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()
+
+    def Confirmar(self, id_previsualizacion, seleccion):
+        """Confirma con la protección de escritura de la interfaz."""
+        return self._cliente.post(
+            self.Ruta("ruta_confirmacion"),
+            json={"id_previsualizacion": id_previsualizacion, "seleccion": seleccion},
+            headers=self._marca,
+        )
 
 
-def SinFallos(pantalla):
-    assert not pantalla.exception, [e.value for e in pantalla.exception]
-    assert not pantalla.error, [e.value for e in pantalla.error]
+class ApiDesplegada(_ApiBase):
+    """API de la App desplegada, con el token del perfil CLI."""
+
+    def __init__(self, entorno):
+        super().__init__()
+        try:
+            app = EjecutarComandoCli(["get", f"/api/2.0/apps/{NOMBRE_APP}"], entorno.perfil)
+        except Exception as excepcion:  # noqa: BLE001 - App no desplegada
+            pytest.skip(f"La App {NOMBRE_APP} no está desplegada en {entorno.perfil}: {excepcion}")
+        estado = (app.get("app_status") or {}).get("state")
+        if estado not in ESTADOS_APP_OPERATIVA or not app.get("url"):
+            pytest.skip(f"La App {NOMBRE_APP} no está en ejecución en {entorno.perfil} ({estado}).")
+        token = json.loads(
+            subprocess.run(
+                ["databricks", "auth", "token", "--profile", entorno.perfil],
+                capture_output=True, text=True, check=True,
+            ).stdout
+        )["access_token"]
+        self.url = app["url"]
+        self._cliente = httpx.Client(
+            base_url=self.url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=SEGUNDOS_POR_PETICION,
+        )
+        self._sesion = SesionSqlDatabricks(
+            warehouse_id=DescubrirWarehouseServerless(entorno.perfil), perfil=entorno.perfil
+        )
+        self.usuario = Cliente(entorno).current_user.me().user_name
+        self._catalogo = _CatalogoDelEntorno(entorno)
+        (self._inicio,) = self._sesion.EjecutarYLeer("SELECT CAST(current_timestamp() AS STRING)")[0]
+
+    def Eventos(self):
+        """Eventos que el llamante provocó desde que se creó este cliente (bitácora real)."""
+        filas = self._sesion.EjecutarYLeer(
+            f"SELECT detalle, resultado FROM `{self._catalogo}`.control_acceso_app.bitacora_eventos "
+            f"WHERE usuario = '{self.usuario}' AND marca_tiempo >= TIMESTAMP '{self._inicio}' "
+            f"ORDER BY marca_tiempo"
+        )
+        return [{"detalle": fila[0] or "", "resultado": fila[1]} for fila in filas]
 
 
-def Elegir(pantalla, tipo, clave, valor):
-    getattr(pantalla, tipo)(key=clave).set_value(valor).run()
-    SinFallos(pantalla)
+class ApiLocal(_ApiBase):
+    """API construido en local sobre la composición de producción."""
+
+    def __init__(self, monkeypatch, entorno, cliente_llamante=None):
+        super().__init__()
+        self._bitacora = Componer(monkeypatch, entorno, cliente_llamante)
+        configuracion = ConfiguracionApp.Cargar()
+        llamante = cliente_llamante or Cliente(entorno)
+        variable_host = configuracion.ObtenerAtributo("variable_entorno_host_workspace")
+        host = Cliente(entorno).config.host
+
+        def FabricaIdentidad(acceso_encabezados):
+            proveedor = ProveedorIdentidadDatabricksApp(
+                acceso_encabezados=acceso_encabezados,
+                fabrica_cliente=lambda **_: llamante,
+                configuracion=configuracion,
+                entorno={variable_host: host},
+            )
+            return ServicioIdentidadLlamante(proveedor)
+
+        aplicacion = CrearAplicacion(configuracion, fabrica_servicio_identidad=FabricaIdentidad)
+        encabezado = configuracion.ObtenerAtributo("nombre_encabezado_token_obo")
+        self._cliente = TestClient(
+            aplicacion, headers={encabezado: TOKEN_LOCAL}, raise_server_exceptions=False
+        )
+
+    def Eventos(self):
+        """Eventos registrados en la bitácora en memoria."""
+        return list(self._bitacora.eventos)
 
 
-def ElegirGrupo(pantalla, entorno):
-    Elegir(pantalla, "selectbox", "tipo_principal", "grupo")
-    Elegir(pantalla, "multiselect", "principales::grupo", [entorno.grupo])
+def _CatalogoDelEntorno(entorno):
+    """Catálogo de las bitácoras según el host del perfil (como la App)."""
+    host = Cliente(entorno).config.host
+    variable = ConfiguracionApp.Cargar().ObtenerAtributo("variable_entorno_host_workspace")
+    return ConfiguracionApp.Cargar(entorno={variable: host}).catalogo
 
 
-def Identificador(etiqueta):
-    """Identificador de una opción mostrada como «nombre (identificador)»."""
-    if etiqueta.endswith(")") and " (" in etiqueta:
-        return etiqueta.rsplit(" (", 1)[1][:-1]
-    return etiqueta
+def Seleccion(tipo_objeto, objetos, privilegios, principales, tipo_principal="grupo"):
+    """Selección en el contrato del API."""
+    return {
+        "principales": [{"tipo": tipo_principal, "identificador": p} for p in principales],
+        "objetos": [{"tipo": tipo_objeto, "identificador": o} for o in objetos],
+        "privilegios": list(privilegios),
+    }
 
 
-def ElegirEnEsquema(pantalla, nombres, tipo):
-    Elegir(pantalla, "selectbox", "tipo_objeto", tipo)
-    Elegir(pantalla, "selectbox", "catalogo", nombres["catalogo"])
-    Elegir(
-        pantalla, "selectbox", f"esquema::{nombres['catalogo']}",
-        nombres["esquema"],
-    )
-    return f"objetos::{tipo}::{nombres['catalogo']}::{nombres['esquema']}"
-
-
-def Previsualizar(pantalla, clave_objetos, objetos, tipo, privilegio):
-    Elegir(pantalla, "multiselect", clave_objetos, objetos)
-    Elegir(pantalla, "multiselect", f"privilegios::{tipo}", [privilegio])
-    pantalla.button(key="previsualizar").click().run()
-    SinFallos(pantalla)
-    return pantalla.dataframe[0].value
-
-
-def Confirmar(pantalla):
-    pantalla.button(key="confirmar").click().run()
-    SinFallos(pantalla)
-    assert not pantalla.warning, [e.value for e in pantalla.warning]
-    return pantalla.dataframe[-1].value
+def Estados(filas):
+    return [fila["estado"] for fila in filas]
 
 
 # --------------------------------------------------------------------- #
@@ -225,10 +320,19 @@ def Confirmar(pantalla):
 
 
 @contextmanager
-def ObjetosUcTemporales(entorno):
-    """Catálogo efímero con dos tablas y un volumen; se elimina siempre.
+def ObjetosUcTemporales(entorno, con_volumen=False):
+    """Catálogo efímero con dos tablas y, si se pide, un volumen; se elimina siempre.
+
+    El volumen solo se crea para las pruebas que lo listan: Unity Catalog sigue
+    contando los volúmenes borrados en la cuota del metastore hasta purgarlos,
+    y crear uno por cada catálogo efímero la agotó en `andresFree` (límite de
+    50) el 2026-12-01.
 
     Salta si el workspace no permite crear el catálogo.
+
+    Args:
+        entorno (EntornoIntegral): workspace de la prueba.
+        con_volumen (bool): si True, crea también `volumen_it` en el esquema.
     """
     sesion = SesionSqlDatabricks(
         warehouse_id=DescubrirWarehouseServerless(entorno.perfil),
@@ -250,7 +354,8 @@ def ObjetosUcTemporales(entorno):
         sesion.sql(f"CREATE SCHEMA `{catalogo}`.`esq_it`")
         sesion.sql(f"CREATE TABLE {nombres['tabla']} (id INT)")
         sesion.sql(f"CREATE TABLE {nombres['otra_tabla']} (id INT)")
-        sesion.sql(f"CREATE VOLUME {nombres['volumen']}")
+        if con_volumen:
+            sesion.sql(f"CREATE VOLUME {nombres['volumen']}")
         yield sesion, nombres
     finally:
         sesion.sql(f"DROP CATALOG IF EXISTS `{catalogo}` CASCADE")
@@ -276,34 +381,39 @@ def InstantaneaAcl(canal, recurso, identificador):
 
 
 # --------------------------------------------------------------------- #
-# Casos compartidos: observaciones de H5.
+# Casos compartidos: observaciones de H5, ahora por el API.
 # --------------------------------------------------------------------- #
 
 
 def CasoDatosEnCascada(monkeypatch, entorno, objetos_uc):
-    """Obs. 1, 2 y 4: sin texto libre, sin falso bloqueo y con el principal elegido."""
+    """Obs. 1, 2 y 4: cascada por contenedores, sin falso bloqueo y con el principal elegido."""
     sesion, nombres = objetos_uc
     tabla = nombres["tabla"]
-    pantalla, bitacora = Abrir(monkeypatch, entorno)
-    ElegirGrupo(pantalla, entorno)
-    clave = ElegirEnEsquema(pantalla, nombres, "tabla_delta")
-    assert len(pantalla.text_input) == 0
-    assert tabla in pantalla.multiselect(key=clave).options
+    api = ApiDesplegada(entorno)
+    assert nombres["catalogo"] in api.Opciones("ruta_catalogos", actualizar="true")
+    assert nombres["esquema"] in api.Opciones("ruta_esquemas", catalogo=nombres["catalogo"], actualizar="true")
+    tablas = api.Opciones(
+        "ruta_objetos", tipo_objeto="tabla_delta", catalogo=nombres["catalogo"],
+        esquema=nombres["esquema"], actualizar="true",
+    )
+    assert tabla in [opcion["identificador"] for opcion in tablas]
     assert not TieneSelect(sesion, tabla, entorno.grupo)
+    seleccion = Seleccion("tabla_delta", [tabla], ["SELECT"], [entorno.grupo])
 
     try:
-        previa = Previsualizar(pantalla, clave, [tabla], "tabla_delta", "SELECT")
-        assert list(previa["estado"]) == ["ejecutable"]
-        assert list(previa["indicacion"]) == [NO_DETERMINADA]
-        assert list(previa["principal_identificador"]) == [entorno.grupo]
+        previa = api.Previsualizar(seleccion)
+        assert Estados(previa["filas"]) == ["ejecutable"]
+        assert [f["indicacion"] for f in previa["filas"]] == [NO_DETERMINADA]
+        assert [f["principal_identificador"] for f in previa["filas"]] == [entorno.grupo]
 
-        reporte = Confirmar(pantalla)
+        respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-        assert list(reporte["estado"]) == ["otorgado"], list(reporte["detalle"])
+        assert respuesta.status_code == 200, respuesta.text
+        assert Estados(respuesta.json()["filas"]) == ["otorgado"], respuesta.text
         assert TieneSelect(sesion, tabla, entorno.grupo)
-        assert "ejecución: credencial del llamante" in (
-            bitacora.eventos[0]["detalle"]
-        ), "El grant de Unity Catalog usa la credencial del llamante."
+        assert any("ejecución: credencial del llamante" in e["detalle"] for e in api.Eventos()), (
+            "El grant de Unity Catalog usa la credencial del llamante y queda en la bitácora."
+        )
     finally:
         RevocarSelect(sesion, tabla, entorno.grupo)
     assert not TieneSelect(sesion, tabla, entorno.grupo)
@@ -311,40 +421,36 @@ def CasoDatosEnCascada(monkeypatch, entorno, objetos_uc):
 
 def CasoControlSinFalsoBloqueo(monkeypatch, entorno, tipo):
     """Obs. 3: la autoridad heredada de `admins` se reconoce (solo lectura)."""
-    pantalla, _ = Abrir(monkeypatch, entorno)
-    ElegirGrupo(pantalla, entorno)
-    Elegir(pantalla, "selectbox", "tipo_objeto", tipo)
-    clave = f"objetos::{tipo}::None::None"
-    etiquetas = pantalla.multiselect(key=clave).options
-    assert etiquetas, f"No se descubrieron objetos de tipo {tipo}."
-    identificadores = [Identificador(etiqueta) for etiqueta in etiquetas]
-    Elegir(pantalla, "multiselect", clave, identificadores)
-    privilegio = pantalla.multiselect(key=f"privilegios::{tipo}").options[0]
+    api = ApiDesplegada(entorno)
+    opciones = api.Opciones("ruta_objetos", tipo_objeto=tipo, actualizar="true")
+    assert opciones, f"No se descubrieron objetos de tipo {tipo}."
+    identificadores = [opcion["identificador"] for opcion in opciones]
+    privilegio = api.Privilegios(tipo)[0]
 
-    previa = Previsualizar(pantalla, clave, identificadores, tipo, privilegio)
+    previa = api.Previsualizar(Seleccion(tipo, identificadores, [privilegio], [entorno.grupo]))
 
-    assert len(previa) == len(identificadores)
-    assert set(previa["estado"]) == {"ejecutable"}, list(previa["motivo"])
+    assert len(previa["filas"]) == len(identificadores)
+    assert set(Estados(previa["filas"])) == {"ejecutable"}, [f["motivo"] for f in previa["filas"]]
 
 
 def CasoVolumenes(monkeypatch, entorno, objetos_uc):
     """Obs. 5: volúmenes con la credencial del llamante."""
     _, nombres = objetos_uc
-    pantalla, _ = Abrir(monkeypatch, entorno)
+    api = ApiDesplegada(entorno)
 
-    clave = ElegirEnEsquema(pantalla, nombres, "volumen")
+    opciones = api.Opciones(
+        "ruta_objetos", tipo_objeto="volumen", catalogo=nombres["catalogo"],
+        esquema=nombres["esquema"], actualizar="true",
+    )
 
-    assert pantalla.multiselect(key=clave).options == [nombres["volumen"]]
+    assert [opcion["identificador"] for opcion in opciones] == [nombres["volumen"]]
 
 
 def CasoExternalLocations(monkeypatch, entorno):
     """Obs. 5: external locations con la credencial del llamante."""
-    pantalla, _ = Abrir(monkeypatch, entorno)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "external_location")
+    api = ApiDesplegada(entorno)
 
-    opciones = pantalla.multiselect(
-        key="objetos::external_location::None::None"
-    ).options
+    opciones = [o["identificador"] for o in api.Opciones("ruta_objetos", tipo_objeto="external_location")]
     # `SHOW EXTERNAL LOCATIONS` no incluye las internas que administra
     # Databricks, que la API del SDK sí devuelve.
     esperadas = [
@@ -357,88 +463,81 @@ def CasoExternalLocations(monkeypatch, entorno):
 
 
 def CasoServerless(monkeypatch, entorno):
-    """Obs. 6: el interactivo y el automatizado."""
-    pantalla, _ = Abrir(monkeypatch, entorno)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "computo_serverless")
+    """Obs. 6: el interactivo y el automatizado, con su nombre."""
+    api = ApiDesplegada(entorno)
 
-    opciones = pantalla.multiselect(
-        key="objetos::computo_serverless::None::None"
-    ).options
+    etiquetas = [o["etiqueta"] for o in api.Opciones("ruta_objetos", tipo_objeto="computo_serverless")]
 
     for nombre in NOMBRES_SERVERLESS:
-        assert any(opcion.startswith(nombre) for opcion in opciones), opciones
+        assert any(etiqueta.startswith(nombre) for etiqueta in etiquetas), etiquetas
 
 
-def CasoOtorgarSobreControl(
-    monkeypatch, entorno, tipo, recurso, identificador, privilegio
-):
-    """Obs. 7: previsualizar, confirmar en otra interacción y verificar la ACL."""
+def CasoOtorgarSobreControl(monkeypatch, entorno, tipo, recurso, identificador, privilegio):
+    """Obs. 7: previsualizar, confirmar en otra petición y verificar la ACL."""
     canal = fixtures_computo.CanalParaPerfil(entorno.perfil)
     antes = InstantaneaAcl(canal, recurso, identificador)
     assert entorno.grupo not in [principal for principal, _ in antes], (
         "El grupo de pruebas ya figura en la ACL: el caso no es representativo."
     )
+    seleccion = Seleccion(tipo, [identificador], [privilegio], [entorno.grupo])
 
     with fixtures_computo.ACLRestaurada(canal, recurso, identificador):
-        pantalla, bitacora = Abrir(monkeypatch, entorno)
-        ElegirGrupo(pantalla, entorno)
-        Elegir(pantalla, "selectbox", "tipo_objeto", tipo)
-        Previsualizar(
-            pantalla, f"objetos::{tipo}::None::None", [identificador],
-            tipo, privilegio,
-        )
+        api = ApiDesplegada(entorno)
+        previa = api.Previsualizar(seleccion)
 
-        reporte = Confirmar(pantalla)
+        respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-        assert list(reporte["estado"]) == ["otorgado"], list(reporte["motivo"])
-        assert InstantaneaAcl(canal, recurso, identificador) == sorted(
-            antes + [(entorno.grupo, privilegio)]
-        )
-        detalle = bitacora.eventos[0]["detalle"]
-        assert "autoridad:" in detalle
-        assert "ejecución: identidad de la App" in detalle
+        assert respuesta.status_code == 200, respuesta.text
+        assert Estados(respuesta.json()["filas"]) == ["otorgado"], respuesta.text
+        assert InstantaneaAcl(canal, recurso, identificador) == sorted(antes + [(entorno.grupo, privilegio)])
+        detalles = [e["detalle"] for e in api.Eventos()]
+        assert any("autoridad:" in d for d in detalles), detalles
+        assert any("ejecución: identidad de la App" in d for d in detalles), detalles
 
-    assert InstantaneaAcl(canal, recurso, identificador) == antes, (
-        "La ACL quedó distinta."
-    )
+    assert InstantaneaAcl(canal, recurso, identificador) == antes, "La ACL quedó distinta."
 
 
 def PrevisualizarWarehouse(monkeypatch, entorno, cliente_llamante=None):
-    """Previsualiza `CAN_USE` sobre el warehouse sin confirmar."""
+    """Previsualiza `CAN_USE` sobre el warehouse sin confirmar.
+
+    Con `cliente_llamante` usa el API local con esa identidad; sin él, la App
+    desplegada.
+
+    Returns:
+        tuple: (api, previsualización).
+    """
     warehouse = fixtures_computo.DescubrirWarehouseId(entorno.perfil)
-    pantalla, _ = Abrir(monkeypatch, entorno, cliente_llamante)
-    ElegirGrupo(pantalla, entorno)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "sql_warehouse")
-    filas = Previsualizar(
-        pantalla, "objetos::sql_warehouse::None::None", [warehouse],
-        "sql_warehouse", "CAN_USE",
-    )
-    return pantalla, filas
+    api = ApiLocal(monkeypatch, entorno, cliente_llamante) if cliente_llamante else ApiDesplegada(entorno)
+    previa = api.Previsualizar(Seleccion("sql_warehouse", [warehouse], ["CAN_USE"], [entorno.grupo]))
+    return api, previa
 
 
 def CasoSinAutoridad(monkeypatch, entorno, objetos_uc):
-    """Control bloqueado en la previsualización; datos rechazados por UC."""
+    """Control bloqueado en la previsualización; datos sin efecto para quien no los ve.
+
+    El catálogo efímero lo crea el administrador y el service principal
+    restringido no tiene `USE CATALOG` sobre él: al confirmar, la comprobación
+    de disponibilidad del API (con la credencial del llamante) no lo encuentra
+    y rechaza con 409 sin ejecutar, antes de que Unity Catalog tenga que
+    denegar nada. Comportamiento observado en Azure el 2026-12-01 (tarea 11.4).
+    """
     restringido, secreto = ClienteRestringido(entorno)
     sesion, nombres = objetos_uc
 
-    pantalla, control = PrevisualizarWarehouse(monkeypatch, entorno, restringido)
-    assert list(control["estado"]) == ["privilegios_insuficientes"]
-    assert pantalla.button(key="confirmar").disabled
+    api, control = PrevisualizarWarehouse(monkeypatch, entorno, restringido)
+    assert Estados(control["filas"]) == ["privilegios_insuficientes"]
+    assert control["id_previsualizacion"] is None
 
-    vertical = composicion.CrearVerticalUi(ConfiguracionApp.Cargar())
-    controlador = vertical.controlador
-    controlador.SeleccionarObjetos(
-        [ObjetoSecurable(nombres["tabla"], TipoObjeto.TABLA_DELTA)]
-    )
-    controlador.SeleccionarPrivilegios(["SELECT"])
-    controlador.SeleccionarPrincipales(
-        [Principal(entorno.grupo, TipoPrincipal.GRUPO)]
-    )
-    (previa,) = controlador.Previsualizar(vertical.identidad)
-    (fila,) = controlador.ConfirmarYEejecutar(vertical.identidad)
+    seleccion = Seleccion("tabla_delta", [nombres["tabla"]], ["SELECT"], [entorno.grupo])
+    previa = api.Previsualizar(seleccion)
+    respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-    assert previa.estado == "ejecutable"
-    assert fila.estado == "privilegios_insuficientes", fila.detalle
-    assert "PERMISSION_DENIED" in fila.detalle
-    assert secreto not in fila.detalle
+    assert Estados(previa["filas"]) == ["ejecutable"]
+    assert nombres["catalogo"] not in [c.name for c in restringido.catalogs.list()], (
+        "El caso exige que el llamante restringido no vea el catálogo efímero."
+    )
+    assert respuesta.status_code == 409, respuesta.text
+    assert respuesta.json()["codigo"] == "objeto_no_disponible"
+    assert api.Eventos() == [], "No se ejecutó ni se registró ningún otorgamiento."
+    assert secreto not in respuesta.text
     assert not TieneSelect(sesion, nombres["tabla"], entorno.grupo)

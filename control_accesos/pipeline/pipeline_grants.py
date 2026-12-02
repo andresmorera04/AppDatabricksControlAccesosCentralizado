@@ -383,9 +383,13 @@ class PipelineGrants:
         )
 
         # La auditoría va después del resultado: un fallo de la bitácora no
-        # puede dejar a la solicitud sin reporte.
+        # puede dejar a la solicitud sin reporte. Como en el lote, primero un
+        # evento por ítem y después el consolidado (change
+        # `fronted-mejorado-base`, delta `audit-logging` «Detalle por ítem en
+        # las solicitudes 1 a 1»).
         if registrar_consolidado:
             accion_efectiva = accion if accion is not None else ACCION_PROCESAR_SOLICITUD
+            self._RegistrarEventosPorItem(reporte, identidad_efectiva, accion=accion_efectiva)
             self._RegistrarEvento(reporte, identidad_efectiva, accion=accion_efectiva)
 
         return reporte
@@ -446,8 +450,8 @@ class PipelineGrants:
             # se deja constancia y el reporte ya calculado se devuelve igual.
             self._RegistrarFalloDeAuditoria(excepcion, usuario)
 
-    def _RegistrarEventosPorItem(self, reporte, identidad_llamante):
-        """Registra un evento por ítem del lote en la bitácora de eventos.
+    def _RegistrarEventosPorItem(self, reporte, identidad_llamante, accion=ACCION_PROCESAR_LOTE):
+        """Registra un evento por ítem en la bitácora de eventos.
 
         Es el registro por ítem del camino de lote (design.md D4): cada ítem
         produce un evento con la acción canónica `ACCION_PROCESAR_LOTE`, el
@@ -458,6 +462,8 @@ class PipelineGrants:
             reporte (ReporteGrant): reporte con las líneas por ítem.
             identidad_llamante (IdentidadLlamante | None): identidad que
                 provocó los eventos.
+            accion (str): acción canónica de los eventos: la del lote o, en el
+                camino 1 a 1, la de la solicitud.
         """
         if self._registrador_eventos is None:
             return
@@ -471,7 +477,7 @@ class PipelineGrants:
         for linea in reporte.lineas:
             try:
                 self._registrador_eventos.Registrar(
-                    accion=ACCION_PROCESAR_LOTE,
+                    accion=accion,
                     usuario=usuario,
                     detalle=self._DetalleEventoPorItem(linea),
                     resultado=linea.estado.value,

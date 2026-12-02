@@ -298,7 +298,8 @@ def TestEventoRegistradoSobreExternalLocationConUsuarioObo(sesion_spark, tmp_pat
     assert (
         ContarFilas(sesion_spark, TABLA_EVENTOS, "resultado = 'otorgado'")
         - eventos_otorgados_antes
-        == 1
+        # Evento del ítem y consolidado (fronted-mejorado-base, tarea 10.9).
+        == 2
     ), "El evento de la solicitud debe quedar registrado"
     fila = sesion_spark.sql(
         f"SELECT usuario, resultado, detalle FROM {TABLA_EVENTOS} "
@@ -336,7 +337,8 @@ def TestEventoRegistradoSobreConnectionConUsuarioObo(sesion_spark, tmp_path):
     assert (
         ContarFilas(sesion_spark, TABLA_EVENTOS, "resultado = 'otorgado'")
         - eventos_otorgados_antes
-        == 1
+        # Evento del ítem y consolidado (fronted-mejorado-base, tarea 10.9).
+        == 2
     )
     fila = sesion_spark.sql(
         f"SELECT usuario, resultado FROM {TABLA_EVENTOS} "

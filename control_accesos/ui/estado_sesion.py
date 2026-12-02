@@ -2,8 +2,8 @@
 
 Change C9 (`web-ui-minimalista`), capability `grant-management-ui`, tarea 4.3.
 
-Implementa las invariantes de estado del design.md D9, sin depender de
-Streamlit ni del token del llamante:
+Implementa las invariantes de estado del design.md D9, sin depender del
+framework web ni del token del llamante:
 
 - la **huella canónica** de una solicitud es independiente del orden de
   selección: se ordenan principals, objetos y privilegios antes de firmarla;

@@ -1,7 +1,9 @@
-"""Ejecución 1 a 1 desde la App corregida en `andresAzureDev`.
+"""Ejecución 1 a 1 por el API de la App en `andresAzureDev`.
 
-Change `ui-uso-real`, tareas 6.3 (escritura) y H.4/H.5 (ejecución). Un GRANT
-real verificado y revocado, y un objeto inexistente que falla sin efectos.
+Change `ui-uso-real`, tareas 6.3 (escritura) y H.4/H.5 (ejecución); migrada al
+API por `fronted-mejorado-base` (tarea 11.4), con los mismos casos que su gemelo
+de Free: un GRANT real verificado, con su evento por ítem en la bitácora, y
+revocado; y un objeto inexistente que el API rechaza al confirmar sin efectos.
 """
 
 import shutil
@@ -9,12 +11,11 @@ import shutil
 import pytest
 
 import soporte_ui_integral as soporte
-from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 
 pytestmark = pytest.mark.azure_approval
 
 ENTORNO = soporte.ENTORNO_AZURE
+PRIVILEGIO_VALIDO = "SELECT"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -32,27 +33,41 @@ def objetos_uc():
 
 
 def TestEjecucion1A1OtorgaVerificaYRevoca(monkeypatch, objetos_uc):
+    """Cascada, previsualización, confirmación, verificación con SHOW GRANTS y revocación."""
     soporte.CasoDatosEnCascada(monkeypatch, ENTORNO, objetos_uc)
 
 
-def TestObjetoInexistenteFallaSinEfectos(monkeypatch, objetos_uc):
+def TestEventoPorItemEnLaBitacora(objetos_uc):
+    sesion, nombres = objetos_uc
+    tabla = nombres["tabla"]
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = soporte.Seleccion("tabla_delta", [tabla], [PRIVILEGIO_VALIDO], [ENTORNO.grupo])
+    try:
+        previa = api.Previsualizar(seleccion)
+        respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
+
+        assert respuesta.status_code == 200, respuesta.text
+        assert soporte.Estados(respuesta.json()["filas"]) == ["otorgado"]
+        eventos = api.Eventos()
+        assert any(
+            e["detalle"].startswith(f"{ENTORNO.grupo} - {PRIVILEGIO_VALIDO} - {tabla} - otorgado") for e in eventos
+        ), [e["detalle"] for e in eventos]
+    finally:
+        soporte.RevocarSelect(sesion, tabla, ENTORNO.grupo)
+    assert not soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
+
+
+def TestObjetoInexistenteSeRechazaAlConfirmarSinEfectos(objetos_uc):
     _, nombres = objetos_uc
-    soporte.Componer(monkeypatch, ENTORNO)
-    vertical = soporte.composicion.CrearVerticalUi(
-        soporte.ConfiguracionApp.Cargar()
-    )
-    controlador = vertical.controlador
     inexistente = f"{nombres['catalogo']}.{nombres['esquema']}.no_existe"
-    controlador.SeleccionarObjetos(
-        [ObjetoSecurable(inexistente, TipoObjeto.TABLA_DELTA)]
-    )
-    controlador.SeleccionarPrivilegios(["SELECT"])
-    controlador.SeleccionarPrincipales(
-        [Principal(ENTORNO.grupo, TipoPrincipal.GRUPO)]
-    )
-    controlador.Previsualizar(vertical.identidad)
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = soporte.Seleccion("tabla_delta", [inexistente], ["SELECT"], [ENTORNO.grupo])
+    previa = api.Previsualizar(seleccion)
+    assert previa["id_previsualizacion"], previa
 
-    (fila,) = controlador.ConfirmarYEejecutar(vertical.identidad)
+    respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-    assert fila.estado == "fallido", fila.detalle
-    assert inexistente in fila.motivo
+    assert respuesta.status_code == 409, respuesta.text
+    assert respuesta.json()["codigo"] == "objeto_no_disponible"
+    assert inexistente in respuesta.json()["mensaje"]
+    assert api.Eventos() == []

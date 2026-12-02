@@ -8,9 +8,9 @@ Flujo de resolución, por invocación:
 
 1. Lee el token OBO del header del request cuyo nombre declara la
    configuración (`nombre_encabezado_token_obo`, por defecto el header
-   documentado por Databricks Apps para Streamlit). La búsqueda es
+   documentado por Databricks Apps). La búsqueda es
    insensible a mayúsculas para funcionar con mapas planos y con el multidict
-   de `st.context.headers`.
+   de la petición en curso.
 2. Lee el host del workspace de la variable de entorno que la plataforma
    inyecta al runtime de la App (nombre declarado en la configuración:
    `variable_entorno_host_workspace`).
@@ -63,23 +63,21 @@ MODULO_PROVEEDOR_IDENTIDAD_APP = "ui.proveedor_identidad_app"
 TIPO_AUTENTICACION_PAT_OBO = "pat"
 
 
-def AccederEncabezadosStreamlit():
-    """Acceso de producción a los headers del request actual de Streamlit.
+def CrearAccesoEncabezados(encabezados):
+    """Acceso a los encabezados de la petición en curso (change `fronted-mejorado-base`).
 
-    Se importa Streamlit de forma perezosa para que el módulo sea importable
-    fuera del runtime de la App (pruebas unitarias, herramientas).
+    La capa API lo construye en cada petición HTTP con sus encabezados
+    (multidict insensible a mayúsculas de Starlette) y lo inyecta en el
+    proveedor y en la fábrica del contexto: el paquete no depende de un
+    framework web concreto (tarea 5.1).
+
+    Args:
+        encabezados (Mapping): encabezados de la petición en curso.
 
     Returns:
-        Mapping: headers del request actual (multidict insensible a
-            mayúsculas).
-
-    Raises:
-        Exception: si no hay contexto de request (fuera de Streamlit) o el
-            runtime falla; el proveedor lo captura y lo traduce.
+        callable: función sin argumentos que devuelve esos encabezados.
     """
-    import streamlit as st
-
-    return st.context.headers
+    return lambda: encabezados
 
 
 def CrearClienteWorkspace(host, token):
@@ -125,7 +123,7 @@ def _BuscarEncabezado(encabezados, nombre_encabezado):
     """Busca un header por nombre, sin distinguir mayúsculas.
 
     Funciona con mapas planos (pruebas) y con el multidict insensible de
-    `st.context.headers` (producción).
+    los encabezados de la petición HTTP (producción).
 
     Args:
         encabezados (Mapping | None): mapa de headers del request.
@@ -220,12 +218,12 @@ class ProveedorIdentidadDatabricksApp(ProveedorIdentidadLlamante):
 
     Todos los colaboradores son inyectables (headers, entorno, fábrica de
     clientes y configuración), de modo que las pruebas unitarias ejercitan el
-    flujo completo sin red ni runtime de Streamlit, y la fábrica del contexto
+    flujo completo sin red ni servidor web, y la fábrica del contexto
     (design.md D3) compone una instancia nueva por acción.
 
     Example:
         >>> proveedor = ProveedorIdentidadDatabricksApp(
-        ...     acceso_encabezados=AccederEncabezadosStreamlit,
+        ...     acceso_encabezados=CrearAccesoEncabezados(peticion.headers),
         ...     fabrica_cliente=CrearClienteWorkspace,
         ... )
         >>> contexto = proveedor.ObtenerContexto()  # dentro de la App
@@ -241,9 +239,10 @@ class ProveedorIdentidadDatabricksApp(ProveedorIdentidadLlamante):
         """Inicializa el proveedor con sus colaboradores.
 
         Args:
-            acceso_encabezados (callable | None): función sin argumentos que
-                devuelve el mapa de headers del request; None usa el acceso de
-                producción a Streamlit.
+            acceso_encabezados (callable): función sin argumentos que
+                devuelve el mapa de headers de la petición en curso
+                (`CrearAccesoEncabezados`). Es obligatorio: no hay un runtime
+                implícito del que leerlos.
             fabrica_cliente (callable | None): función `(host=..., token=...)`
                 que construye el cliente del workspace; None usa la fábrica de
                 producción con el SDK.
@@ -256,7 +255,12 @@ class ProveedorIdentidadDatabricksApp(ProveedorIdentidadLlamante):
             ErrorAutenticacionLlamante: si un colaborador inyectado no es del
                 tipo esperado (fail-fast de cableado).
         """
-        if acceso_encabezados is not None and not callable(acceso_encabezados):
+        if acceso_encabezados is None:
+            raise ErrorAutenticacionLlamante(
+                "Falta el acceso a los encabezados de la petición: la capa que "
+                "atiende la petición debe inyectarlo (CrearAccesoEncabezados)."
+            )
+        if not callable(acceso_encabezados):
             raise ErrorAutenticacionLlamante(
                 "El acceso a los headers debe ser invocable (devuelve el mapa "
                 f"de headers del request); se recibió "
@@ -268,9 +272,7 @@ class ProveedorIdentidadDatabricksApp(ProveedorIdentidadLlamante):
                 f"'host' y 'token'; se recibió {type(fabrica_cliente).__name__}."
             )
 
-        self._acceso_encabezados = (
-            acceso_encabezados or AccederEncabezadosStreamlit
-        )
+        self._acceso_encabezados = acceso_encabezados
         self._fabrica_cliente = fabrica_cliente or CrearClienteWorkspace
 
         if configuracion is None:

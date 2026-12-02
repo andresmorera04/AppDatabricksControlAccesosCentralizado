@@ -1,0 +1,37 @@
+/* Selección única (tarea 8.2). Solo variables del tema. */
+.campo {
+  display: grid;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.etiqueta {
+  font-weight: var(--peso-destacado);
+}
+
+.lista {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--espacio-2) var(--espacio-4);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.lista:hover:not(:disabled) {
+  border-color: var(--color-primario);
+}
+
+.lista:disabled {
+  cursor: not-allowed;
+  color: var(--color-texto-secundario);
+  background: var(--color-superficie);
+}
+
+.estado {
+  margin: 0;
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-texto-secundario);
+}

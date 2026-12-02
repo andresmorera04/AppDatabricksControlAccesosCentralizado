@@ -349,6 +349,43 @@ def TestFalloDelProveedorSeRegistraEnBitacoraYContinua():
     assert registro["modulo"], "El registro debe identificar el módulo"
 
 
+# Token ficticio con la forma de uno de Databricks. Se arma al ejecutar para que el
+# archivo no contenga ninguna cadena con forma de secreto (escáneres de secretos).
+SECRETO_EN_FALLO = "dapi" + "0123456789abcdef" * 2
+
+
+def TestFalloConCredencialSeRegistraRedactado(capsys):
+    """Change `fronted-mejorado-base` (spec `app-web-api`): el registro no contiene tokens.
+
+    Si el mensaje del fallo incluye una credencial, la bitácora recibe el
+    error con ese valor suprimido, conservando el tipo original y la traza.
+    """
+    excepcion = ValueError(f"Fallo al validar Authorization: Bearer {SECRETO_EN_FALLO}")
+    registrador = RegistradorErroresEspia()
+    servicio = ServicioIdentidadLlamante(
+        proveedor=ProveedorFijo(excepcion=excepcion), registrador_errores=registrador
+    )
+
+    assert servicio.ObtenerIdentidadLlamante() is None
+
+    (registro,) = registrador.registrados
+    registrada = registro["excepcion"]
+    assert SECRETO_EN_FALLO not in str(registrada)
+    assert "ValueError" in f"{type(registrada).__name__}: {registrada}"
+    assert registrada.__traceback__ is not None
+    assert SECRETO_EN_FALLO not in capsys.readouterr().err
+
+
+def TestFalloConCredencialSinRegistradorNoLaImprime(capsys):
+    """Sin bitácora, la salida local tampoco muestra la credencial."""
+    servicio = ServicioIdentidadLlamante(
+        proveedor=ProveedorFijo(excepcion=RuntimeError(f"Bearer {SECRETO_EN_FALLO}"))
+    )
+
+    assert servicio.ObtenerIdentidadLlamante() is None
+    assert SECRETO_EN_FALLO not in capsys.readouterr().err
+
+
 def TestIdentificadorVacioSeRegistraComoFalloControlado():
     """Escenario 'Identificador del llamante vacío': error registrado."""
     contexto = ContextoLlamante(

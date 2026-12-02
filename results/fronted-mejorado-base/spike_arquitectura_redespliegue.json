@@ -1,0 +1,63 @@
+{
+  "identificador_spike": "spike-arquitectura-fronted-mejorado-base",
+  "generada": "2026-12-01T07:51:17.609Z",
+  "navegador": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "sondas": {
+    "salud": {
+      "estado": "ok",
+      "spike": "spike-arquitectura-fronted-mejorado-base",
+      "codigo_http": 200
+    },
+    "encabezado_obo": {
+      "estado": "ok",
+      "encabezado": "x-forwarded-access-token",
+      "presente": true,
+      "longitud": 1078,
+      "encabezados_reenviados": [
+        "x-forwarded-access-token",
+        "x-forwarded-email",
+        "x-forwarded-for",
+        "x-forwarded-host",
+        "x-forwarded-preferred-username",
+        "x-forwarded-proto",
+        "x-forwarded-user",
+        "x-real-ip",
+        "x-request-id"
+      ],
+      "codigo_http": 200
+    },
+    "identidad_llamante": {
+      "estado": "ok",
+      "user_name": "andresmorera04@gmail.com",
+      "display_name": "Andrés Morea",
+      "grupos": [
+        "Administrador",
+        "admins",
+        "users",
+        "users-clone-2026-08-07-0419-UTC (created by Databricks)"
+      ],
+      "codigo_http": 200
+    },
+    "logo_volumen": {
+      "estado": "ok",
+      "bytes": 13448,
+      "dentro_del_maximo": true,
+      "tipo_contenido": "application/octet-stream",
+      "codigo_http": 200
+    },
+    "logo_abfss": {
+      "estado": "no_disponible",
+      "motivo": "No se configuró una ubicación abfss para la prueba.",
+      "codigo_http": 200
+    },
+    "permisos_warehouse_llamante": {
+      "estado": "ok",
+      "entradas": 4,
+      "codigo_http": 200
+    },
+    "estaticos": {
+      "estado": "ok",
+      "recurso_compilado": "assets/index-CSn8RZ_D.js"
+    }
+  }
+}

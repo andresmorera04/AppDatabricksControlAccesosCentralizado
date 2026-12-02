@@ -53,7 +53,7 @@ El corazón del dominio es la **matriz de compatibilidad privilegio x tipo de ob
 
 | # | Decisión | Valor |
 |---|----------|-------|
-| D1 | Stack UI | Python + Streamlit/Gradio, desplegado como **Databricks App** |
+| D1 | Stack UI | FastAPI (Python) + React y TypeScript compilado con Vite, desplegado como **Databricks App** (desde `fronted-mejorado-base`; hasta entonces, Streamlit) |
 | D2 | Identidad | **On-behalf-of** (OAuth del usuario): la app actúa con los privilegios del llamante |
 | D3 | Serverless | Gestionado vía *serverless compute objects* (Permissions API, `CAN_USE`/`CAN_MANAGE`). La activación del feature es **manual** y está fuera de la app |
 | D4 | PAT | Token Permissions API (`authorization/tokens`, `CAN_USE`) |
@@ -89,6 +89,30 @@ Los `proposal.md` de los 10 changes ya están capturados en `openspec/changes/`.
 - Funciones y métodos: `PascalCase` (pytest se configura con
   `python_functions = Test*` para descubrir las pruebas).
 - Instrucciones SQL inyectadas en código Python: completamente en MAYÚSCULAS.
+
+### Convención de nombres del frontend (TypeScript)
+Desde el change `fronted-mejorado-base` la interfaz es una SPA en React +
+TypeScript (`frontend/`). Su convención es **híbrida** (decisión del humano del
+2026-11-30, `design.md` D11): identificadores idiomáticos del ecosistema, más
+las reglas del proyecto que no dependen del lenguaje.
+
+- Variables y funciones: `camelCase` (p. ej. `ejecutarSonda`).
+- Componentes de React, tipos e interfaces: `PascalCase` (p. ej. `MenuPrincipal`).
+- Hooks de React: `useX` en `camelCase` (p. ej. `useMarcaVisual`); React exige
+  ese prefijo para reconocerlos.
+- Constantes: `MAYUSCULAS_CON_GUIONES` (p. ej. `CHANGE_POR_DEFECTO`).
+- Campos de datos del API: en `snake_case`, tal como los emite Python, sin capa
+  de conversión; los tipos TypeScript del contrato reflejan esos nombres.
+- Se conservan del estándar del proyecto: nombres, comentarios y textos en
+  español; nada hardcodeado (colores, familias tipográficas, textos, límites y
+  rutas del API salen del tema, del catálogo de textos o de
+  `config/app_properties.json`); TDD.
+- **Verificación automática:** ESLint (`frontend/eslint.config.js`) hace cumplir
+  los nombres y prohíbe colores y familias tipográficas literales. Se ejecuta
+  con `npm run lint` dentro de `frontend/`, no admite advertencias y forma
+  parte de `npm run compilar`: el frontend no compila si el lint falla.
+- Pruebas: Vitest (`*.test.ts(x)` junto al código) y Playwright (`frontend/e2e/`),
+  con descripciones en español y salida JUnit XML en `results/<change>/`.
 
 ### Reglas
 - **Configuración no hardcodeada (regla estricta)**: ningún valor fijo embebido
@@ -261,35 +285,81 @@ La interfaz se publica como Databricks App **`securitymanager`** (título de UI
 tanto en `andresFree` como en `andresAzureDev` (dominio real de producción); la
 configuración es dinámica por entorno a través de `config/app_properties.json`.
 
+### Arquitectura (desde `fronted-mejorado-base`)
+
+La App es un único proceso Python: **FastAPI** expone el API (`/api/...`) y sirve
+el frontend compilado (React + TypeScript con Vite, `frontend/dist`). Node solo
+se usa en la Mac para compilar y probar el frontend; el contenedor no lo necesita.
+`app.py` arranca uvicorn con **un solo proceso de trabajo** (el almacén de
+previsualizaciones vive en memoria) en el puerto que inyecta la plataforma.
+
 ### Dependencias
 
-- **Runtime** (`requirements.txt`): `streamlit` y `databricks-sdk`. **No** incluye
-  `databricks-connect` ni `pyspark` (corrección F2: el SQL remoto usa la
-  Statement Execution API con la credencial OBO).
-- **Desarrollo** (`requirements-dev.txt`): `pytest`, `pyspark`, `delta-spark` y
-  los pins compartidos (para la regresión de C1–C8). No incluye `-r requirements.txt`.
+- **Runtime** (`requirements.txt`): `fastapi`, `pydantic`, `uvicorn` y
+  `databricks-sdk`. **No** incluye
+  `databricks-connect` ni `pyspark` (el SQL remoto usa la Statement Execution API).
+- **Desarrollo de Python** (`requirements-dev.txt`): `pytest`, `pyspark`,
+  `delta-spark`, `httpx` (cliente de pruebas del API) y los pines compartidos.
+- **Frontend** (`frontend/package.json`, versiones exactas con
+  `package-lock.json`): React, TypeScript, Vite, TanStack Query/Table/Virtual,
+  Radix UI, Vitest, Testing Library, Playwright y ESLint. Se instalan con
+  `npm ci` dentro de `frontend/`.
 
-### Ejecución local
+### Ejecución local (sin workspace)
+
+El servidor local usa **servicios simulados** (identidad, descubrimiento con
+datos de demostración y canales simulados) sobre una copia temporal del archivo
+de propiedades; el archivo distribuido no se modifica.
 
 ```bash
+# Terminal 1: API en modo de canales simulados
 source ~/.venv/bin/activate
-streamlit run app.py
+python -m uvicorn --factory control_accesos.api.servidor_local:CrearAplicacionLocalSimulada --port 8001 --workers 1
+
+# Terminal 2: frontend con recarga en caliente (añade el encabezado OBO simulado)
+cd frontend
+npm ci
+SERVIDOR_API_LOCAL=http://127.0.0.1:8001 TOKEN_OBO_LOCAL=token-local npx vite
 ```
 
-Sin contexto de Databricks App (sin header `x-forwarded-access-token`) la
-composición falla con error controlado de identidad: la interfaz se muestra y
-deshabilita previsualización/ejecución.
+Abre la dirección que imprime Vite (por defecto `http://localhost:5173`).
 
-### Despliegue (bundle sync + apps create/deploy)
+### Compilación y pruebas
 
 ```bash
-databricks bundle sync                              # sube el bundle desplegable a WSFS
-databricks apps create --profile <PERFIL> --forward-user-access-token \
-  --json '{"name":"securitymanager","user_api_scopes":["sql","apps","catalog.catalogs","catalog.schemas","catalog.tables","catalog.connections","workspace.workspace"]}'
-databricks apps deploy securitymanager --source-code-path /Workspace/Users/<usuario>/spike-control-accesos --profile <PERFIL>
+cd frontend
+npm run compilar            # lint + comprobación de tipos + build en frontend/dist
+npm run pruebas             # Vitest -> results/<change>/frontend-unitarias.xml
+npm run pruebas:navegador   # Playwright -> results/<change>/frontend-navegador.xml
+cd ..
+source ~/.venv/bin/activate
+python -m pytest -q         # suite de Python (unitarias, funcionales, aceptación)
 ```
 
-> `apps create` no admite nombre posicional junto a `--json` (el nombre va en el JSON); `apps deploy` sí lleva el nombre posicional.
+`npm run compilar` falla si el lint no pasa: la convención de nombres y la
+prohibición de colores y familias literales se verifican antes de compilar.
+
+### Despliegue
+
+La App `securitymanager` ya existe en cada workspace (se creó en C9 con
+`databricks apps create`). Para desplegar una versión nueva basta con:
+
+```bash
+bash scripts/desplegar_app.sh          # andresFree
+bash scripts/desplegar_app.sh azure    # andresAzureDev (solo con aprobación expresa)
+```
+
+El script obtiene el usuario, la ruta del código y la URL por sí mismo; compila
+el frontend, sube el bundle (`frontend/dist` incluido, fuentes excluidas) y
+despliega. Para crear la App desde cero en un workspace nuevo:
+
+```bash
+PERFIL=andresFree
+databricks apps create --profile "$PERFIL" --forward-user-access-token \
+  --json '{"name":"securitymanager","user_api_scopes":["sql","apps","catalog.catalogs","catalog.schemas","catalog.tables","catalog.connections","workspace.workspace"]}'
+```
+
+> `apps create` no admite nombre posicional junto a `--json` (el nombre va en el JSON).
 
 > En Azure Databricks, la App **permanece detenida fuera de las ejecuciones de prueba** (regla de costos, D13): se arranca solo para correr pruebas y se detiene al terminar.
 
@@ -311,10 +381,90 @@ databricks apps deploy securitymanager --source-code-path /Workspace/Users/<usua
 
 ### Rollback
 
-Retirar el `Workspace admin` y los entitlements del service principal, detener
-el despliegue (`databricks apps delete securitymanager`) y revertir el commit.
-Las tablas de bitácora permanecen; los grants/ACLs de prueba se revocan/fixture
-(capa integral).
+1. Volver a la interfaz anterior: revertir los commits de `fronted-mejorado-base`
+   (la interfaz Streamlit queda en el historial de git, en `main` antes de este
+   change) y desplegar de nuevo con
+   `bash scripts/desplegar_app.sh`. No hay migración de datos: las tablas de
+   bitácora no cambian.
+2. Retirar la App por completo: retirar el `Workspace admin` y los entitlements
+   del service principal y eliminar la App
+   (`databricks apps delete securitymanager --profile <perfil>`). Las tablas de
+   bitácora permanecen.
+
+## Marca visual (`marca_visual`)
+
+Desde el change `fronted-mejorado-base`, la paleta de colores, la tipografía y
+el logo de la interfaz se declaran en el atributo `marca_visual` de
+`config/app_properties.json`. La interfaz se adapta a esos valores **al
+reiniciar la App**, sin cambiar código ni recompilar el frontend. Ante
+cualquier dato inválido la App no arranca y reporta un error explícito con el
+atributo y el motivo: nunca aplica una marca a medias.
+
+| Atributo | Obligatorio | Contenido |
+|---|---|---|
+| `nombre_aplicacion` | Sí | Nombre visible. También es el respaldo cuando el logo no está disponible. |
+| `descripcion_aplicacion` | No | Frase del menú principal que explica para qué sirve la aplicación. |
+| `paleta_colores` | Sí | Lista de uno o varios `{ "rol", "color" }`. Color hexadecimal `#RGB` o `#RRGGBB`. El orden no importa. |
+| `tipografia` | Sí | Lista de uno o varios `{ "rol", "familia", "origen" }`. `origen` es opcional: `empaquetada` (incluida en el frontend) o `sistema`. |
+| `logo` | No | Objeto único `{ "referencia", "texto_alternativo", "tamano_maximo_bytes" }`. Nunca una lista. |
+
+**Roles de color:** `primario` (obligatorio), `secundario`, `acento`, `fondo`,
+`superficie`, `texto`, `exito`, `advertencia` y `error`. Cada rol no declarado
+se deriva del primario y de los neutros blanco y negro de forma determinista.
+El texto sobre cada color se calcula para alcanzar al menos 4,5:1 de contraste
+(WCAG 2.x), y los anillos de foco 3:1 sobre el fondo. Si el `texto` declarado
+no alcanza 4,5:1 sobre el fondo o la superficie, se ajusta y el ajuste queda en
+la bitácora de errores.
+
+**Roles tipográficos:** `cuerpo` (obligatorio), `titulos` y `monoespaciada`.
+Un rol no declarado hereda la familia de `cuerpo`. Toda familia se aplica con
+familias genéricas de respaldo, de modo que el texto sigue siendo legible si la
+familia no puede cargarse. Los nombres no pueden contener comillas, punto y
+coma, llaves ni barras.
+
+**Logo:** la `referencia` admite tres formas:
+
+| Forma | Ejemplo | Cómo se obtiene |
+|---|---|---|
+| URL `https` | `https://ejemplo.com/logo.svg` | La carga el navegador del usuario; si la red la bloquea, se muestra el nombre. |
+| Ruta de Volumes | `/Volumes/<catalogo>/<esquema>/<volumen>/logo.svg` | La lee el service principal de la App por la Files API y la sirve la propia App. |
+| Ubicación `abfss` | `abfss://<contenedor>@<cuenta>.dfs.core.windows.net/logo.svg` | La lee el service principal de la App por SQL en el warehouse (`read_files` binario) y la sirve la propia App. |
+
+Se admiten SVG, PNG, JPEG y WebP, identificados por su contenido, hasta
+`tamano_maximo_bytes`. Un logo local se lee una vez por proceso y nunca expone
+su ruta al navegador. Si no puede obtenerse, la interfaz muestra el nombre de
+la aplicación y el motivo queda en la bitácora de errores, sin credenciales.
+
+**Permisos del service principal de la App para un logo local** (acción
+humana):
+
+- Ruta de Volumes: `USE CATALOG` sobre el catálogo, `USE SCHEMA` sobre el
+  esquema y `READ VOLUME` sobre el volumen.
+- Ubicación `abfss`: `READ FILES` sobre la external location que la cubre y
+  `CAN_USE` sobre el SQL warehouse configurado. Si esta vía no es viable en el
+  workspace, exponga la ubicación como volumen externo y use su ruta de
+  Volumes.
+
+**Base visual distribuida.** El archivo distribuido trae una marca de ejemplo
+de colores fríos; no incluye la marca de ninguna empresa:
+
+| Rol | Color | Tono |
+|---|---|---|
+| `primario` | `#1F5F8B` | azul acero |
+| `secundario` | `#2A9D8F` | verde azulado |
+| `acento` | `#48CAE4` | cian |
+| `fondo` | `#F4F8FB` | blanco azulado |
+| `superficie` | `#FFFFFF` | blanco |
+| `texto` | `#10212E` | azul marino casi negro |
+
+La paleta pasa la validación de contraste sin ajustes (texto sobre el primario
+6,4:1; texto sobre el fondo 15,4:1). El logo es un SVG de ejemplo en
+`/Volumes/control/data/vl_apps_control/securitymanager/logo/logo.svg` (la copia
+versionada está en `results/fronted-mejorado-base/uso_real_free/logo_ejemplo.svg`);
+el service principal de la App necesita `USE CATALOG`, `USE SCHEMA` y
+`READ VOLUME` para leerlo. En un workspace donde esa ruta no exista, la App
+muestra el nombre de la aplicación en lugar del logo. Familia `Inter`
+empaquetada en el frontend. Todo es editable en `config/app_properties.json`.
 
 ## Licencia
 

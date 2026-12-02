@@ -1,0 +1,20 @@
+/*
+ * Logo de la marca con degradación al nombre de la aplicación (tarea 4.8).
+ * Solo usa variables del tema.
+ */
+.logo {
+  display: block;
+  max-height: var(--alto-logo);
+  max-width: var(--ancho-maximo-logo);
+  width: auto;
+  object-fit: contain;
+}
+
+.nombre {
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-titulo-3);
+  font-weight: var(--peso-titulo);
+  letter-spacing: var(--espaciado-letras-titulo);
+  color: inherit;
+  line-height: 1;
+}
