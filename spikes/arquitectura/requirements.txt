@@ -1,0 +1,7 @@
+# Dependencias del spike de arquitectura (change fronted-mejorado-base, D2).
+# Mismos pines que requirements.txt de la raíz (tarea 1.1): el spike verifica
+# exactamente lo que desplegará la App.
+fastapi==0.165.0
+pydantic==2.14.4
+uvicorn==0.55.0
+databricks-sdk==0.170.0

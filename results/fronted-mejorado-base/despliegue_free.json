@@ -1,0 +1,28 @@
+{
+  "change": "fronted-mejorado-base",
+  "tarea": "9.5",
+  "fecha": "2026-12-01",
+  "entorno": "andresFree",
+  "app": "securitymanager",
+  "url": "https://securitymanager-3156984717998572.aws.databricksapps.com",
+  "creacion": "La App no existía en el workspace; el humano la creó con scripts/crear_app.sh (scopes de C9), añadió su service principal al grupo admins con los entitlements databricks-sql-access, workspace-access y workspace-consume, y concedió USE CATALOG, USE SCHEMA y SELECT, MODIFY sobre las bitácoras de control.control_acceso_app.",
+  "service_principal_client_id": "58027351-4172-41a8-8fdf-5c8588d9ed94",
+  "despliegue": {
+    "id": "01f1edba419514c7893fd15651c81c27",
+    "estado": "SUCCEEDED",
+    "estado_app": "RUNNING",
+    "via_build": "A: frontend compilado en la Mac y subido con bundle sync"
+  },
+  "verificacion_lectura": {
+    "/api/salud": "200 {estado: operativo}",
+    "/api/sesion": "200, identidad del llamante resuelta por SCIM con el token OBO",
+    "/": "200 text/html, frontend compilado servido por FastAPI",
+    "/api/marca": "200, tema resuelto y logo remoto disponible (colores y URL omitidos: marca de terceros retirada del repositorio por decisión del humano, 2026-12-01)",
+    "/api/catalogos": "200, 13 catálogos visibles para el llamante",
+    "/api/principales?tipo_principal=grupo": "200, grupos del workspace (SCIM con la identidad de la App)",
+    "/api/objetos?tipo_objeto=sql_warehouse": "200, Serverless Starter Warehouse con nombre",
+    "/api/objetos?tipo_objeto=computo_serverless": "200, Default Interactive Compute y Default Automated Compute",
+    "/api/privilegios?tipo_objeto=tabla_delta": "200, privilegios de la matriz"
+  },
+  "metodo": "Peticiones GET con el token del perfil andresFree a través del proxy de Databricks Apps; ninguna escritura."
+}

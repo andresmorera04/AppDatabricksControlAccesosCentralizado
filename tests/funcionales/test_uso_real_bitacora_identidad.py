@@ -7,7 +7,7 @@ principal.
 
 import pytest
 
-from _soporte_vertical_app import (
+from _soporte_vertical_api import (
     ClientePermisos,
     ComponerVertical,
     EntradaSdk,
@@ -60,7 +60,7 @@ def TestElPlanoDeControlDelServicePrincipalDeclaraLaApp(monkeypatch, tipo):
         "CAN_ATTACH_TO" if tipo is TipoObjeto.COMPUTO_CLASICO else "CAN_USE"
     )
 
-    (evento,) = _Evento(
+    _evento_item, evento = _Evento(
         monkeypatch, ObjetoSecurable("obj-1", tipo), privilegio
     )
 
@@ -79,14 +79,14 @@ def TestElPlanoDeControlDelServicePrincipalDeclaraLaApp(monkeypatch, tipo):
 def TestUnityCatalogYAppsDeclaranLaCredencialDelLlamante(
     monkeypatch, objeto, privilegio
 ):
-    (evento,) = _Evento(monkeypatch, objeto, privilegio)
+    _evento_item, evento = _Evento(monkeypatch, objeto, privilegio)
 
     assert LLAMANTE in evento["detalle"]
     assert "identidad de la App" not in evento["detalle"]
 
 
 def TestLaBaseDeAutoridadSeConservaEnDatabricksApps(monkeypatch):
-    (evento,) = _Evento(
+    _evento_item, evento = _Evento(
         monkeypatch,
         ObjetoSecurable("mi-app", TipoObjeto.DATABRICK_APP),
         "CAN_USE",
@@ -101,7 +101,7 @@ def TestElBloqueoDelBrokerNoDeclaraIdentidad(monkeypatch):
         [EntradaSdk("equipo")], [EntradaSdk("equipo")], []
     )
 
-    (evento,) = _Evento(
+    _evento_item, evento = _Evento(
         monkeypatch,
         ObjetoSecurable("wh-1", TipoObjeto.SQL_WAREHOUSE),
         "CAN_USE",

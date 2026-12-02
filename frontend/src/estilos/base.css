@@ -1,0 +1,197 @@
+/*
+ * Estilos base de la interfaz (change fronted-mejorado-base, design.md D7,
+ * spec `ui-branding` «Presentación cuidada y coherente»).
+ *
+ * Reglas:
+ * - Colores y familias SOLO desde las variables que aplica el tema
+ *   (`--color-*`, `--fuente-*`); una prueba estática prohíbe literales.
+ * - Escalas fijas de espaciado, radios y tipografía para que todas las
+ *   pantallas compartan alineaciones y jerarquía.
+ * - Los elementos decorativos se derivan de la paleta con `color-mix`, de
+ *   modo que adoptan cualquier marca configurada.
+ */
+
+:root {
+  /* Escala de espaciado (múltiplos de 4 px). */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+  --espacio-8: 4rem;
+
+  /* Radios de borde. */
+  --radio-pequeno: 0.375rem;
+  --radio-medio: 0.625rem;
+  --radio-grande: 1rem;
+  --radio-pildora: 999px;
+
+  /* Jerarquía tipográfica. */
+  --tamano-texto-pequeno: 0.875rem;
+  --tamano-texto: 1rem;
+  --tamano-titulo-3: 1.25rem;
+  --tamano-titulo-2: 1.625rem;
+  --tamano-titulo-1: 2.25rem;
+  --peso-texto: 400;
+  --peso-destacado: 600;
+  --peso-titulo: 700;
+  --interlineado: 1.55;
+  --interlineado-titulo: 1.2;
+  --espaciado-letras-titulo: -0.01em;
+
+  /* Composición. */
+  --ancho-maximo-contenido: 72rem;
+  --alto-encabezado: 4rem;
+  --alto-logo: 2.25rem;
+  --ancho-maximo-logo: 11rem;
+  --grosor-borde: 1px;
+  --grosor-foco: 3px;
+  --duracion-transicion: 160ms;
+
+  /* Orden de apilamiento: los paneles y diálogos quedan sobre el encabezado. */
+  --capa-encabezado: 10;
+  --capa-velo: 40;
+  --capa-dialogo: 50;
+
+  /* Derivados decorativos de la paleta. */
+  --color-borde: color-mix(in srgb, var(--color-texto) 14%, var(--color-fondo));
+  --color-texto-secundario: color-mix(in srgb, var(--color-texto) 72%, var(--color-fondo));
+  --sombra-tarjeta: 0 1px 2px color-mix(in srgb, var(--color-texto) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--color-texto) 6%, transparent);
+  --degradado-decorativo: linear-gradient(
+    135deg,
+    var(--color-primario) 0%,
+    var(--color-secundario) 100%
+  );
+  --resplandor-decorativo: radial-gradient(
+    circle at top right,
+    color-mix(in srgb, var(--color-primario) 12%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--fuente-cuerpo);
+  font-size: var(--tamano-texto);
+  font-weight: var(--peso-texto);
+  line-height: var(--interlineado);
+  color: var(--color-texto);
+  background: var(--resplandor-decorativo), var(--color-fondo);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: var(--peso-titulo);
+  line-height: var(--interlineado-titulo);
+  letter-spacing: var(--espaciado-letras-titulo);
+}
+
+h1 {
+  font-size: var(--tamano-titulo-1);
+}
+
+h2 {
+  font-size: var(--tamano-titulo-2);
+}
+
+h3 {
+  font-size: var(--tamano-titulo-3);
+}
+
+p {
+  margin: 0;
+}
+
+code,
+pre {
+  font-family: var(--fuente-monoespaciada);
+}
+
+a {
+  color: var(--color-primario-enfocado);
+}
+
+:focus-visible {
+  outline: var(--grosor-foco) solid var(--color-primario-enfocado);
+  outline-offset: 2px;
+}
+
+/* Acción principal: usa el primario y su texto calculado por contraste. */
+.boton-principal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-5);
+  border: none;
+  border-radius: var(--radio-medio);
+  font: inherit;
+  font-weight: var(--peso-destacado);
+  color: var(--color-primario-sobre);
+  background: var(--color-primario);
+  cursor: pointer;
+  transition: background-color var(--duracion-transicion) ease;
+}
+
+.boton-principal:hover {
+  color: var(--color-primario-sobre-activo);
+  background: var(--color-primario-activo);
+}
+
+.boton-principal:disabled {
+  color: var(--color-primario-sobre-deshabilitado);
+  background: var(--color-primario-deshabilitado);
+  cursor: not-allowed;
+}
+
+/* Acción secundaria: contorno con el color del texto. */
+.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-5);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  font: inherit;
+  font-weight: var(--peso-destacado);
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  cursor: pointer;
+}
+
+.boton-secundario:hover {
+  border-color: var(--color-texto);
+}
+
+/* Tarjeta de contenido. */
+.tarjeta {
+  padding: var(--espacio-6);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-grande);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0ms !important;
+  }
+}

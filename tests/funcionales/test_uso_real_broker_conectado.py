@@ -6,7 +6,7 @@ pre-flight; la ruta CLI/lote no lo usa.
 
 import pytest
 
-from _soporte_vertical_app import (
+from _soporte_vertical_api import (
     ClientePermisos,
     ComponerVertical,
     EntradaSdk,

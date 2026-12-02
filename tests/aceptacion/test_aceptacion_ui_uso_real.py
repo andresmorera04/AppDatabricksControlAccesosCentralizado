@@ -1,11 +1,19 @@
-"""Aceptación del change `ui-uso-real` (tarea 6.1).
+"""Aceptación del change `ui-uso-real` (tarea 6.1), migrada al API.
 
 Cada prueba es trazable 1:1 a un `Scenario` de los tres delta-specs de
 `openspec/changes/ui-uso-real/specs/` (el nombre del escenario va en el
 docstring): `app-broker-grants`, `caller-privilege-resolution`,
-`grant-management-ui`, `privilege-matrix` y `app-configuration`. Se ejercita la composición real de la App y `app.py`,
-con dobles solo en los extremos que hablan con el workspace. Cambiar un delta
-exige actualizar esta suite en el mismo paso.
+`grant-management-ui`, `privilege-matrix` y `app-configuration`. Se ejercita la
+composición real de la App con dobles solo en los extremos que hablan con el
+workspace. Cambiar un delta exige actualizar esta suite en el mismo paso.
+
+Change `fronted-mejorado-base`, tarea 10.1: los escenarios de
+`grant-management-ui` que antes recorrían la pantalla de la interfaz anterior
+se verifican ahora por HTTP contra el API (`MontarApiReal`), sin depender de
+esa interfaz. Cuando un escenario incluye una parte puramente visual (avisos,
+indicadores de carga, controles habilitados), la prueba verifica lo observable
+en el API y un comentario nombra la prueba del frontend (Vitest o Playwright)
+que cubre el resto.
 """
 
 import json
@@ -14,24 +22,21 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import streamlit as st
 
 RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ / "tests" / "funcionales") not in sys.path:
     sys.path.insert(0, str(RAIZ / "tests" / "funcionales"))
 
 import control_accesos.ui.composicion as composicion  # noqa: E402
-from _soporte_vertical_app import (  # noqa: E402
+from _soporte_vertical_api import (  # noqa: E402
     USUARIO,
-    AbrirPantalla,
-    Claves,
     ClientePermisos,
     ComponerVertical,
     Descubrimiento,
     DescubrimientoReal,
-    Elegir,
     EntradaSdk,
     Identidad,
+    MontarApiReal,
     PrepararExtremos,
     SesionSqlFalsa,
 )
@@ -97,7 +102,6 @@ OTRA_TABLA = ObjetoSecurable("c.e.u", TipoObjeto.TABLA_DELTA)
 CONFIRMADA = "confirmada por los otorgamientos consultados"
 NO_DETERMINADA = "no determinada; decide Unity Catalog"
 MOTIVO_UC = "PERMISSION_DENIED: User is not an owner of Table 'c.e.t'."
-OBJETOS_WAREHOUSE = "objetos::sql_warehouse::None::None"
 
 TIPOS_CONTROL = (
     TipoObjeto.COMPUTO_CLASICO,
@@ -265,39 +269,60 @@ def _CanalDatosCon(objeto, otorgatario, privilegio):
     return canal
 
 
-def _Pantalla(monkeypatch, identidad=None, cliente=None, descubrimiento=None,
-              canal_datos=None):
-    app = PrepararExtremos(
+def _Api(monkeypatch, identidad=None, cliente=None, descubrimiento=None,
+         canal_datos=None):
+    """API sobre la vertical real con los dobles de borde."""
+    return MontarApiReal(
         monkeypatch,
         identidad or Identidad("admins"),
         cliente=cliente,
         descubrimiento=descubrimiento or Descubrimiento(),
         canal_datos=canal_datos,
     )
-    return app, AbrirPantalla()
 
 
-def _PrevisualizarWarehouse(pantalla, principal="segundo@example.com"):
-    Elegir(pantalla, "multiselect", "principales::usuario", [principal])
-    Elegir(pantalla, "selectbox", "tipo_objeto", "sql_warehouse")
-    Elegir(pantalla, "multiselect", OBJETOS_WAREHOUSE, ["wh-1"])
-    Elegir(pantalla, "multiselect", "privilegios::sql_warehouse", ["CAN_USE"])
-    pantalla.button(key="previsualizar").click().run()
+def _SeleccionApi(tipo_objeto, objetos, privilegios,
+                  principales=("segundo@example.com",), tipo_principal="usuario"):
+    """Selección con el contrato de entrada del API."""
+    return {
+        "principales": [
+            {"tipo": tipo_principal, "identificador": p} for p in principales
+        ],
+        "objetos": [{"tipo": tipo_objeto, "identificador": o} for o in objetos],
+        "privilegios": list(privilegios),
+    }
 
 
-def _ElegirEsquema(pantalla, tipo="tabla_delta"):
-    Elegir(pantalla, "selectbox", "tipo_objeto", tipo)
-    Elegir(pantalla, "selectbox", "catalogo", "ventas")
-    Elegir(pantalla, "selectbox", "esquema::ventas", "oro")
-    return f"objetos::{tipo}::ventas::oro"
+SELECCION_WAREHOUSE = _SeleccionApi("sql_warehouse", ["wh-1"], ["CAN_USE"])
 
 
-def _Textos(pantalla, *tipos):
-    return [e.value for tipo in tipos for e in getattr(pantalla, tipo)]
+def _Listar(api, ruta, **parametros):
+    return api.cliente.get(
+        api.Ruta(ruta), params=parametros, headers=api.Encabezados()
+    )
 
 
-def _ClavesDeObjetos(pantalla):
-    return [c for c in Claves(pantalla, "multiselect") if c.startswith("objetos")]
+def _Opciones(api, ruta, **parametros):
+    respuesta = _Listar(api, ruta, **parametros)
+    assert respuesta.status_code == 200, respuesta.text
+    return respuesta.json()["opciones"]
+
+
+def _Identificadores(opciones):
+    return [o["identificador"] for o in opciones]
+
+
+def _AlmacenPrevisualizaciones(api):
+    """Almacén de previsualizaciones que usa la ruta de previsualizar."""
+    previsualizar = next(
+        r for r in api.cliente.app.routes
+        if getattr(r, "path", None) == api.Ruta("ruta_previsualizacion")
+    )
+    return next(
+        celda.cell_contents
+        for celda in previsualizar.endpoint.__closure__
+        if type(celda.cell_contents).__name__ == "AlmacenPrevisualizaciones"
+    )
 
 
 # ===================================================================== #
@@ -312,7 +337,7 @@ def TestBrokerAutoridadHeredadaRegistrada(monkeypatch):
 
     _Ejecutar(app, identidad, [WAREHOUSE], "CAN_USE")
 
-    (evento,) = app.bitacora.eventos
+    _evento_item, evento = app.bitacora.eventos
     assert evento["usuario"] == USUARIO
     assert "nivel de administración heredado (equipo)" in evento["detalle"]
 
@@ -324,7 +349,7 @@ def TestBrokerAutoridadPorGrupoDeAdministradores(monkeypatch):
 
     _Ejecutar(app, identidad, [WAREHOUSE], "CAN_USE")
 
-    (evento,) = app.bitacora.eventos
+    _evento_item, evento = app.bitacora.eventos
     assert (
         "pertenencia al grupo de administradores del workspace (admins)"
         in evento["detalle"]
@@ -966,12 +991,12 @@ def TestResolucionFalloConDecisionDelegada(monkeypatch):
 
 def TestUiSeleccionDeUnEsquema(monkeypatch):
     """Scenario: Selección de un esquema."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "esquema")
-    Elegir(pantalla, "selectbox", "catalogo", "ventas")
+    api = _Api(monkeypatch)
 
-    clave = "objetos::esquema::ventas::None"
-    assert pantalla.multiselect(key=clave).options == ["ventas.oro", "ventas.plata"]
+    assert "ventas" in _Opciones(api, "ruta_catalogos")
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="esquema", catalogo="ventas")
+
+    assert _Identificadores(opciones) == ["ventas.oro", "ventas.plata"]
 
 
 class DescubrimientoCompleto(Descubrimiento):
@@ -995,48 +1020,75 @@ class DescubrimientoCompleto(Descubrimiento):
 @pytest.mark.parametrize("tipo", ["tabla_delta", "vista_sql", "volumen", "modelo_ml"])
 def TestUiSeleccionDeObjetoContenido(monkeypatch, tipo):
     """Scenario: Selección de una tabla, vista, volumen o modelo."""
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=DescubrimientoCompleto())
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoCompleto())
 
-    clave = _ElegirEsquema(pantalla, tipo)
+    assert "oro" in _Opciones(api, "ruta_esquemas", catalogo="ventas")
+    opciones = _Opciones(
+        api, "ruta_objetos", tipo_objeto=tipo, catalogo="ventas", esquema="oro"
+    )
 
-    assert pantalla.multiselect(key=clave).options == [f"ventas.oro.{tipo}"]
-    assert len(pantalla.text_input) == 0
+    assert _Identificadores(opciones) == [f"ventas.oro.{tipo}"]
+    # Sin esquema no hay listado: el objeto solo se elige de la cascada.
+    # La ausencia de campos de texto libre en la pantalla la cubre
+    # `PantallaOtorgar.seleccion.test.tsx` («la cascada aparece según se elige
+    # y no hay campos de texto libre»).
+    sin_esquema = _Listar(api, "ruta_objetos", tipo_objeto=tipo, catalogo="ventas")
+    assert sin_esquema.status_code == 422
 
 
 def TestUiCambioDelContenedorPadre(monkeypatch):
     """Scenario: Cambio del contenedor padre."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "multiselect", "principales::usuario", ["segundo@example.com"])
-    clave = _ElegirEsquema(pantalla)
-    Elegir(pantalla, "multiselect", clave, ["ventas.oro.t1"])
-    Elegir(pantalla, "multiselect", "privilegios::tabla_delta", ["SELECT"])
-    pantalla.button(key="previsualizar").click().run()
-    assert "confirmar" in Claves(pantalla, "button")
+    api = _Api(monkeypatch)
+    seleccion = _SeleccionApi("tabla_delta", ["ventas.oro.t1"], ["SELECT"])
+    identificador = api.Previsualizar(seleccion).json()["id_previsualizacion"]
+    assert identificador
 
-    Elegir(pantalla, "selectbox", "catalogo", "finanzas")
+    esquemas = _Opciones(api, "ruta_esquemas", catalogo="finanzas")
+    objetos = _Opciones(
+        api, "ruta_objetos", tipo_objeto="tabla_delta",
+        catalogo="finanzas", esquema="bronce",
+    )
+    otra = _SeleccionApi("tabla_delta", ["finanzas.bronce.t1"], ["SELECT"])
+    respuesta = api.Confirmar(identificador, otra)
 
-    assert pantalla.selectbox(key="esquema::finanzas").value is None
-    assert _ClavesDeObjetos(pantalla) == []
-    assert "confirmar" not in Claves(pantalla, "button")
+    assert "oro" not in esquemas
+    assert not any(i.startswith("ventas.") for i in _Identificadores(objetos))
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
+    assert api.extremos.cliente.escrituras == []
+    # Que la pantalla descarte el esquema y los objetos y retire la
+    # confirmación lo cubren `seleccion.test.ts` y
+    # `PantallaOtorgar.seleccion.test.tsx` («cambiar el catálogo descarta el
+    # esquema y los objetos») y `PantallaOtorgar.revision.test.tsx` («cambiar
+    # la selección tras previsualizar retira la previsualización»).
 
 
 def TestUiContenedorSinOpciones(monkeypatch):
     """Scenario: Contenedor sin opciones."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "tabla_delta")
-    Elegir(pantalla, "selectbox", "catalogo", "vacio")
+    api = _Api(monkeypatch)
 
-    assert any("No hay esquemas" in texto for texto in _Textos(pantalla, "info"))
-    assert _ClavesDeObjetos(pantalla) == []
+    assert _Opciones(api, "ruta_esquemas", catalogo="vacio") == []
+    # Sin esquema elegible no se listan objetos.
+    respuesta = _Listar(
+        api, "ruta_objetos", tipo_objeto="tabla_delta", catalogo="vacio"
+    )
+    assert respuesta.status_code == 422
+    # El aviso «No hay esquemas» lo cubre `PantallaOtorgar.seleccion.test.tsx`
+    # («un contenedor vacío lo avisa sin opción ficticia»).
 
 
 def TestUiTipoSinContenedor(monkeypatch):
     """Scenario: Tipo de objeto sin contenedor."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "selectbox", "tipo_objeto", "sql_warehouse")
+    api = _Api(monkeypatch)
 
-    assert "catalogo" not in Claves(pantalla, "selectbox")
-    assert pantalla.multiselect(key=OBJETOS_WAREHOUSE).options == ["wh-1"]
+    respuesta = _Listar(api, "ruta_tipos_objeto")
+    (warehouse,) = [
+        t for t in respuesta.json()["tipos"] if t["tipo"] == "sql_warehouse"
+    ]
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="sql_warehouse")
+
+    assert warehouse["contenedores"] == []
+    assert _Identificadores(opciones) == ["wh-1"]
 
 
 # ===================================================================== #
@@ -1046,61 +1098,75 @@ def TestUiTipoSinContenedor(monkeypatch):
 
 def TestUiListaFiltradaPorTipo(monkeypatch):
     """Scenario: Lista filtrada por tipo."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "selectbox", "tipo_principal", "grupo")
+    api = _Api(monkeypatch)
 
-    assert pantalla.multiselect(key="principales::grupo").options == list(
-        Descubrimiento.GRUPOS
-    )
+    opciones = _Opciones(api, "ruta_principales", tipo_principal="grupo")
+
+    assert _Identificadores(opciones) == list(Descubrimiento.GRUPOS)
+    assert {o["tipo"] for o in opciones} == {"grupo"}
 
 
 def TestUiPrincipalElegidoUsado(monkeypatch):
     """Scenario: Principal elegido usado en la solicitud."""
-    _, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla, "segundo@example.com")
-    previa = list(pantalla.dataframe[0].value["principal_identificador"])
+    api = _Api(monkeypatch)
+    previsualizacion = api.Previsualizar(SELECCION_WAREHOUSE).json()
+    previa = [f["principal_identificador"] for f in previsualizacion["filas"]]
 
-    pantalla.button(key="confirmar").click().run()
+    reporte = api.Confirmar(
+        previsualizacion["id_previsualizacion"], SELECCION_WAREHOUSE
+    ).json()
 
     assert previa == ["segundo@example.com"]
-    assert list(pantalla.dataframe[-1].value["principal_identificador"]) == previa
+    assert [f["principal_identificador"] for f in reporte["filas"]] == previa
 
 
 def TestUiCambioDelTipoDePrincipal(monkeypatch):
     """Scenario: Cambio del tipo de principal."""
-    _, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
+    grupo = _SeleccionApi(
+        "sql_warehouse", ["wh-1"], ["CAN_USE"],
+        principales=("equipo",), tipo_principal="grupo",
+    )
 
-    Elegir(pantalla, "selectbox", "tipo_principal", "grupo")
+    respuesta = api.Confirmar(identificador, grupo)
 
-    assert pantalla.multiselect(key="principales::grupo").value == []
-    assert "confirmar" not in Claves(pantalla, "button")
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
+    assert api.extremos.cliente.escrituras == []
+    # Que la pantalla vacíe los principals elegidos lo cubre
+    # `seleccion.test.ts` («cambiar el tipo de principal descarta los
+    # principals elegidos»).
 
 
 def TestUiVariosPrincipalesSobreUnObjeto(monkeypatch):
     """Scenario: Varios principals sobre un objeto."""
-    _, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla)
-    Elegir(
-        pantalla, "multiselect", "principales::usuario",
-        list(Descubrimiento.USUARIOS),
+    api = _Api(monkeypatch)
+    seleccion = _SeleccionApi(
+        "sql_warehouse", ["wh-1"], ["CAN_USE"],
+        principales=Descubrimiento.USUARIOS,
     )
-    pantalla.button(key="previsualizar").click().run()
 
-    assert set(pantalla.dataframe[0].value["principal_identificador"]) == set(
+    filas = api.Previsualizar(seleccion).json()["filas"]
+
+    assert {f["principal_identificador"] for f in filas} == set(
         Descubrimiento.USUARIOS
     )
 
 
 def TestUiTipoDePrincipalSinOpciones(monkeypatch):
     """Scenario: Tipo de principal sin opciones."""
-    _, pantalla = _Pantalla(monkeypatch)
-    Elegir(pantalla, "selectbox", "tipo_principal", "service_principal")
+    api = _Api(monkeypatch)
 
-    assert any("No hay principals" in texto for texto in _Textos(pantalla, "info"))
-    pantalla.button(key="previsualizar").click().run()
-    assert len(pantalla.dataframe) == 0
-    assert any("principal" in texto for texto in _Textos(pantalla, "warning"))
+    opciones = _Opciones(api, "ruta_principales", tipo_principal="service_principal")
+    respuesta = api.Previsualizar({**SELECCION_WAREHOUSE, "principales": []})
+
+    assert opciones == []
+    assert respuesta.status_code == 422
+    assert "filas" not in respuesta.json()
+    assert respuesta.json()["errores"][0]["campo"] == "seleccion.principales"
+    # El aviso «No hay principals» lo cubre `PantallaOtorgar.seleccion.test.tsx`
+    # («un tipo de principal sin opciones lo avisa»).
 
 
 # ===================================================================== #
@@ -1116,25 +1182,29 @@ def TestUiOtorgamientoRechazadoSobreWarehouse(monkeypatch):
         raise RuntimeError("[INVALID_PARAMETER_VALUE] exactly one owner required")
 
     cliente.api_client.do = Rechazar
-    _, pantalla = _Pantalla(monkeypatch, cliente=cliente)
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, cliente=cliente)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
 
-    pantalla.button(key="confirmar").click().run()
+    (fila,) = api.Confirmar(identificador, SELECCION_WAREHOUSE).json()["filas"]
 
-    tabla = pantalla.dataframe[-1].value
-    assert list(tabla["estado"]) == ["fallido"]
-    (motivo,) = tabla["motivo"]
-    assert "wh-1" in motivo and "exactly one owner required" in motivo
+    assert fila["estado"] == "fallido"
+    assert "wh-1" in fila["motivo"]
+    assert "exactly one owner required" in fila["motivo"]
 
 
 def TestUiSeleccionIncompleta(monkeypatch):
     """Scenario: Selección incompleta al previsualizar."""
-    _, pantalla = _Pantalla(monkeypatch)
+    api = _Api(monkeypatch)
 
-    pantalla.button(key="previsualizar").click().run()
+    respuesta = api.Previsualizar(
+        {"principales": [], "objetos": [], "privilegios": []}
+    )
 
-    (aviso,) = _Textos(pantalla, "warning")
-    assert "al menos un principal" in aviso and "Error" not in aviso
+    assert respuesta.status_code == 422
+    campos = {e["campo"] for e in respuesta.json()["errores"]}
+    assert "seleccion.principales" in campos
+    assert "Error" not in respuesta.json()["mensaje"]
+    assert "Traceback" not in respuesta.text
 
 
 # ===================================================================== #
@@ -1144,40 +1214,38 @@ def TestUiSeleccionIncompleta(monkeypatch):
 
 def TestUiOpcionesDescubiertas(monkeypatch):
     """Scenario: Opciones descubiertas para el tipo elegido."""
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=DescubrimientoReal())
-    Elegir(pantalla, "multiselect", "principales::usuario", ["destino@example.com"])
-    Elegir(pantalla, "selectbox", "tipo_objeto", "databricks_app")
-    clave = "objetos::databricks_app::None::None"
-    assert pantalla.multiselect(key=clave).options == ["mi-app"]
-    Elegir(pantalla, "multiselect", clave, ["mi-app"])
-    Elegir(pantalla, "multiselect", "privilegios::databricks_app", ["CAN_USE"])
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoReal())
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="databricks_app")
+    assert _Identificadores(opciones) == ["mi-app"]
+    seleccion = _SeleccionApi(
+        "databricks_app", ["mi-app"], ["CAN_USE"],
+        principales=("destino@example.com",),
+    )
 
-    pantalla.button(key="previsualizar").click().run()
+    filas = api.Previsualizar(seleccion).json()["filas"]
 
-    assert list(pantalla.dataframe[0].value["objeto_identificador"]) == ["mi-app"]
+    assert [f["objeto_identificador"] for f in filas] == ["mi-app"]
 
 
 def TestUiListadosConLaIdentidadDeLaApp(monkeypatch):
     """Scenario: Listados SCIM y de cómputo con la identidad de la App."""
     # El cliente OBO del doble no expone SCIM, clusters ni serverless.
-    app, pantalla = _Pantalla(
+    api = _Api(
         monkeypatch, identidad=Identidad("ajeno"),
         cliente=ClientePermisos([EntradaSdk("admins")]),
         descubrimiento=DescubrimientoReal(),
     )
-    Elegir(pantalla, "multiselect", "principales::usuario", ["destino@example.com"])
-    Elegir(pantalla, "selectbox", "tipo_objeto", "computo_serverless")
-    clave = "objetos::computo_serverless::None::None"
-    assert len(pantalla.multiselect(key=clave).options) == 2
-    Elegir(pantalla, "multiselect", clave, ["id-int"])
-    Elegir(pantalla, "multiselect", "privilegios::computo_serverless", ["CAN_USE"])
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="computo_serverless")
+    assert len(opciones) == 2
+    seleccion = _SeleccionApi(
+        "computo_serverless", ["id-int"], ["CAN_USE"],
+        principales=("destino@example.com",),
+    )
 
-    pantalla.button(key="previsualizar").click().run()
+    filas = api.Previsualizar(seleccion).json()["filas"]
 
-    assert list(pantalla.dataframe[0].value["estado"]) == [
-        "privilegios_insuficientes"
-    ]
-    assert app.cliente.escrituras == []
+    assert [f["estado"] for f in filas] == ["privilegios_insuficientes"]
+    assert api.extremos.cliente.escrituras == []
 
 
 def TestUiDescubrimientoDenegado(monkeypatch):
@@ -1187,46 +1255,52 @@ def TestUiDescubrimientoDenegado(monkeypatch):
         def DescubrirWarehouses(self):
             raise PermissionError("listado de warehouses denegado")
 
-    app = PrepararExtremos(monkeypatch, Identidad(), descubrimiento=Denegado())
+    api = MontarApiReal(monkeypatch, Identidad(), descubrimiento=Denegado())
     errores = RegistroErrores()
     monkeypatch.setattr(composicion, "BitacoraErroresRemota", lambda **_: errores)
-    pantalla = AbrirPantalla()
 
-    Elegir(pantalla, "selectbox", "tipo_objeto", "sql_warehouse")
+    respuesta = _Listar(api, "ruta_objetos", tipo_objeto="sql_warehouse")
 
-    assert any("denegado" in texto for texto in _Textos(pantalla, "error"))
-    assert pantalla.button(key="previsualizar").disabled
+    assert respuesta.status_code == 503
+    assert "denegado" in respuesta.json()["mensaje"]
+    assert "opciones" not in respuesta.json()
     assert any("denegado" in mensaje for mensaje, _ in errores.registros)
-    assert app.cliente.escrituras == []
+    assert api.extremos.cliente.escrituras == []
+    # Que la pantalla deshabilite la previsualización lo cubre
+    # `PantallaOtorgar.seleccion.test.tsx` («un fallo de descubrimiento se
+    # muestra y deshabilita la previsualización»).
 
 
 def TestUiVolumenesDeUnEsquema(monkeypatch):
     """Scenario: Volúmenes de un esquema."""
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=DescubrimientoReal())
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoReal())
 
-    clave = _ElegirEsquema(pantalla, "volumen")
+    opciones = _Opciones(
+        api, "ruta_objetos", tipo_objeto="volumen", catalogo="ventas", esquema="oro"
+    )
 
-    assert pantalla.multiselect(key=clave).options == ["ventas.oro.archivos"]
+    assert _Identificadores(opciones) == ["ventas.oro.archivos"]
 
 
 def TestUiExternalLocations(monkeypatch):
     """Scenario: External locations."""
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=DescubrimientoReal())
-    Elegir(pantalla, "selectbox", "tipo_objeto", "external_location")
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoReal())
 
-    assert pantalla.multiselect(
-        key="objetos::external_location::None::None"
-    ).options == ["zona_externa"]
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="external_location")
+
+    assert _Identificadores(opciones) == ["zona_externa"]
 
 
 def TestUiServerlessInteractivoYAutomatizado(monkeypatch):
     """Scenario: Serverless compute interactivo y automatizado."""
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=DescubrimientoReal())
-    Elegir(pantalla, "selectbox", "tipo_objeto", "computo_serverless")
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoReal())
 
-    assert pantalla.multiselect(
-        key="objetos::computo_serverless::None::None"
-    ).options == ["Interactivo (id-int)", "Automatizado (id-aut)"]
+    opciones = _Opciones(api, "ruta_objetos", tipo_objeto="computo_serverless")
+
+    assert [o["etiqueta"] for o in opciones] == [
+        "Interactivo (id-int)", "Automatizado (id-aut)",
+    ]
+    assert _Identificadores(opciones) == ["id-int", "id-aut"]
 
 
 # ===================================================================== #
@@ -1241,14 +1315,14 @@ def TestUiObjetoSinAutorizacion(monkeypatch):
     controlador = _Seleccionar(app, [WAREHOUSE], "CAN_USE")
 
     (disponibilidad,) = controlador.Disponibilidad(identidad)
-    _, pantalla = _Pantalla(
-        monkeypatch, identidad=identidad, cliente=ClientePermisos([])
-    )
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, identidad=identidad, cliente=ClientePermisos([]))
+    previsualizacion = api.Previsualizar(SELECCION_WAREHOUSE).json()
 
     assert disponibilidad.estado.value == "no_disponible"
     assert disponibilidad.mensaje.privilegio_requerido == "CAN_USE"
-    assert pantalla.button(key="confirmar").disabled
+    # Sin ítems ejecutables no hay previsualización confirmable.
+    assert previsualizacion["id_previsualizacion"] is None
+    assert previsualizacion["totales"]["ejecutables"] == 0
 
 
 def TestUiDisponibilidadMixta(monkeypatch):
@@ -1327,29 +1401,30 @@ def TestUiPrevisualizacionMixta(monkeypatch):
 
 def TestUiTodosBloqueados(monkeypatch):
     """Scenario: Todos los ítems bloqueados."""
-    _, pantalla = _Pantalla(monkeypatch, identidad=Identidad("ajeno"))
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, identidad=Identidad("ajeno"))
 
-    assert list(pantalla.dataframe[0].value["estado"]) == [
+    previsualizacion = api.Previsualizar(SELECCION_WAREHOUSE).json()
+
+    assert [f["estado"] for f in previsualizacion["filas"]] == [
         "privilegios_insuficientes"
     ]
-    assert pantalla.button(key="confirmar").disabled
+    assert previsualizacion["id_previsualizacion"] is None
+    # Que la pantalla no ofrezca confirmar lo cubre
+    # `PantallaOtorgar.revision.test.tsx` («si todo queda bloqueado no ofrece
+    # confirmar y lo explica»).
 
 
 def TestUiDatosConAutoridadNoDeterminada(monkeypatch):
     """Scenario: Ítem del plano de datos con autoridad no determinada."""
-    _, pantalla = _Pantalla(monkeypatch, identidad=Identidad())
-    Elegir(pantalla, "multiselect", "principales::usuario", ["segundo@example.com"])
-    clave = _ElegirEsquema(pantalla)
-    Elegir(pantalla, "multiselect", clave, ["ventas.oro.t1"])
-    Elegir(pantalla, "multiselect", "privilegios::tabla_delta", ["SELECT"])
+    api = _Api(monkeypatch, identidad=Identidad())
+    seleccion = _SeleccionApi("tabla_delta", ["ventas.oro.t1"], ["SELECT"])
 
-    pantalla.button(key="previsualizar").click().run()
+    previsualizacion = api.Previsualizar(seleccion).json()
 
-    tabla = pantalla.dataframe[0].value
-    assert list(tabla["estado"]) == ["ejecutable"]
-    assert list(tabla["indicacion"]) == [NO_DETERMINADA]
-    assert not pantalla.button(key="confirmar").disabled
+    filas = previsualizacion["filas"]
+    assert [f["estado"] for f in filas] == ["ejecutable"]
+    assert [f["indicacion"] for f in filas] == [NO_DETERMINADA]
+    assert previsualizacion["id_previsualizacion"]
 
 
 def TestUiDatosIncompatibleConLaMatriz():
@@ -1373,41 +1448,44 @@ def TestUiDatosIncompatibleConLaMatriz():
 
 def TestUiFlujoCompletoEnEspanol(monkeypatch):
     """Scenario: Flujo completo comprensible en español."""
-    _, pantalla = _Pantalla(monkeypatch)
-    assert _Textos(pantalla, "subheader") == [
-        "Selección", "Previsualización y ejecución",
-    ]
-    _PrevisualizarWarehouse(pantalla)
-    assert pantalla.button(key="previsualizar").label == "Previsualizar autorización"
-    assert pantalla.button(key="confirmar").label == "Confirmar y ejecutar"
+    api = _Api(monkeypatch)
+    previa = api.Previsualizar(SELECCION_WAREHOUSE)
+    identificador = previa.json()["id_previsualizacion"]
 
-    pantalla.button(key="confirmar").click().run()
+    reporte = api.Confirmar(identificador, SELECCION_WAREHOUSE)
+    repetida = api.Confirmar(identificador, SELECCION_WAREHOUSE)
+    incompleta = api.Previsualizar({**SELECCION_WAREHOUSE, "principales": []})
 
-    assert "Reporte por ítem" in _Textos(pantalla, "subheader")
-    mensajes = " ".join(_Textos(pantalla, "error", "warning", "info"))
-    assert not any(t in mensajes for t in ("Traceback", "Exception", "HTTP"))
+    assert [f["estado"] for f in reporte.json()["filas"]] == ["otorgado"]
+    assert "Previsualiza de nuevo" in repetida.json()["mensaje"]
+    textos = " ".join(r.text for r in (previa, reporte, repetida, incompleta))
+    assert not any(t in textos for t in ("Traceback", "Exception", "HTTP"))
+    # Títulos, rótulos de las acciones y mensajes de la pantalla en español
+    # los cubren `PantallaOtorgar.seleccion.test.tsx` («presenta los pasos con
+    # su título»), `textos/sinTextosLiterales.test.ts` y
+    # `e2e/otorgar.spec.ts` («los mensajes de la pantalla están en español»).
 
 
 def TestUiMensajeDePrivilegiosInsuficientes(monkeypatch):
     """Scenario: Mensaje de privilegios insuficientes."""
-    _, pantalla = _Pantalla(monkeypatch, identidad=Identidad("ajeno"))
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, identidad=Identidad("ajeno"))
 
-    (motivo,) = pantalla.dataframe[0].value["motivo"]
+    (fila,) = api.Previsualizar(SELECCION_WAREHOUSE).json()["filas"]
 
     for fragmento in ("wh-1", "control", "CAN_USE", "CAN_MANAGE"):
-        assert fragmento in motivo
+        assert fragmento in fila["motivo"]
 
 
 def TestUiMensajeDeBloqueoEnControl(monkeypatch):
     """Scenario: Mensaje de bloqueo en el plano de control."""
-    _, pantalla = _Pantalla(monkeypatch, identidad=Identidad("ajeno"))
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, identidad=Identidad("ajeno"))
 
-    (motivo,) = pantalla.dataframe[0].value["motivo"]
+    (fila,) = api.Previsualizar(SELECCION_WAREHOUSE).json()["filas"]
 
-    assert "ni directo ni heredado" in motivo
-    assert "no es miembro del grupo de administradores del workspace" in motivo
+    assert "ni directo ni heredado" in fila["motivo"]
+    assert (
+        "no es miembro del grupo de administradores del workspace" in fila["motivo"]
+    )
 
 
 def TestUiMensajeDeRechazoEnDatos(monkeypatch):
@@ -1428,65 +1506,68 @@ def TestUiMensajeDeRechazoEnDatos(monkeypatch):
 
 def TestUiEjecucionConfirmada(monkeypatch):
     """Scenario: Ejecución confirmada por el usuario."""
-    app, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
 
-    pantalla.button(key="confirmar").click().run()
+    reporte = api.Confirmar(identificador, SELECCION_WAREHOUSE)
 
-    assert list(pantalla.dataframe[-1].value["estado"]) == ["otorgado"]
-    assert len(app.cliente.escrituras) == 1
-    pantalla.run()
-    assert "confirmar" not in Claves(pantalla, "button")
-    assert len(app.cliente.escrituras) == 1
+    assert [f["estado"] for f in reporte.json()["filas"]] == ["otorgado"]
+    assert len(api.extremos.cliente.escrituras) == 1
+    repetida = api.Confirmar(identificador, SELECCION_WAREHOUSE)
+    assert repetida.status_code == 409
+    assert len(api.extremos.cliente.escrituras) == 1
 
 
 @pytest.mark.parametrize(
-    "clave, valor",
+    "clave, valor, estado",
     [
-        ("principales::usuario", ["primero@example.com"]),
-        ("privilegios::sql_warehouse", ["CAN_MONITOR"]),
-        (OBJETOS_WAREHOUSE, []),
+        ("principales", [{"tipo": "usuario", "identificador": "primero@example.com"}], 409),
+        ("privilegios", ["CAN_MONITOR"], 409),
+        ("objetos", [], 422),
     ],
 )
-def TestUiFormularioModificado(monkeypatch, clave, valor):
+def TestUiFormularioModificado(monkeypatch, clave, valor, estado):
     """Scenario: Formulario modificado tras previsualizar."""
-    app, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
 
-    Elegir(pantalla, "multiselect", clave, valor)
+    respuesta = api.Confirmar(identificador, {**SELECCION_WAREHOUSE, clave: valor})
 
-    assert "confirmar" not in Claves(pantalla, "button")
-    assert app.cliente.escrituras == []
+    assert respuesta.status_code == estado
+    assert api.extremos.cliente.escrituras == []
 
 
 def TestUiPrivilegiosModificadosEntreRevisionYEjecucion(monkeypatch):
     """Scenario: Privilegios modificados entre revisión y ejecución."""
     cliente = ClientePermisos([EntradaSdk("equipo")])
-    _, pantalla = _Pantalla(
-        monkeypatch, identidad=Identidad("equipo"), cliente=cliente
-    )
-    _PrevisualizarWarehouse(pantalla)
+    api = _Api(monkeypatch, identidad=Identidad("equipo"), cliente=cliente)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
+    assert identificador
     cliente.lecturas = [[]]
 
-    pantalla.button(key="confirmar").click().run()
+    (fila,) = api.Confirmar(identificador, SELECCION_WAREHOUSE).json()["filas"]
 
-    assert list(pantalla.dataframe[-1].value["estado"]) == [
-        "privilegios_insuficientes"
-    ]
+    assert fila["estado"] == "privilegios_insuficientes"
     assert cliente.escrituras == []
 
 
 def TestUiConfirmacionEnInteraccionPosterior(monkeypatch):
     """Scenario: Confirmación en una interacción posterior."""
-    app, pantalla = _Pantalla(monkeypatch)
-    _PrevisualizarWarehouse(pantalla)
-    pantalla.run()
+    api = _Api(monkeypatch)
+    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
+    almacen = _AlmacenPrevisualizaciones(api)
+    guardado = repr(vars(almacen)).lower() + "".join(
+        repr(vars(entrada.estado)).lower()
+        for entradas in almacen._entradas.values()
+        for entrada in entradas.values()
+    )
 
-    pantalla.button(key="confirmar").click().run()
+    # La confirmación llega en una petición distinta de la previsualización.
+    reporte = api.Confirmar(identificador, SELECCION_WAREHOUSE)
 
-    assert len(app.cliente.escrituras) == 1
-    estado = repr(vars(pantalla.session_state["estado_confirmacion"])).lower()
-    assert not any(m in estado for m in ("token", "bearer", "secret"))
+    assert reporte.status_code == 200
+    assert len(api.extremos.cliente.escrituras) == 1
+    assert not any(m in guardado for m in ("token", "bearer", "secret", "dapi"))
 
 
 # ===================================================================== #
@@ -1496,27 +1577,35 @@ def TestUiConfirmacionEnInteraccionPosterior(monkeypatch):
 
 def TestUiPrivilegiosDuranteElListado(monkeypatch):
     """Scenario: Privilegios del tipo elegido durante el listado."""
-    indicadores = []
-    spinner_original = st.spinner
-
-    def Spinner(texto, *args, **kwargs):
-        indicadores.append(texto)
-        return spinner_original(texto, *args, **kwargs)
 
     class ListadoEnCurso(Descubrimiento):
+        def __init__(self):
+            self.listados = []
+
         def DescubrirCatalogos(self):
-            if st.session_state["tipo_objeto"] == "volumen":
-                st.stop()
-            return super().DescubrirCatalogos()
+            self.listados.append("catalogos")
+            raise TimeoutError("listado en curso")
 
-    monkeypatch.setattr(st, "spinner", Spinner)
-    _, pantalla = _Pantalla(monkeypatch, descubrimiento=ListadoEnCurso())
+    descubrimiento = ListadoEnCurso()
+    api = _Api(monkeypatch, descubrimiento=descubrimiento)
 
-    Elegir(pantalla, "selectbox", "tipo_objeto", "volumen")
+    respuesta = _Listar(api, "ruta_privilegios", tipo_objeto="volumen")
 
-    assert "READ VOLUME" in pantalla.multiselect(key="privilegios::volumen").options
-    assert "privilegios::catalogo" not in Claves(pantalla, "multiselect")
-    assert "Listando opciones…" in indicadores
+    # Los privilegios son una operación propia que no espera ni dispara el
+    # listado de contenedores u objetos.
+    assert respuesta.status_code == 200
+    assert respuesta.json()["tipo_objeto"] == "volumen"
+    assert respuesta.json()["privilegios"] == list(
+        ConsultoraMatrizPrivilegios().ListarOpcionesParaUi(TipoObjeto.VOLUMEN)
+    )
+    assert "READ VOLUME" in respuesta.json()["privilegios"]
+    assert "USE CATALOG" not in respuesta.json()["privilegios"]
+    assert descubrimiento.listados == []
+    # El indicador «listando» y que los privilegios no esperen al listado en
+    # la pantalla los cubren `PantallaOtorgar.seleccion.test.tsx` («los
+    # privilegios del tipo elegido no esperan al listado de objetos e indica
+    # que lista») y `SeleccionMultiple.test.tsx` («indica que está listando y
+    # no se puede abrir»).
 
 
 # ===================================================================== #
@@ -1576,7 +1665,7 @@ def _EventoDe(monkeypatch, objeto, privilegio, cliente=None):
         cliente=cliente or ClientePermisos([EntradaSdk("equipo")]),
     )
     _Ejecutar(app, identidad, [objeto], privilegio)
-    (evento,) = app.bitacora.eventos
+    _evento_item, evento = app.bitacora.eventos
     return app, evento
 
 
@@ -1682,55 +1771,67 @@ class DescubrimientoCambiante(Descubrimiento):
 
 def _TablasPrevisualizadas(monkeypatch):
     descubrimiento, sesion = DescubrimientoCambiante(), SesionSqlFalsa()
-    _, pantalla = _Pantalla(
+    api = _Api(
         monkeypatch, identidad=Identidad(), descubrimiento=descubrimiento,
         canal_datos=CanalSqlDatos(sesion),
     )
-    Elegir(pantalla, "multiselect", "principales::usuario", ["segundo@example.com"])
-    clave = _ElegirEsquema(pantalla)
-    Elegir(pantalla, "multiselect", clave, TABLAS)
-    Elegir(pantalla, "multiselect", "privilegios::tabla_delta", ["SELECT"])
-    pantalla.button(key="previsualizar").click().run()
-    return descubrimiento, sesion, pantalla, clave
+    seleccion = _SeleccionApi("tabla_delta", TABLAS, ["SELECT"])
+    identificador = api.Previsualizar(seleccion).json()["id_previsualizacion"]
+    assert identificador
+    return descubrimiento, sesion, api, identificador, seleccion
 
 
-def _AvisosDeNoDisponible(pantalla):
-    return [t for t in _Textos(pantalla, "warning") if "ya no está disponible" in t]
+def _SinGrants(sesion):
+    return not [s for s in sesion.sentencias if s.startswith("GRANT")]
 
 
 def TestUiObjetoEliminadoAntesDeConfirmar(monkeypatch):
     """Scenario: Objeto eliminado antes de confirmar."""
-    descubrimiento, sesion, pantalla, _ = _TablasPrevisualizadas(monkeypatch)
+    descubrimiento, sesion, api, identificador, seleccion = _TablasPrevisualizadas(
+        monkeypatch
+    )
     descubrimiento.tablas = ["t1"]
 
-    pantalla.button(key="confirmar").click().run()
+    respuesta = api.Confirmar(identificador, seleccion)
 
-    (aviso,) = _AvisosDeNoDisponible(pantalla)
-    assert "ventas.oro.t2" in aviso
-    assert "confirmar" not in Claves(pantalla, "button")
-    assert not [s for s in sesion.sentencias if s.startswith("GRANT")]
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "objeto_no_disponible"
+    aviso = respuesta.json()["mensaje"]
+    assert "ya no está disponible" in aviso and "ventas.oro.t2" in aviso
+    # La previsualización quedó invalidada: ya no puede confirmarse.
+    siguiente = api.Confirmar(identificador, seleccion)
+    assert siguiente.json()["codigo"] == "previsualizacion_no_vigente"
+    assert _SinGrants(sesion)
 
 
 def TestUiContenedorEliminadoAntesDeConfirmar(monkeypatch):
     """Scenario: Contenedor eliminado antes de confirmar."""
-    descubrimiento, _, pantalla, _ = _TablasPrevisualizadas(monkeypatch)
+    descubrimiento, sesion, api, identificador, seleccion = _TablasPrevisualizadas(
+        monkeypatch
+    )
     descubrimiento.ESQUEMAS["ventas"] = ("plata",)
 
-    pantalla.button(key="confirmar").click().run()
+    respuesta = api.Confirmar(identificador, seleccion)
 
-    (aviso,) = _AvisosDeNoDisponible(pantalla)
+    assert respuesta.json()["codigo"] == "objeto_no_disponible"
+    aviso = respuesta.json()["mensaje"]
     assert all(tabla in aviso for tabla in TABLAS)
-    assert "confirmar" not in Claves(pantalla, "button")
+    siguiente = api.Confirmar(identificador, seleccion)
+    assert siguiente.json()["codigo"] == "previsualizacion_no_vigente"
+    assert _SinGrants(sesion)
 
 
 def TestUiCambioDeSeleccionHechoPorElUsuario(monkeypatch):
     """Scenario: Cambio de selección hecho por el usuario."""
-    _, _, pantalla, clave = _TablasPrevisualizadas(monkeypatch)
+    _, sesion, api, identificador, seleccion = _TablasPrevisualizadas(monkeypatch)
 
-    Elegir(pantalla, "multiselect", clave, TABLAS[:1])
+    respuesta = api.Confirmar(
+        identificador, {**seleccion, "objetos": seleccion["objetos"][:1]}
+    )
 
-    assert _AvisosDeNoDisponible(pantalla) == []
-    assert "confirmar" not in Claves(pantalla, "button")
+    assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
+    assert "ya no está disponible" not in respuesta.text
+    assert _SinGrants(sesion)
 
 
 # ===================================================================== #

@@ -1,7 +1,8 @@
 """Descubrimiento y previsualización sin mutación en `andresAzureDev`.
 
-Change `ui-uso-real`, tareas 6.3 (escritura) y H.4/H.5 (ejecución). Recorre la
-App corregida y comprueba que previsualizar no cambia grants ni ACLs.
+Change `ui-uso-real`, tareas 6.3 (escritura) y H.4/H.5 (ejecución); migrada al
+API por `fronted-mejorado-base` (tarea 11.4). Recorre la App desplegada y
+comprueba que listar y previsualizar no cambia grants ni ACLs.
 """
 
 import shutil
@@ -30,20 +31,21 @@ def objetos_uc():
         yield objetos
 
 
-def TestPrevisualizarDatosNoMutaLosGrants(monkeypatch, objetos_uc):
+def TestPrevisualizarDatosNoMutaLosGrants(objetos_uc):
     sesion, nombres = objetos_uc
     consulta = f"SHOW GRANTS ON TABLE {nombres['tabla']}"
     antes = sesion.sql(consulta)
-    pantalla, _ = soporte.Abrir(monkeypatch, ENTORNO)
-    soporte.ElegirGrupo(pantalla, ENTORNO)
-    clave = soporte.ElegirEnEsquema(pantalla, nombres, "tabla_delta")
-
-    filas = soporte.Previsualizar(
-        pantalla, clave, [nombres["tabla"], nombres["otra_tabla"]],
-        "tabla_delta", "SELECT",
+    api = soporte.ApiDesplegada(ENTORNO)
+    tablas = [nombres["tabla"], nombres["otra_tabla"]]
+    listadas = api.Opciones(
+        "ruta_objetos", tipo_objeto="tabla_delta", catalogo=nombres["catalogo"],
+        esquema=nombres["esquema"], actualizar="true",
     )
+    assert set(tablas) <= {o["identificador"] for o in listadas}
 
-    assert list(filas["estado"]) == ["ejecutable"] * 2
+    previa = api.Previsualizar(soporte.Seleccion("tabla_delta", tablas, ["SELECT"], [ENTORNO.grupo]))
+
+    assert soporte.Estados(previa["filas"]) == ["ejecutable"] * 2
     assert sesion.sql(consulta) == antes
 
 
@@ -52,9 +54,7 @@ def TestPrevisualizarControlNoMutaLaAcl(monkeypatch):
     warehouse = fixtures_computo.DescubrirWarehouseId(ENTORNO.perfil)
     antes = soporte.InstantaneaAcl(canal, soporte.RECURSO_WAREHOUSE, warehouse)
 
-    _, filas = soporte.PrevisualizarWarehouse(monkeypatch, ENTORNO)
+    _, previa = soporte.PrevisualizarWarehouse(monkeypatch, ENTORNO)
 
-    assert list(filas["estado"]) == ["ejecutable"]
-    assert antes == soporte.InstantaneaAcl(
-        canal, soporte.RECURSO_WAREHOUSE, warehouse
-    )
+    assert soporte.Estados(previa["filas"]) == ["ejecutable"]
+    assert antes == soporte.InstantaneaAcl(canal, soporte.RECURSO_WAREHOUSE, warehouse)

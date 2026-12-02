@@ -25,6 +25,14 @@
 # manifiesto, runtime, configuración y paquete de producción): tests/,
 # openspec/, results/, cachés y metadatos del repositorio NO viajan al
 # workspace.
+#
+# Change `fronted-mejorado-base` (design.md D10, tarea 9.3; estrategia de build
+# vía A aprobada por el humano el 2026-12-01): el frontend se compila en la Mac
+# (`npm run compilar` dentro de frontend/) y viaja `frontend/dist`. Como git lo
+# ignora y el bundle respeta .gitignore, se incluye de forma explícita. Las
+# fuentes del frontend, sus dependencias y su configuración de Node NO viajan:
+# si llegara el package.json, la plataforma compilaría por su cuenta en el
+# despliegue (lo mostró el spike), en contra de la vía elegida.
 
 bundle:
   name: control-accesos-spike
@@ -35,8 +43,23 @@ sync:
   # control_accesos/) queda fuera de la subida. `include` actúa como lista
   # blanca aditiva en este CLI (v1.27), no como filtro restrictivo: por eso
   # el conjunto se define por exclusión.
+  include:
+    - frontend/dist/**
   exclude:
     - tests/**
+    - spikes/**
+    - scripts/**
+    - frontend/src/**
+    - frontend/e2e/**
+    - frontend/node_modules/**
+    - frontend/test-results/**
+    - frontend/package.json
+    - frontend/package-lock.json
+    - frontend/.npmrc
+    - frontend/index.html
+    - frontend/tsconfig.json
+    - frontend/*.config.ts
+    - frontend/*.config.js
     - openspec/**
     - results/**
     - docs/**

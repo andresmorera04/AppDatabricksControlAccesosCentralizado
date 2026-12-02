@@ -3,7 +3,7 @@
 Punto único de composición de la UI de grants: para CADA acción del usuario
 (descubrir, previsualizar, confirmar) construye un contexto nuevo con la
 credencial on-behalf-of del llamante, sin singletons de módulo ni objetos
-compartidos entre sesiones de Streamlit:
+compartidos entre peticiones de distintos llamantes:
 
 - proveedor OBO real (`ProveedorIdentidadDatabricksApp`, C9) y servicio de
   identidad de C3 (`ServicioIdentidadLlamante`), que resuelve y cachea la
@@ -65,7 +65,6 @@ from control_accesos.pipeline.pipeline_grants import PipelineGrants
 from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython
 from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.proveedor_identidad_app import (
-    AccederEncabezadosStreamlit,
     CrearClienteWorkspace,
     LeerHostWorkspace,
     LeerTokenObo,
@@ -219,7 +218,7 @@ class FabricaContextoLlamante:
     y vive en el contexto devuelto.
 
     Example:
-        >>> fabrica = FabricaContextoLlamante()  # producción: Streamlit/SDK
+        >>> fabrica = FabricaContextoLlamante(acceso_encabezados=CrearAccesoEncabezados(peticion.headers))
         >>> contexto = fabrica.CrearContexto()
         >>> try:
         ...     reporte = contexto.pipeline.ProcesarDesdeEntradas(...)
@@ -241,8 +240,9 @@ class FabricaContextoLlamante:
         """Inicializa la fábrica con sus colaboradores.
 
         Args:
-            acceso_encabezados (callable | None): función que devuelve los
-                headers del request actual; None usa el acceso de Streamlit.
+            acceso_encabezados (callable): función que devuelve los
+                headers de la petición en curso (`CrearAccesoEncabezados`);
+                obligatorio desde `fronted-mejorado-base` (tarea 5.1).
             fabrica_cliente_workspace (callable | None): función
                 `(host=..., token=...)` que construye el cliente SDK; None
                 usa `CrearClienteWorkspace` (SDK real).
@@ -264,7 +264,13 @@ class FabricaContextoLlamante:
             ErrorAutenticacionLlamante: si un colaborador invocable no lo es
                 (fail-fast de cableado).
         """
-        if acceso_encabezados is not None and not callable(acceso_encabezados):
+        if acceso_encabezados is None:
+            raise ErrorAutenticacionLlamante(
+                f"[{MODULO_FABRICA_CONTEXTO}] Falta el acceso a los encabezados "
+                f"de la petición: la capa que atiende la petición debe "
+                f"inyectarlo (CrearAccesoEncabezados)."
+            )
+        if not callable(acceso_encabezados):
             raise ErrorAutenticacionLlamante(
                 "El acceso a los headers debe ser invocable; se recibió "
                 f"{type(acceso_encabezados).__name__}."
@@ -285,9 +291,7 @@ class FabricaContextoLlamante:
                 f"cliente; se recibió {type(descubridor_warehouse).__name__}."
             )
 
-        self._acceso_encabezados = (
-            acceso_encabezados or AccederEncabezadosStreamlit
-        )
+        self._acceso_encabezados = acceso_encabezados
         self._fabrica_cliente_workspace = (
             fabrica_cliente_workspace or CrearClienteWorkspace
         )

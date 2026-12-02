@@ -1,0 +1,39 @@
+/* Diálogo de confirmación de descarte (tarea 7.5). Solo variables del tema. */
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-velo);
+  background: color-mix(in srgb, var(--color-texto) 45%, transparent);
+}
+
+.dialogo {
+  position: fixed;
+  z-index: var(--capa-dialogo);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28rem, calc(100vw - 2 * var(--espacio-4)));
+  padding: var(--espacio-6);
+  border-radius: var(--radio-grande);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.titulo {
+  margin: 0 0 var(--espacio-3);
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-titulo-3);
+}
+
+.mensaje {
+  margin: 0 0 var(--espacio-5);
+  color: var(--color-texto-secundario);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+}

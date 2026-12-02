@@ -1,7 +1,9 @@
 """Aislamiento entre dos llamantes reales en `andresAzureDev`.
 
-Change `ui-uso-real`, tareas 6.3 (escritura) y H.4 (ejecución). Dos sesiones de
-la App alternadas: el administrador y el service principal de aislamiento. La
+Change `ui-uso-real`, tareas 6.3 (escritura) y H.4 (ejecución); migrada al API
+por `fronted-mejorado-base` (tarea 11.4). Alterna el administrador, por la App
+desplegada, y el service principal de aislamiento, por el API construido en
+local con sus credenciales (no puede pasar por el proxy de la App). La
 autoridad de uno nunca se aplica al otro. Solo lectura. Requiere el secret del
 service principal en la variable de entorno declarada; sin él se salta.
 """
@@ -26,8 +28,8 @@ def _ExigirCli():
 
 def _Estados(monkeypatch, cliente=None):
     with monkeypatch.context() as parche:
-        _, filas = soporte.PrevisualizarWarehouse(parche, ENTORNO, cliente)
-        return list(filas["estado"])
+        _, previa = soporte.PrevisualizarWarehouse(parche, ENTORNO, cliente)
+        return soporte.Estados(previa["filas"])
 
 
 def TestLaAutoridadNoSeComparteEntreLlamantes(monkeypatch):
@@ -39,6 +41,4 @@ def TestLaAutoridadNoSeComparteEntreLlamantes(monkeypatch):
         _Estados(monkeypatch),
     ]
 
-    assert secuencia == [
-        ["ejecutable"], ["privilegios_insuficientes"], ["ejecutable"],
-    ]
+    assert secuencia == [["ejecutable"], ["privilegios_insuficientes"], ["ejecutable"]]

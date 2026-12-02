@@ -1,7 +1,7 @@
 """Interfaz web de la aplicación de control de accesos (C9).
 
 Paquete de la capability `grant-management-ui` (change `web-ui-minimalista`):
-capas POO entre la vista Streamlit y el pipeline de grants ya existente
+capas POO entre el API web y el pipeline de grants ya existente
 (design.md D2) — proveedor de identidad OBO, fábrica del contexto del
 llamante, descubrimiento de opciones, servicios de solicitud,
 previsualización y ejecución, presentador y controlador de pantalla.

@@ -14,17 +14,6 @@
 # del humano. Ver README.md -> "Estándar de desarrollo" -> "Prohibición de
 # instalación por la IA".
 
-# streamlit: framework de la interfaz web (design.md D1). Databricks Apps
-# documenta el arranque `streamlit run app.py` y el acceso al header OBO con
-# `st.context.headers.get("x-forwarded-access-token")`; incluye además
-# `streamlit.testing.v1.AppTest` para las pruebas funcionales de UI.
-# Pin 1.67.0 acordado con el humano en la tarea 1.1 de C9: estable más
-# reciente en PyPI (2026-11-05), requires_python >=3.11 sin techo, compatible
-# a la vez con la imagen estándar de Databricks Apps (Python 3.11) y con el
-# entorno local (Python 3.14.10). Instalado en ~/.venv con autorización
-# expresa del humano.
-streamlit==1.67.0
-
 # databricks-sdk: biblioteca oficial de Databricks. Transporte del canal
 # SDK/REST del plano de control (Permissions API, C7/C8), cliente OBO de la UI
 # para descubrimiento de principals/objetos, identidad SCIM del llamante
@@ -32,3 +21,23 @@ streamlit==1.67.0
 # datos (F2). Pin 0.170.0 heredado de C7, contrastado contra los workspaces
 # reales en la capa integral; compartido con requirements-dev.txt.
 databricks-sdk==0.170.0
+
+# --- Change `fronted-mejorado-base` (design.md D1, D10 y D12) ---------------
+# La interfaz pasa a una SPA (React + TypeScript compilada con Vite) servida
+# por FastAPI; el framework de la interfaz anterior se retiró en la tarea
+# 10.4, una vez migradas sus pruebas. Versiones fijadas con el humano en la
+# tarea 1.1 (2026-12-01); todas requieren Python >=3.11, compatible con la
+# imagen de Databricks Apps (3.11) y con ~/.venv (3.14).
+
+# fastapi: capa API JSON de la App y servidor de los estáticos del frontend
+# compilado (design.md D3). Pin 0.165.0 (exige starlette>=1.6.0).
+fastapi==0.165.0
+
+# pydantic: esquemas de entrada y salida del API, validados en el servidor
+# (design.md D3). Pin 2.14.4.
+pydantic==2.14.4
+
+# uvicorn: servidor ASGI que arranca la App con un único proceso de trabajo,
+# requisito del almacén de previsualizaciones en memoria (design.md D5).
+# Pin 0.55.0.
+uvicorn==0.55.0

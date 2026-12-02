@@ -5,16 +5,16 @@ Change C9 (`web-ui-minimalista`), capability `grant-management-ui`.
 El proposal.md y el design.md (decisión D5) exigen separar las dependencias en
 dos artefactos:
 
-- ``requirements.txt``: runtime de la Databricks App (``streamlit`` y
-  ``databricks-sdk``). NO debe contener las dependencias de la suite local
+- ``requirements.txt``: runtime de la Databricks App (``databricks-sdk``,
+  ``fastapi`` y ``uvicorn``; el framework de la interfaz anterior se retiró en
+  la tarea 10.4 del change `fronted-mejorado-base`). NO debe contener las dependencias de la suite local
   (``pytest``, ``pyspark``, ``delta-spark``) ni ``databricks-connect``: desde
   la corrección F2 (change `app-broker-identidad-ejecucion`) el SQL OBO se
   ejecuta por la Statement Execution API del SDK y el contenedor no necesita
   Spark alguno.
 - ``requirements-dev.txt``: suite de pruebas (``pytest``, ``pyspark``,
   ``delta-spark``, ``PyYAML``) más los pins compartidos que las pruebas
-  necesitan para importar el código de runtime (``databricks-sdk``,
-  ``streamlit``). NO debe incluir ``databricks-connect`` (retirado del runtime
+  necesitan para importar el código de runtime (``databricks-sdk``). NO debe incluir ``databricks-connect`` (retirado del runtime
   por F2 e incompatible con el ``pyspark`` local) ni una referencia
   ``-r requirements.txt`` (que duplicaría el contrato runtime).
 
@@ -51,7 +51,11 @@ PAQUETES_PROHIBIDOS_DESARROLLO = ("databricks-connect",)
 
 # Paquetes que el runtime debe declarar con pin exacto (`==`) para que el
 # despliegue sea reproducible.
-PAQUETES_OBLIGATORIOS_RUNTIME_CON_PIN = ("databricks-sdk", "streamlit")
+PAQUETES_OBLIGATORIOS_RUNTIME_CON_PIN = ("databricks-sdk",)
+
+# Framework de la interfaz anterior, retirado en la tarea 10.4 del change
+# `fronted-mejorado-base`: no debe volver a ninguno de los dos archivos.
+NOMBRE_FRAMEWORK_RETIRADO = "streamlit"
 
 # Databricks Connect: retirado del runtime por la corrección F2 (change
 # `app-broker-identidad-ejecucion`): el SQL OBO de la App se ejecuta por la
@@ -64,9 +68,9 @@ NOMBRE_PAQUETE_CONNECT = "databricks-connect"
 PAQUETES_SUITE_DESARROLLO = ("pytest", "pyspark", "delta-spark", "pyyaml")
 
 # Paquetes compartidos entre runtime y desarrollo: las pruebas importan el
-# código de la App (SDK, Streamlit/AppTest), por lo que el entorno local debe
+# código de la App (SDK), por lo que el entorno local debe
 # tener exactamente los mismos pins que el contenedor.
-PAQUETES_COMPARTIDOS = ("databricks-sdk", "streamlit")
+PAQUETES_COMPARTIDOS = ("databricks-sdk",)
 
 # Separador de pin exacto exigido para reproducibilidad.
 SEPARADOR_PIN_EXACTO = "=="
@@ -157,8 +161,8 @@ def TestRuntimeNoContieneDependenciasDeSuite():
         )
 
 
-def TestRuntimeDeclaraSdkYStreamlitConPinExacto():
-    """requirements.txt debe declarar databricks-sdk y streamlit con pin ==."""
+def TestRuntimeDeclaraElSdkConPinExacto():
+    """requirements.txt debe declarar databricks-sdk con pin ==."""
     paquetes = _ParsearArchivoRequisitos(RUTA_ARCHIVO_RUNTIME)
 
     for obligatorio in PAQUETES_OBLIGATORIOS_RUNTIME_CON_PIN:
@@ -238,7 +242,7 @@ def TestDesarrolloNoReferenciaArchivoRuntime():
 
 
 def TestDesarrolloConservaSuiteYPinsCompartidos():
-    """requirements-dev.txt conserva la suite y los pins SDK/Streamlit."""
+    """requirements-dev.txt conserva la suite y el pin compartido del SDK."""
     paquetes = _ParsearArchivoRequisitos(RUTA_ARCHIVO_DESARROLLO)
 
     for esperado in PAQUETES_SUITE_DESARROLLO + PAQUETES_COMPARTIDOS:
@@ -246,7 +250,7 @@ def TestDesarrolloConservaSuiteYPinsCompartidos():
             f"El archivo de desarrollo debe declarar '{esperado}': la suite "
             f"local necesita las dependencias de pruebas (pytest, pyspark, "
             f"delta-spark, PyYAML) y los mismos pins de runtime que importan "
-            f"las pruebas (databricks-sdk, streamlit) (design.md D5)."
+            f"las pruebas (databricks-sdk) (design.md D5)."
         )
 
 
@@ -268,3 +272,9 @@ def TestPinsCompartidosCoincidenEntreAmbosArchivos():
             f"{pin_runtime!r} y {NOMBRE_ARCHIVO_DESARROLLO} declara "
             f"{pin_desarrollo!r}. Deben coincidir exactamente (design.md D5)."
         )
+
+
+def TestNingunArchivoDeclaraElFrameworkRetirado():
+    """Ni el runtime ni el desarrollo declaran el framework de la interfaz anterior (tarea 10.4)."""
+    for ruta in (RUTA_ARCHIVO_RUNTIME, RUTA_ARCHIVO_DESARROLLO):
+        assert NOMBRE_FRAMEWORK_RETIRADO not in _ParsearArchivoRequisitos(ruta), ruta.name

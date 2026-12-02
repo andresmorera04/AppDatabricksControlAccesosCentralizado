@@ -1,0 +1,102 @@
+/* Menú principal (tarea 7.2). Solo variables del tema. */
+.menu {
+  display: grid;
+  gap: var(--espacio-7);
+}
+
+.presentacion {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--espacio-4);
+  padding: var(--espacio-7) var(--espacio-5);
+  border-radius: var(--radio-grande);
+  text-align: center;
+  background:
+    radial-gradient(circle at top, color-mix(in srgb, var(--color-primario) 14%, transparent) 0%, transparent 65%),
+    var(--color-superficie);
+  border: var(--grosor-borde) solid var(--color-borde);
+  overflow: hidden;
+}
+
+/* Franja decorativa derivada de la paleta. */
+.presentacion::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--espacio-1);
+  background: var(--degradado-decorativo);
+}
+
+.logo {
+  --alto-logo: 3.5rem;
+  --ancho-maximo-logo: 16rem;
+}
+
+.nombre {
+  font-size: var(--tamano-titulo-1);
+}
+
+.descripcion {
+  max-width: 44rem;
+  font-size: var(--tamano-titulo-3);
+  color: var(--color-texto-secundario);
+}
+
+.funciones {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.tituloFunciones {
+  font-size: var(--tamano-titulo-2);
+  text-align: center;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 26rem));
+  justify-content: center;
+  gap: var(--espacio-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: grid;
+  gap: var(--espacio-3);
+  height: 100%;
+  padding: var(--espacio-6);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-grande);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-tarjeta);
+  color: var(--color-texto);
+  text-decoration: none;
+  transition: border-color var(--duracion-transicion) ease, transform var(--duracion-transicion) ease;
+}
+
+.tarjeta:hover {
+  border-color: var(--color-primario);
+  transform: translateY(-2px);
+}
+
+.nombreFuncion {
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-titulo-3);
+  font-weight: var(--peso-titulo);
+}
+
+.descripcionFuncion {
+  color: var(--color-texto-secundario);
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin-top: auto;
+  font-weight: var(--peso-destacado);
+  color: var(--color-primario-enfocado);
+}

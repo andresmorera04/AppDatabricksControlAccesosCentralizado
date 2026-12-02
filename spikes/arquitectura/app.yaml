@@ -1,0 +1,23 @@
+# Manifiesto del spike de arquitectura (change fronted-mejorado-base, D2).
+#
+# - command: arranca app.py, que lanza uvicorn con un único proceso de trabajo
+#   en el puerto que inyecta la plataforma (variable DATABRICKS_APP_PORT). Se
+#   usa python y no uvicorn directamente porque la plataforma no ejecuta el
+#   comando en un shell y no expandiría la variable del puerto.
+# - env: el id del warehouse llega del recurso SQL warehouse que el humano
+#   asigna a la App (valueFrom). Las rutas del logo son datos de prueba del
+#   spike, no secretos; el humano las fija aquí antes de desplegar.
+# - health_check: ruta de salud del propio spike.
+command: ["python", "app.py"]
+
+env:
+  - name: "CONTROL_ACCESOS_ID_WAREHOUSE"
+    valueFrom: "sql-warehouse"
+  - name: "SPIKE_RUTA_LOGO_VOLUMEN"
+    value: ""
+  - name: "SPIKE_RUTA_LOGO_ABFSS"
+    value: ""
+
+health_check:
+  path: "/api/salud"
+  timeout_seconds: 60

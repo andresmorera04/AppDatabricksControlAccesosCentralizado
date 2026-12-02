@@ -2,10 +2,10 @@
 
 Change C9 (`web-ui-minimalista`), capability `grant-management-ui`.
 
-Coordinador POO entre la vista (Streamlit, en la entrada delgada) y los
+Coordinador POO entre el API web (una instancia por petición) y los
 servicios de aplicación ya construidos: descubrimiento (OBO y broker),
 solicitud, disponibilidad, previsualización, ejecución, presentación y estado
-de sesión. No conoce Streamlit: expone métodos puros que la entrada delgada
+de sesión. No conoce el framework web: expone métodos puros que el API
 invoca y que las pruebas funcionales ejercitan con colaboradores simulados.
 
 Responsabilidades:
@@ -54,6 +54,22 @@ TIPOS_CONTENIDOS_EN_ESQUEMA = (
     TipoObjeto.VOLUMEN,
     TipoObjeto.MODELO_ML,
 )
+
+
+def ContenedoresDelTipo(tipo_objeto):
+    """Contenedores que hay que elegir antes de listar objetos del tipo.
+
+    Args:
+        tipo_objeto (TipoObjeto | None): tipo de objeto.
+
+    Returns:
+        tuple[str, ...]: vacío, `("catalogo",)` o `("catalogo", "esquema")`.
+    """
+    if tipo_objeto is TipoObjeto.ESQUEMA:
+        return (CONTENEDOR_CATALOGO,)
+    if tipo_objeto in TIPOS_CONTENIDOS_EN_ESQUEMA:
+        return (CONTENEDOR_CATALOGO, CONTENEDOR_ESQUEMA)
+    return ()
 
 
 class ControladorGrantsUi:
@@ -232,11 +248,7 @@ class ControladorGrantsUi:
         Returns:
             tuple[str, ...]: vacío, `("catalogo",)` o `("catalogo", "esquema")`.
         """
-        if tipo_objeto is TipoObjeto.ESQUEMA:
-            return (CONTENEDOR_CATALOGO,)
-        if tipo_objeto in TIPOS_CONTENIDOS_EN_ESQUEMA:
-            return (CONTENEDOR_CATALOGO, CONTENEDOR_ESQUEMA)
-        return ()
+        return ContenedoresDelTipo(tipo_objeto)
 
     def EtiquetaDe(self, objeto):
         """Texto con el que se ofrece un objeto: su nombre y su identificador."""
@@ -421,6 +433,72 @@ class ControladorGrantsUi:
         reporte = self._servicio_ejecucion.Ejecutar(solicitud, identidad)
         self._ultimo_reporte = reporte
         return self._presentador.PresentarReporte(reporte)
+
+    # ------------------------------------------------------------------ #
+    # Selección por petición (change `fronted-mejorado-base`, tarea 6.2).
+    # ------------------------------------------------------------------ #
+
+    def AplicarSeleccion(self, principales, objetos, privilegios):
+        """Fija de una vez la selección completa que trae una petición del API.
+
+        A diferencia de los `Seleccionar*` (que acumulan la selección paso a
+        paso), reemplaza la
+        selección entera. El tipo de objeto se toma de los objetos; si son de
+        tipos distintos, el servicio de solicitud lo rechaza al construir.
+
+        Args:
+            principales (Iterable[Principal]): principals elegidos.
+            objetos (Iterable[ObjetoSecurable]): objetos elegidos.
+            privilegios (Iterable[str]): privilegios elegidos.
+        """
+        self._principales = tuple(principales)
+        self._objetos = tuple(objetos)
+        self._privilegios = tuple(privilegios)
+        self._tipo_objeto = self._objetos[0].tipo if self._objetos else None
+        self._no_disponibles = {}
+
+    def Huella(self):
+        """Huella canónica de la selección vigente (design.md D9 de C9)."""
+        return self._HuellaActual()
+
+    def PrevisualizarClasificacion(self, identidad):
+        """Previsualiza la selección y devuelve la clasificación y sus filas.
+
+        No guarda el estado de confirmación: lo hace el API en su almacén de
+        previsualizaciones (design.md D5).
+
+        Args:
+            identidad (IdentidadLlamante): identidad del llamante.
+
+        Returns:
+            tuple: (ClasificacionPreFlight, tuple[FilaPresentacion, ...]).
+
+        Raises:
+            ErrorSolicitudUi: si la selección no es válida.
+        """
+        solicitud = self.ConstruirSolicitud()
+        clasificacion = self._servicio_previsualizacion.Previsualizar(solicitud, identidad)
+        return clasificacion, self._presentador.PresentarPrevisualizacion(clasificacion)
+
+    def EjecutarConfirmada(self, identidad):
+        """Ejecuta la selección cuyo uso único ya consumió el API.
+
+        El pipeline vuelve a clasificar cada ítem al ejecutar, de modo que el
+        reporte refleja la autorización vigente al confirmar.
+
+        Args:
+            identidad (IdentidadLlamante): identidad del llamante.
+
+        Returns:
+            tuple: (filas del reporte, totales del lote o None si es 1 a 1).
+
+        Raises:
+            ErrorSolicitudUi: si la selección no es válida.
+        """
+        solicitud = self.ConstruirSolicitud()
+        reporte = self._servicio_ejecucion.Ejecutar(solicitud, identidad)
+        self._ultimo_reporte = reporte
+        return self._presentador.PresentarReporte(reporte), self.TotalesDelUltimoReporte()
 
     def TotalesDelUltimoReporte(self):
         """Devuelve los totales del último lote ejecutado (o None si fue 1 a 1).

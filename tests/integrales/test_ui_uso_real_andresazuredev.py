@@ -28,7 +28,7 @@ def _ExigirCli():
 @pytest.fixture(scope="module")
 def objetos_uc():
     """Objetos efímeros de Unity Catalog; se eliminan siempre."""
-    with soporte.ObjetosUcTemporales(ENTORNO) as objetos:
+    with soporte.ObjetosUcTemporales(ENTORNO, con_volumen=True) as objetos:
         yield objetos
 
 

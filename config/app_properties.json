@@ -31,5 +31,88 @@
       "databricks-sql-access",
       "workspace-consume"
     ]
+  },
+  "api": {
+    "prefijo": "/api",
+    "ruta_salud": "/salud",
+    "ruta_marca": "/marca",
+    "ruta_logo": "/marca/logo",
+    "segundos_cache_logo": 3600,
+    "ruta_sesion": "/sesion",
+    "ruta_tipos_principal": "/tipos-principal",
+    "ruta_tipos_objeto": "/tipos-objeto",
+    "ruta_privilegios": "/privilegios",
+    "ruta_principales": "/principales",
+    "ruta_catalogos": "/catalogos",
+    "ruta_esquemas": "/esquemas",
+    "ruta_objetos": "/objetos",
+    "ruta_previsualizacion": "/previsualizaciones",
+    "ruta_confirmacion": "/confirmaciones"
+  },
+  "modo_canales_simulados": false,
+  "marca_visual": {
+    "nombre_aplicacion": "SecurityManager",
+    "descripcion_aplicacion": "Centraliza en un solo lugar el otorgamiento de accesos en Databricks: eliges a quién, sobre qué objetos y con qué privilegios, revisas el resultado antes de aplicarlo y queda registrado.",
+    "paleta_colores": [
+      {
+        "rol": "primario",
+        "color": "#1F5F8B"
+      },
+      {
+        "rol": "secundario",
+        "color": "#2A9D8F"
+      },
+      {
+        "rol": "acento",
+        "color": "#48CAE4"
+      },
+      {
+        "rol": "fondo",
+        "color": "#F4F8FB"
+      },
+      {
+        "rol": "superficie",
+        "color": "#FFFFFF"
+      },
+      {
+        "rol": "texto",
+        "color": "#10212E"
+      }
+    ],
+    "tipografia": [
+      {
+        "rol": "cuerpo",
+        "familia": "Inter",
+        "origen": "empaquetada"
+      },
+      {
+        "rol": "titulos",
+        "familia": "Inter",
+        "origen": "empaquetada"
+      }
+    ],
+    "logo": {
+      "referencia": "/Volumes/control/data/vl_apps_control/securitymanager/logo/logo.svg",
+      "texto_alternativo": "Logo de ejemplo",
+      "tamano_maximo_bytes": 1048576
+    }
+  },
+  "minutos_vigencia_previsualizacion": 15,
+  "maximo_previsualizaciones_por_llamante": 5,
+  "marca_peticion_interfaz": {
+    "encabezado": "X-SecurityManager-Interfaz",
+    "valor": "1"
+  },
+  "limites_entrada": {
+    "longitud_maxima_identificador": 1024,
+    "maximo_elementos_por_lista": 500
+  },
+  "segundos_vigencia_cache_descubrimiento": 300,
+  "servidor": {
+    "variable_entorno_puerto": "DATABRICKS_APP_PORT",
+    "puerto_por_defecto": 8000,
+    "anfitrion": "0.0.0.0",
+    "procesos_de_trabajo": 1,
+    "directorio_estaticos": "frontend/dist"
   }
 }

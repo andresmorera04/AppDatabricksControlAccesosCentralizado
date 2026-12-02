@@ -1,0 +1,4 @@
+== intento
+Error: The specified scope access-management is not a valid scope. Please refer to the documentation for valid scopes.
+== restauración
+['sql', 'apps', 'catalog.catalogs', 'catalog.schemas', 'catalog.tables', 'catalog.connections', 'workspace.workspace']

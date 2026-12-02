@@ -1,0 +1,30 @@
+# Bundle del spike de arquitectura (change fronted-mejorado-base, D2 y D10).
+#
+# Verifica la estrategia de build preferente: el frontend se compila en la Mac
+# y `dist/` viaja con `bundle sync`. Como `dist/` está ignorado por git y el
+# bundle respeta .gitignore, se incluye de forma explícita con `sync.include`.
+bundle:
+  name: securitymanager-spike-api
+
+sync:
+  include:
+    - dist/**
+  exclude:
+    - web/**
+    - "**/__pycache__/**"
+    - "**/.DS_Store"
+    - "*.md"
+    - databricks.yml
+    - desplegar_spike.sh
+    - app.yaml.original
+
+targets:
+  dev:
+    default: true
+    workspace:
+      profile: andresFree
+      file_path: /Workspace/Users/${workspace.current_user.userName}/securitymanager-spike-api
+  azure:
+    workspace:
+      profile: andresAzureDev
+      file_path: /Workspace/Users/${workspace.current_user.userName}/securitymanager-spike-api

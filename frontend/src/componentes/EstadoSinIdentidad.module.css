@@ -1,0 +1,17 @@
+/* Estado sin identidad (tarea 7.4). Solo variables del tema. */
+.estado {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-4);
+  max-width: 40rem;
+  margin: var(--espacio-7) auto;
+  border-top: var(--espacio-1) solid var(--color-error);
+}
+
+.titulo {
+  font-size: var(--tamano-titulo-2);
+}
+
+.mensaje {
+  color: var(--color-texto-secundario);
+}

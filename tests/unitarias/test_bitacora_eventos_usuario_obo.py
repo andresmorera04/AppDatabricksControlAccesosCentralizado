@@ -150,9 +150,10 @@ def TestEventoRegistraUsuarioConIdentidadResuelta():
         CrearSolicitud()
     )
 
-    assert len(bitacora.eventos) == 1
-    assert bitacora.eventos[0]["usuario"] == "usuario_demo@example.com"
-    assert bitacora.eventos[0]["accion"] == ACCION_PROCESAR_SOLICITUD
+    # Un evento por ítem y el consolidado (fronted-mejorado-base, tarea 10.9).
+    assert len(bitacora.eventos) == 2
+    assert {e["usuario"] for e in bitacora.eventos} == {"usuario_demo@example.com"}
+    assert {e["accion"] for e in bitacora.eventos} == {ACCION_PROCESAR_SOLICITUD}
 
 
 def TestEventoRegistraUsuarioNuloSinIdentidad():
@@ -161,8 +162,8 @@ def TestEventoRegistraUsuarioNuloSinIdentidad():
 
     CrearPipeline(registrador_eventos=bitacora).Procesar(CrearSolicitud())
 
-    assert len(bitacora.eventos) == 1, "El evento se registra aunque no haya identidad"
-    assert bitacora.eventos[0]["usuario"] is None, (
+    assert len(bitacora.eventos) == 2, "Los eventos se registran aunque no haya identidad"
+    assert all(e["usuario"] is None for e in bitacora.eventos), (
         "Sin identidad OBO el campo usuario queda explícitamente sin valor"
     )
 
@@ -187,7 +188,7 @@ def TestFalloDeBitacoraNoAbortaElPipeline():
 
     reporte = CrearPipeline(registrador_eventos=bitacora).Procesar(CrearSolicitud())
 
-    assert bitacora.intentos == 1, "Se intenta registrar una sola vez"
+    assert bitacora.intentos == 2, "Cada evento (el del ítem y el consolidado) se intenta una sola vez"
     assert reporte.lineas, "El pipeline produjo su reporte a pesar del fallo"
 
 
@@ -206,6 +207,6 @@ def TestEventoIncluyeConteoDeResultados():
         CrearSolicitud(privilegios=("SELECT", "MODIFY"))
     )
 
-    detalle = bitacora.eventos[0]["detalle"]
+    detalle = bitacora.eventos[-1]["detalle"]
     assert "2" in detalle, "El detalle informa la cantidad de ítems procesados"
-    assert bitacora.eventos[0]["resultado"], "El evento reporta un resultado observable"
+    assert bitacora.eventos[-1]["resultado"], "El evento reporta un resultado observable"

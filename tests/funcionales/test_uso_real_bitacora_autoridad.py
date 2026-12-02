@@ -75,7 +75,7 @@ def _Procesar(canal, grupo, identidad_ejecucion="app", lote=False):
 
 
 def TestAutoridadHeredadaRegistradaConSuOtorgatario():
-    (evento,) = _Procesar(CanalConHeredados(), "equipo")
+    _evento_item, evento = _Procesar(CanalConHeredados(), "equipo")
 
     assert evento["usuario"] == USUARIO
     assert "nivel de administración heredado (equipo)" in evento["detalle"]
@@ -83,7 +83,7 @@ def TestAutoridadHeredadaRegistradaConSuOtorgatario():
 
 
 def TestAutoridadPorPertenenciaAlGrupoDeAdministradores():
-    (evento,) = _Procesar(CanalControlSimulado(), "admins")
+    _evento_item, evento = _Procesar(CanalControlSimulado(), "admins")
 
     assert (
         "pertenencia al grupo de administradores del workspace (admins)"
@@ -102,19 +102,19 @@ def TestCadaEventoPorItemDelLoteRegistraSuBase():
 
 
 def TestUnItemBloqueadoNoDeclaraBaseDeAutoridad():
-    (evento,) = _Procesar(CanalControlSimulado(), "equipo")
+    _evento_item, evento = _Procesar(CanalControlSimulado(), "equipo")
 
     assert "autoridad:" not in evento["detalle"]
 
 
 def TestFueraDelModoBrokerElDetalleNoCambia():
-    (evento,) = _Procesar(CanalConHeredados(), "equipo", identidad_ejecucion=None)
+    _evento_item, evento = _Procesar(CanalConHeredados(), "equipo", identidad_ejecucion=None)
 
     assert "autoridad:" not in evento["detalle"]
 
 
 def TestElDetalleNoContieneSecretos():
-    (evento,) = _Procesar(CanalConHeredados(), "equipo")
+    _evento_item, evento = _Procesar(CanalConHeredados(), "equipo")
 
     assert not any(
         marca in evento["detalle"].lower()

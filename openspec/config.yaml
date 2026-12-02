@@ -10,6 +10,13 @@ context: |
     y objetos snake_case; clases, funciones y métodos PascalCase (pytest con
     python_functions = Test*); SQL en mayúsculas; código y comentarios
     detallados en español.
+  - Frontend TypeScript (frontend/, desde fronted-mejorado-base): convención
+    híbrida verificada con ESLint: variables y funciones camelCase;
+    componentes, tipos e interfaces PascalCase; hooks useX; constantes
+    MAYUSCULAS_CON_GUIONES; campos del API en snake_case como los emite
+    Python; nombres, comentarios y textos en español; prohibidos los colores
+    y familias tipográficas literales (salen del tema); pruebas con Vitest y
+    Playwright con salida JUnit XML en results/<change>/.
   - Regla estricta: código NO hardcodeado; todo valor desde el archivo de
     propiedades config/app_properties.json (atributo "catalogo", default
     "control").

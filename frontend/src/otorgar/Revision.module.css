@@ -1,0 +1,158 @@
+/* Revisión, confirmación y reporte (tareas 8.3 y 8.4). Solo variables del tema. */
+.revision {
+  display: grid;
+  gap: var(--espacio-4);
+  border-top: var(--espacio-1) solid var(--color-primario);
+}
+
+.titulo {
+  font-size: var(--tamano-titulo-2);
+}
+
+.resumen,
+.explicacion {
+  color: var(--color-texto-secundario);
+}
+
+.contenedorTabla {
+  overflow-x: auto;
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.tabla th,
+.tabla td {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-bottom: var(--grosor-borde) solid var(--color-borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla th {
+  background: var(--color-fondo);
+  font-weight: var(--peso-destacado);
+  white-space: nowrap;
+}
+
+.tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.detalle {
+  min-width: 16rem;
+  color: var(--color-texto-secundario);
+}
+
+.estado {
+  display: inline-block;
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  font-weight: var(--peso-destacado);
+  white-space: nowrap;
+}
+
+.exito {
+  background: color-mix(in srgb, var(--color-exito) 14%, var(--color-fondo));
+  color: var(--color-exito);
+}
+
+.advertencia {
+  background: color-mix(in srgb, var(--color-advertencia) 14%, var(--color-fondo));
+  color: var(--color-advertencia);
+}
+
+.error {
+  background: color-mix(in srgb, var(--color-error) 14%, var(--color-fondo));
+  color: var(--color-error);
+}
+
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espacio-4);
+}
+
+/*
+ * Teléfono (tarea 10.8, spec `ui-navigation` «Resultado en un teléfono»): cada
+ * fila es una tarjeta apilada y cada dato muestra el nombre de su columna, que
+ * llega en `data-etiqueta`. Los encabezados quedan solo para los lectores de
+ * pantalla. Los valores de una media query no admiten variables de estilo.
+ */
+@media (max-width: 640px) {
+  .contenedorTabla {
+    overflow-x: visible;
+    border: none;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla tr {
+    margin-bottom: var(--espacio-3);
+    border: var(--grosor-borde) solid var(--color-borde);
+    border-radius: var(--radio-medio);
+    background: var(--color-superficie);
+  }
+
+  .tabla td,
+  .tabla tbody tr:last-child td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 35%) 1fr;
+    gap: var(--espacio-3);
+    padding: var(--espacio-2) var(--espacio-4);
+    border-bottom: var(--grosor-borde) solid var(--color-borde);
+    overflow-wrap: anywhere;
+  }
+
+  .tabla tbody tr td:last-child {
+    border-bottom: none;
+  }
+
+  .tabla td > * {
+    justify-self: start;
+  }
+
+  .tabla td::before {
+    content: attr(data-etiqueta);
+    font-weight: var(--peso-destacado);
+    color: var(--color-texto);
+  }
+
+  .detalle {
+    min-width: 0;
+  }
+}
+

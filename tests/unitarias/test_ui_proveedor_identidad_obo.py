@@ -410,3 +410,67 @@ def TestIntegracionConServicioIdentidadLlamante():
 
     assert not servicio_sin_token.IdentidadResuelta
     assert servicio_sin_token.ObtenerIdentidadLlamante() is None
+
+
+# ---------------------------------------------------------------------------
+# Change `fronted-mejorado-base`, tarea 5.1: encabezados de la petición HTTP
+# ---------------------------------------------------------------------------
+# La App deja de depender de Streamlit: el acceso a los encabezados se inyecta
+# siempre, y la capa API le pasa los de la petición HTTP en curso. Ya no existe
+# un acceso por defecto a un runtime concreto.
+
+
+def TestAccesoEncabezadosPeticionLeeLosDeLaPeticionHttp():
+    """El acceso construido con los encabezados HTTP alimenta al proveedor."""
+    from starlette.datastructures import Headers
+
+    from control_accesos.ui.proveedor_identidad_app import CrearAccesoEncabezados
+
+    # Los encabezados HTTP llegan con el nombre en otra capitalización.
+    encabezados_http = Headers({NOMBRE_ENCABEZADO_TOKEN.upper(): TOKEN_OBO_DE_PRUEBA})
+    fabrica = FabricaClienteFalsa(current_user=CurrentUserFalso(registro=UsuarioScimFalso()))
+    proveedor = ProveedorIdentidadDatabricksApp(
+        acceso_encabezados=CrearAccesoEncabezados(encabezados_http),
+        fabrica_cliente=fabrica,
+        configuracion=CONFIGURACION_PROYECTO,
+        entorno={NOMBRE_VARIABLE_HOST: HOST_WORKSPACE_DE_PRUEBA},
+    )
+
+    contexto = proveedor.ObtenerContexto()
+
+    assert contexto.identificador == USUARIO_DE_PRUEBA
+    assert fabrica.llamadas == [(HOST_WORKSPACE_DE_PRUEBA, TOKEN_OBO_DE_PRUEBA)]
+
+
+def TestProveedorExigeElAccesoALosEncabezados():
+    """Sin acceso a los encabezados no hay un runtime implícito: es un error."""
+    with pytest.raises(ErrorAutenticacionLlamante):
+        ProveedorIdentidadDatabricksApp(
+            fabrica_cliente=FabricaClienteFalsa(),
+            configuracion=CONFIGURACION_PROYECTO,
+            entorno={},
+        )
+
+
+def TestFabricaContextoExigeElAccesoALosEncabezados():
+    """La fábrica del contexto del llamante tampoco tiene acceso por defecto."""
+    from control_accesos.ui.fabrica_contexto import FabricaContextoLlamante
+
+    with pytest.raises(ErrorAutenticacionLlamante):
+        FabricaContextoLlamante(configuracion=CONFIGURACION_PROYECTO, entorno={})
+
+
+def TestPaqueteDeLaAplicacionNoImportaStreamlit():
+    """Ningún módulo de `control_accesos/` importa Streamlit."""
+    import pathlib
+    import re
+
+    raiz = pathlib.Path(__file__).resolve().parents[2] / "control_accesos"
+    patron = re.compile(r"^\s*(import\s+streamlit|from\s+streamlit)", re.MULTILINE)
+    con_streamlit = [
+        str(ruta.relative_to(raiz))
+        for ruta in raiz.rglob("*.py")
+        if patron.search(ruta.read_text(encoding="utf-8"))
+    ]
+
+    assert con_streamlit == []

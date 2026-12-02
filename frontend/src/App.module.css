@@ -1,0 +1,29 @@
+/*
+ * Composición general (tareas 7.4 y 7.6). Contenido centrado con un ancho
+ * máximo de lectura y márgenes simétricos; en pantallas estrechas se reduce
+ * el margen lateral sin desbordes horizontales.
+ */
+.aplicacion {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.contenido {
+  width: 100%;
+  max-width: var(--ancho-maximo-contenido);
+  margin: 0 auto;
+  padding: var(--espacio-7) var(--espacio-5) var(--espacio-8);
+  flex: 1;
+}
+
+.cargando {
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 48rem) {
+  .contenido {
+    padding: var(--espacio-5) var(--espacio-4) var(--espacio-7);
+  }
+}

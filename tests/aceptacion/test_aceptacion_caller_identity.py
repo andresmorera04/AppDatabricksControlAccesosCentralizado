@@ -398,8 +398,9 @@ def TestEscenarioBitacoraRegistraUsuarioDelLlamante():
 
     pipeline.Procesar(SolicitudDePrueba())
 
-    assert len(registrador.eventos) == 1
-    assert registrador.eventos[0]["usuario"] == IDENTIFICADOR_USUARIO_DEMO
+    # Un evento por ítem y el consolidado (fronted-mejorado-base, tarea 10.9).
+    assert len(registrador.eventos) == 2
+    assert {e["usuario"] for e in registrador.eventos} == {IDENTIFICADOR_USUARIO_DEMO}
 
 
 def TestEscenarioBitacoraRegistraEventoSinUsuario():
@@ -414,8 +415,8 @@ def TestEscenarioBitacoraRegistraEventoSinUsuario():
 
     reporte = pipeline.Procesar(SolicitudDePrueba())
 
-    assert len(registrador.eventos) == 1, "El evento se registra igual"
-    assert registrador.eventos[0]["usuario"] is None
+    assert len(registrador.eventos) == 2, "Los eventos se registran igual"
+    assert all(e["usuario"] is None for e in registrador.eventos)
     assert reporte.lineas, "La operación principal no se interrumpe"
 
 

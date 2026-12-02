@@ -1,0 +1,88 @@
+/* Menú de hamburguesa (tarea 7.3). Solo variables del tema. */
+.boton,
+.cerrar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: var(--grosor-borde) solid transparent;
+  border-radius: var(--radio-medio);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.boton:hover,
+.cerrar:hover {
+  border-color: currentColor;
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-velo);
+  background: color-mix(in srgb, var(--color-texto) 40%, transparent);
+}
+
+.panel {
+  position: fixed;
+  z-index: var(--capa-dialogo);
+  inset: 0 auto 0 0;
+  width: min(20rem, 85vw);
+  padding: var(--espacio-5);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-tarjeta);
+  border-right: var(--grosor-borde) solid var(--color-borde);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-titulo-3);
+}
+
+.descripcion {
+  margin: var(--espacio-2) 0 var(--espacio-5);
+  color: var(--color-texto-secundario);
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.lista {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlace {
+  display: block;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-medio);
+  color: var(--color-texto);
+  text-decoration: none;
+  font-weight: var(--peso-destacado);
+}
+
+.enlace:hover {
+  background: var(--color-acento);
+  color: var(--color-acento-sobre);
+}
+
+.actual {
+  background: var(--color-primario);
+  color: var(--color-primario-sobre);
+}
+
+.actual:hover {
+  background: var(--color-primario-activo);
+  color: var(--color-primario-sobre-activo);
+}

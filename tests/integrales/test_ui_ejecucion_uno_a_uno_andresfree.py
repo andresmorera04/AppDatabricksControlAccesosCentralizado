@@ -1,17 +1,20 @@
 """Integral `free` de ejecución 1 a 1 con restauración (C9 7.3).
 
 Change C9 (`web-ui-minimalista`), capability `grant-management-ui`; migrada por
-`ui-uso-real` (tarea H.2) a la composición de la App corregida: antes usaba la
-coincidencia exacta del privilegio y aceptaba tanto el éxito como el rechazo.
+`ui-uso-real` (tarea H.2) y por `fronted-mejorado-base` (tarea 10.2) al API de
+la App desplegada.
 
 Verifica contra `andresFree`:
 
-- un GRANT real 1 a 1 se reporta `otorgado`, es verificable con `SHOW GRANTS` y
-  usa la credencial del llamante;
-- un ítem incompatible con la matriz no llega a la ejecución;
+- un GRANT real 1 a 1, previsualizado y confirmado en dos peticiones, se
+  reporta `otorgado`, es verificable con `SHOW GRANTS` y la bitácora real
+  registra el evento del ítem (principal, privilegio, objeto y estado, tarea
+  10.9) y que usó la credencial del llamante;
+- un privilegio incompatible con la matriz se rechaza con un error de entrada
+  y no llega a la ejecución;
 - los objetos son efímeros y el grant se revoca en `finally`.
 
-Sin CLI o sin warehouse, el módulo se SALTA con motivo.
+Sin CLI o sin la App en ejecución, el módulo se SALTA con motivo.
 """
 
 import shutil
@@ -19,8 +22,6 @@ import shutil
 import pytest
 
 import soporte_ui_integral as soporte
-from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 
 pytestmark = pytest.mark.free
 
@@ -43,53 +44,44 @@ def objetos_uc():
         yield objetos
 
 
-def _Previsualizar(monkeypatch, tabla, privilegio):
-    bitacora = soporte.Componer(monkeypatch, ENTORNO)
-    vertical = soporte.composicion.CrearVerticalUi(
-        soporte.ConfiguracionApp.Cargar()
-    )
-    controlador = vertical.controlador
-    controlador.SeleccionarObjetos(
-        [ObjetoSecurable(tabla, TipoObjeto.TABLA_DELTA)]
-    )
-    controlador.SeleccionarPrivilegios([privilegio])
-    controlador.SeleccionarPrincipales(
-        [Principal(ENTORNO.grupo, TipoPrincipal.GRUPO)]
-    )
-    return vertical, bitacora
-
-
-def TestEjecucion1A1OtorgaVerificaYRevoca(monkeypatch, objetos_uc):
+def TestEjecucion1A1OtorgaVerificaYRevoca(objetos_uc):
     sesion, nombres = objetos_uc
     tabla = nombres["tabla"]
-    vertical, bitacora = _Previsualizar(monkeypatch, tabla, PRIVILEGIO_VALIDO)
-    controlador = vertical.controlador
+    api = soporte.ApiDesplegada(ENTORNO)
+    seleccion = soporte.Seleccion("tabla_delta", [tabla], [PRIVILEGIO_VALIDO], [ENTORNO.grupo])
     try:
-        controlador.Previsualizar(vertical.identidad)
+        previa = api.Previsualizar(seleccion)
 
-        (fila,) = controlador.ConfirmarYEejecutar(vertical.identidad)
+        respuesta = api.Confirmar(previa["id_previsualizacion"], seleccion)
 
-        assert fila.estado == "otorgado", fila.detalle
+        assert respuesta.status_code == 200, respuesta.text
+        (fila,) = respuesta.json()["filas"]
+        assert fila["estado"] == "otorgado", fila["detalle"]
+        assert respuesta.json()["totales"] is None, "Un ítem es 1 a 1: sin totales de lote."
         assert soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
-        assert "ejecución: credencial del llamante" in (
-            bitacora.eventos[0]["detalle"]
-        )
+        eventos = api.Eventos()
+        assert any("ejecución: credencial del llamante" in e["detalle"] for e in eventos)
+        # Tarea 10.9 (delta `audit-logging`): el 1 a 1 registra también el evento del ítem.
+        assert any(
+            e["detalle"].startswith(f"{ENTORNO.grupo} - {PRIVILEGIO_VALIDO} - {tabla} - otorgado") for e in eventos
+        ), [e["detalle"] for e in eventos]
     finally:
         soporte.RevocarSelect(sesion, tabla, ENTORNO.grupo)
     assert not soporte.TieneSelect(sesion, tabla, ENTORNO.grupo)
 
 
-def TestItemIncompatibleConLaMatrizSeBloqueaSinGrant(monkeypatch, objetos_uc):
+def TestItemIncompatibleConLaMatrizSeBloqueaSinGrant(objetos_uc):
     sesion, nombres = objetos_uc
     consulta = f"SHOW GRANTS ON TABLE {nombres['tabla']}"
     antes = sesion.sql(consulta)
-    vertical, bitacora = _Previsualizar(
-        monkeypatch, nombres["tabla"], PRIVILEGIO_INVALIDO
+    api = soporte.ApiDesplegada(ENTORNO)
+
+    respuesta = api.PrevisualizarRespuesta(
+        soporte.Seleccion("tabla_delta", [nombres["tabla"]], [PRIVILEGIO_INVALIDO], [ENTORNO.grupo])
     )
 
-    with pytest.raises(Exception) as error:
-        vertical.controlador.Previsualizar(vertical.identidad)
-
-    assert PRIVILEGIO_INVALIDO in str(error.value)
-    assert bitacora.eventos == []
+    assert respuesta.status_code == 422, respuesta.text
+    assert respuesta.json()["codigo"] == "solicitud_no_valida"
+    assert PRIVILEGIO_INVALIDO in respuesta.json()["mensaje"]
+    assert api.Eventos() == []
     assert sesion.sql(consulta) == antes

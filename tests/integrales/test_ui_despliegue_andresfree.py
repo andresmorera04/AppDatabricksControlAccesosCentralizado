@@ -1,32 +1,34 @@
 """Integral `free` de empaquetado, despliegue e identidad de la vertical (tarea 7.1).
 
-Change C9 (`web-ui-minimalista`), capability `grant-management-ui`.
+Change C9 (`web-ui-minimalista`), capability `grant-management-ui`; migrada por
+`fronted-mejorado-base` (tarea 10.2) a la entrada FastAPI.
 
-Antes de ejecutar estas pruebas, el humano debe haber desplegado la Databricks
-App **`SecurityManager`** en `andresFree` (runbook: `databricks bundle sync` +
-`databricks apps create SecurityManager ... --forward-user-access-token` +
-`databricks apps deploy SecurityManager ...`) y consentido los scopes en el
-navegador.
+Antes de ejecutar estas pruebas, el humano debe haber creado y desplegado la
+Databricks App **`securitymanager`** en `andresFree` con `scripts/crear_app.sh`
+(o `scripts/desplegar_app.sh` si ya existe) y consentido los scopes.
 
 Verifica, con la App ya desplegada:
 
-- **empaquetado**: el bundle declarado (`app.yaml` con `streamlit run app.py` y
-  health check real, `requirements.txt` solo Streamlit + SDK), sin secretos;
-- **despliegue**: `databricks apps get SecurityManager` reporta la App en
+- **empaquetado**: `app.yaml` arranca `python app.py` con health check en
+  `/api/salud`; `requirements.txt` declara FastAPI, uvicorn y el SDK, sin
+  dependencias de desarrollo ni de Spark;
+- **despliegue**: `databricks apps get securitymanager` reporta la App en
   ejecución con los 7 `user_api_scopes` OBO y SIN scopes elevados
   (`scim`, `clusters`, `access-management`, `all-apis`);
-- **health check**: `GET {url}/_stcore/health` responde 200.
+- **health check y estáticos**: a través del proxy de Databricks Apps,
+  `GET {url}/api/salud` responde 200 y `GET {url}/` sirve el frontend compilado.
 
 Sin CLI instalado o sin app desplegada, el módulo se SALTA con motivo (la
 suite nunca falla por ajenos al despliegue).
 """
 
 import shutil
-import urllib.request
 from pathlib import Path
 
 import pytest
 import yaml
+
+import soporte_ui_integral as soporte
 
 from control_accesos.configuracion.configuracion_app import ConfiguracionApp
 from adaptador_sql_databricks import (
@@ -57,11 +59,11 @@ def _Raiz():
 
 
 def TestBundleEmpaquetadoCoherente():
-    """app.yaml declara streamlit run app.py y health check real; runtime sin contact."""
+    """app.yaml arranca la entrada FastAPI con health check real; runtime mínimo."""
     raiz = _Raiz()
     manifiesto = yaml.safe_load((raiz / "app.yaml").read_text(encoding="utf-8"))
-    assert manifiesto["command"] == ["streamlit", "run", "app.py"]
-    assert manifiesto["health_check"]["path"] == "/_stcore/health"
+    assert manifiesto["command"] == ["python", "app.py"]
+    assert manifiesto["health_check"]["path"] == "/api/salud"
 
     runtime = (raiz / "requirements.txt").read_text(encoding="utf-8")
     # Solo las líneas de dependencia reales (pins), ignorando comentarios.
@@ -70,7 +72,8 @@ def TestBundleEmpaquetadoCoherente():
         for linea in runtime.splitlines()
         if linea.strip() and not linea.strip().startswith("#")
     ]
-    assert any(linea.startswith("streamlit==") for linea in lineas)
+    for requerida in ("fastapi==", "uvicorn==", "databricks-sdk=="):
+        assert any(linea.startswith(requerida) for linea in lineas), requerida
     assert any(linea.startswith("databricks-sdk==") for linea in lineas)
     for prohibido in ("databricks-connect", "pyspark", "pytest", "delta-spark"):
         assert not any(linea.startswith(prohibido + "==") for linea in lineas), (
@@ -117,14 +120,15 @@ def TestAppSecurityManagerDesplegadaYFuncionando():
         )
 
 
-def TestHealthCheckDeLaApp():
-    """GET {url}/_stcore/health responde 200 una vez desplegada."""
-    app = _ObtenerApp()
-    url = app.get("url")
-    if not url:
-        pytest.skip("La App SecurityManager no publica URL todavía.")
-    try:
-        with urllib.request.urlopen(f"{url}/_stcore/health", timeout=30) as respuesta:
-            assert respuesta.status == 200
-    except Exception:  # noqa: BLE001 - health endpoint aún no servido
-        pytest.skip("El health check de la App aún no responde (despliegue en curso).")
+def TestHealthCheckYFrontendServidosPorLaApp():
+    """A través del proxy, /api/salud responde 200 y la raíz sirve el frontend."""
+    _ObtenerApp()
+    api = soporte.ApiDesplegada(soporte.ENTORNO_FREE)
+
+    salud = api.Obtener(api.Ruta("ruta_salud"))
+    raiz = api.Obtener("/")
+
+    assert salud.status_code == 200 and salud.json() == {"estado": "operativo"}, salud.text
+    assert raiz.status_code == 200
+    assert raiz.headers["content-type"].startswith("text/html")
+    assert "<title>SecurityManager</title>" in raiz.text

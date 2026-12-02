@@ -32,6 +32,7 @@ from control_accesos.autenticacion.errores import (
 from control_accesos.autenticacion.modelos import IdentidadLlamante
 from control_accesos.autenticacion.proveedores import ProveedorIdentidadLlamante
 from control_accesos.dominio.enumeraciones import TipoPrincipal
+from control_accesos.ui.redaccion import RedactorSecretos
 
 # Módulo que se reporta en la bitácora de errores cuando esta capa falla.
 MODULO_BITACORA_ERRORES = "autenticacion"
@@ -196,6 +197,9 @@ class ServicioIdentidadLlamante:
         Args:
             excepcion (BaseException): excepción capturada al resolver.
         """
+        # El mensaje del sistema externo puede traer una credencial: nunca
+        # llega a la bitácora ni a la salida local (spec `app-web-api`).
+        excepcion = _ExcepcionRedactada(excepcion)
         if self._registrador_errores is None:
             # Sin bitácora, el fallo no se pierde en silencio: queda visible
             # en la salida local (degradación controlada, design.md D4).
@@ -221,7 +225,29 @@ class ServicioIdentidadLlamante:
             # cascada (design.md D7 de C2): se reporta en la salida local.
             print(
                 f"[AUTENTICACIÓN] El fallo de identidad no pudo escribirse "
-                f"en la bitácora de errores: {excepcion_registro}. "
+                f"en la bitácora de errores: "
+                f"{RedactorSecretos().MensajeDeErrorControlado(excepcion_registro)}. "
                 f"Fallo original: {excepcion}",
                 file=sys.stderr,
             )
+
+
+def _ExcepcionRedactada(excepcion):
+    """Excepción apta para registrarse, sin credenciales en su mensaje.
+
+    Si el mensaje no contiene nada que suprimir se devuelve la original. Si lo
+    contiene, se devuelve un `ErrorAutenticacionLlamante` con el tipo original
+    y el mensaje redactado, conservando la traza para el diagnóstico.
+
+    Args:
+        excepcion (BaseException): excepción capturada al resolver.
+
+    Returns:
+        BaseException: la original o su versión redactada.
+    """
+    redactado = RedactorSecretos().MensajeDeErrorControlado(excepcion)
+    if redactado == str(excepcion):
+        return excepcion
+    return ErrorAutenticacionLlamante(
+        f"{type(excepcion).__name__}: {redactado}"
+    ).with_traceback(excepcion.__traceback__)
