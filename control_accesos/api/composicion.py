@@ -127,6 +127,9 @@ def CrearServicioMarcaProduccion(configuracion, fabrica_cliente=CrearClienteWork
         fabrica_cliente (callable): crea el cliente con la identidad de la App.
         entorno (Mapping | None): variables de entorno.
 
+    Si el logo es local y el cliente de la App no puede crearse, la marca se
+    compone igualmente y el logo degrada al nombre de la aplicación.
+
     Returns:
         ServicioMarca: servicio de marca de producción.
     """
@@ -134,9 +137,20 @@ def CrearServicioMarcaProduccion(configuracion, fabrica_cliente=CrearClienteWork
     marca = ConfiguracionMarca.DesdeConfiguracion(configuracion)
     cliente_app, sesion_sql_app = None, None
     if marca.logo is not None and marca.logo.tipo != "remoto":
-        cliente_app = fabrica_cliente()
+        try:
+            cliente_app = fabrica_cliente()
+        except Exception as excepcion:  # noqa: BLE001 - el logo nunca detiene el arranque
+            # Sin cliente de la App (por ejemplo, sin credenciales en una ejecución
+            # local) el logo local degrada al nombre de la aplicación, como exige la
+            # spec `ui-branding`. Solo se informa el tipo: el mensaje del SDK podría
+            # contener credenciales.
+            print(
+                f"[{MODULO_COMPOSICION}] No se pudo crear el cliente de la App para leer el "
+                f"logo: {type(excepcion).__name__}. Se mostrará el nombre de la aplicación.",
+                file=sys.stderr,
+            )
         id_warehouse = ResolverIdWarehouseApp(configuracion, entorno)
-        if marca.logo.tipo == "abfss" and id_warehouse is not None:
+        if cliente_app is not None and marca.logo.tipo == "abfss" and id_warehouse is not None:
             sesion_sql_app = SesionSqlRemota(
                 api_ejecucion=cliente_app.statement_execution,
                 warehouse_id=id_warehouse,

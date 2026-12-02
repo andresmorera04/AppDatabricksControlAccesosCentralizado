@@ -2,11 +2,16 @@
 
 Change `fronted-mejorado-base`. Verifican que la composición de producción:
 
-- se puede importar y construir la App sin credenciales del workspace cuando
-  el logo es remoto (servidor local de las pruebas de navegador);
+- se puede importar y construir la App sin credenciales del workspace, sea el
+  logo remoto o local: si el cliente de la App no puede crearse, el logo
+  degrada al nombre de la aplicación y la App arranca igual (spec
+  `ui-branding`, «Degradación controlada ante un logo no disponible»);
 - solo crea el cliente con la identidad de la App cuando el logo es local;
 - nunca detiene la App por un fallo de la bitácora de errores.
 """
+
+import pytest
+from fastapi.testclient import TestClient
 
 from control_accesos.api.aplicacion import CrearAplicacionDesdeConfiguracion
 from control_accesos.api.composicion import (
@@ -60,11 +65,44 @@ class FabricaContadora:
         return type("Cliente", (), {"statement_execution": object(), "files": object()})()
 
 
-def TestAplicacionDeProduccionSeConstruyeSinCredenciales():
-    """Con el archivo distribuido (logo remoto) la App arranca sin workspace."""
+# Token ficticio con la forma de uno de Databricks. Se arma al ejecutar para que el
+# archivo no contenga ninguna cadena con forma de secreto (escáneres de secretos).
+SECRETO_EN_ERROR = "dapi" + "0123456789abcdef" * 2
+
+
+@pytest.fixture
+def sin_credenciales(monkeypatch, tmp_path):
+    """Entorno sin ninguna credencial de Databricks (ni variables ni perfiles del CLI).
+
+    Sin esto la prueba dependería de que la máquina tenga `~/.databrickscfg`.
+    """
+    import os
+
+    for nombre in [n for n in os.environ if n.startswith(("DATABRICKS_", "ARM_", "AZURE_"))]:
+        monkeypatch.delenv(nombre)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(tmp_path / "no-existe.cfg"))
+
+
+def TestAplicacionDeProduccionSeConstruyeSinCredenciales(sin_credenciales):
+    """Con el archivo distribuido la App arranca sin workspace, también con el logo en un volumen."""
     aplicacion = CrearAplicacionDesdeConfiguracion()
 
-    assert aplicacion is not None
+    cliente = TestClient(aplicacion, raise_server_exceptions=False)
+    assert cliente.get("/api/salud").status_code == 200
+
+
+def TestLogoLocalConClienteQueNoPuedeCrearseDegradaSinDetenerElArranque(capsys):
+    """Si el cliente de la App no puede crearse, el logo local degrada y la marca sigue disponible."""
+    fabrica = FabricaContadora(error=ValueError(f"sin credenciales Authorization: Bearer {SECRETO_EN_ERROR}"))
+
+    servicio = CrearServicioMarcaProduccion(
+        _Configuracion("/Volumes/c/e/v/logo.png"), fabrica_cliente=fabrica, entorno={}
+    )
+
+    assert servicio.Tema()["colores"]["primario"]["base"] == "#1F5F8B"
+    assert servicio.Logo().disponible is False
+    assert SECRETO_EN_ERROR not in capsys.readouterr().err
 
 
 def TestLogoRemotoNoCreaClienteDeLaApp():
@@ -133,8 +171,8 @@ def TestRegistradorConClienteQueFallaNoDetieneLaApp(capsys):
     assert fabrica.llamadas == 1
 
 
-def TestArchivoDistribuidoUsaLaConfiguracionReal():
-    """La composición acepta la configuración real del proyecto."""
+def TestArchivoDistribuidoUsaLaConfiguracionReal(sin_credenciales):
+    """La composición acepta la configuración real del proyecto, sin credenciales."""
     servicio = CrearServicioMarcaProduccion(ConfiguracionApp.Cargar(), entorno={})
 
     assert servicio.Tema()["colores"]["primario"]["base"] == "#1F5F8B"

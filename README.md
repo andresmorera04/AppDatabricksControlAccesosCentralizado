@@ -462,7 +462,8 @@ La paleta pasa la validación de contraste sin ajustes (texto sobre el primario
 `/Volumes/control/data/vl_apps_control/securitymanager/logo/logo.svg` (la copia
 versionada está en `results/fronted-mejorado-base/uso_real_free/logo_ejemplo.svg`);
 el service principal de la App necesita `USE CATALOG`, `USE SCHEMA` y
-`READ VOLUME` para leerlo. En un workspace donde esa ruta no exista, la App
+`READ VOLUME` para leerlo. Si la ruta no existe en el workspace, o si la App
+se ejecuta sin credenciales (por ejemplo, en local), arranca igualmente y
 muestra el nombre de la aplicación en lugar del logo. Familia `Inter`
 empaquetada en el frontend. Todo es editable en `config/app_properties.json`.
 
