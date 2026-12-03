@@ -156,3 +156,10 @@
   }
 }
 
+
+/* Variante real del objeto (fronted-mejorado-seleccion). */
+.variante {
+  display: block;
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-texto-secundario);
+}

@@ -15,14 +15,14 @@ Fila presentada (modelo de vista):
 - motivo de insuficiencia por campo (privilegio requerido y faltante).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from control_accesos.dominio.enumeraciones import EstadoItem
 from control_accesos.pipeline.reportador import (
     TRAZABILIDAD_ITINERARIO_BLOQUEADO,
 )
-from control_accesos.dominio.modelos import ResultadoItem
+from control_accesos.dominio.modelos import Principal, ResultadoItem
 
 # Identificador del módulo para trazas y mensajes (convención del proyecto).
 MODULO_PRESENTADOR = "ui.presentador"
@@ -94,6 +94,9 @@ class FilaPresentacion:
             ejecutable cuando la decisión está delegada; nunca bloquea.
         motivo (str | None): explicación en español de un ítem no otorgado, con
             objeto, operación y causa; distingue autoridad de fallo técnico.
+        principal_etiqueta (str | None): etiqueta del principal para la vista
+            (`Client Id (Display Name)` en los service principals; change
+            `fronted-mejorado-seleccion`, tarea 4.3).
     """
 
     principal_identificador: str
@@ -108,10 +111,33 @@ class FilaPresentacion:
     privilegio_faltante: Optional[str] = None
     indicacion: Optional[str] = None
     motivo: Optional[str] = None
+    principal_etiqueta: Optional[str] = None
 
 
 class PresentadorGrantsUi:
-    """Transforma previsualización y reporte en filas para la vista."""
+    """Transforma previsualización y reporte en filas para la vista.
+
+    Attributes:
+        etiquetador_principales (EtiquetadorPrincipales | None): presentador
+            único de la etiqueta de los principals; sin él, la etiqueta es el
+            identificador.
+    """
+
+    def __init__(self, etiquetador_principales=None):
+        self._etiquetador_principales = etiquetador_principales
+
+    def _ConEtiquetas(self, filas):
+        """Añade a cada fila la etiqueta de su principal (una petición por presentación)."""
+        filas = tuple(filas)
+        principales = [Principal(identificador=f.principal_identificador, tipo=f.principal_tipo) for f in filas]
+        if self._etiquetador_principales is None or not filas:
+            etiquetas = {}
+        else:
+            etiquetas = self._etiquetador_principales.EtiquetasDe(list(dict.fromkeys(principales)))
+        return tuple(
+            replace(fila, principal_etiqueta=etiquetas.get(principal, fila.principal_identificador))
+            for fila, principal in zip(filas, principales)
+        )
 
     def PresentarPrevisualizacion(self, clasificacion):
         """Presenta el split de pre-flight (ejecutables y bloqueados).
@@ -147,7 +173,7 @@ class PresentadorGrantsUi:
                 self._FilaDesdeResultado(resultado, motivo=motivo)
             )
 
-        return tuple(filas)
+        return self._ConEtiquetas(filas)
 
     def PresentarReporte(self, reporte):
         """Presenta las líneas del reporte en el orden de planificación.
@@ -159,7 +185,7 @@ class PresentadorGrantsUi:
         Returns:
             tuple[FilaPresentacion, ...]: una fila por línea, en el mismo orden.
         """
-        return tuple(
+        return self._ConEtiquetas(
             self._FilaDesdeLinea(linea) for linea in reporte.lineas
         )
 

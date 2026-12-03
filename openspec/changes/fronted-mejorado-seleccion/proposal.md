@@ -17,13 +17,14 @@ Este es el **segundo de tres changes complementarios y evolutivos**. Requiere `f
 - **BREAKING (regla de negocio):** se elimina el rechazo de la cardinalidad N a M. Se admite otorgar los mismos privilegios a N principals sobre M objetos en una sola acción, **siempre que todos los objetos sean del mismo tipo de objeto** (las cuatro variantes de Tablas / Vistas cuentan como un mismo tipo). Mezclar tipos de objeto distintos en una acción sigue sin permitirse.
 - **Validación por nombre contra el workspace, en lote y sin el tope de la lista desplegable:** la existencia de un nombre pegado no depende de que figure entre las opciones listadas (hoy acotadas a 500).
 - **Límite de ítems por solicitud:** la interfaz avisa antes de previsualizar cuando la combinación principals × objetos × privilegios supera el límite configurado.
+- **Área de fichas con desplazamiento propio** (incremento del 2026-12-03, tras la prueba de uso real): las áreas de fichas de principals y de objetos muestran como máximo las 10 primeras fichas; a partir de la undécima, el área se limita a esa altura y muestra su propia barra de desplazamiento vertical, para que una selección N a M grande no alargue toda la pantalla. El recuento y «Quitar inválidos» quedan siempre visibles fuera del área. El máximo es configurable.
 - **TDD y suite completa** (unitarias, funcionales, de navegador, integrales y de aceptación) con salida JUnit XML en `results/fronted-mejorado-seleccion/`.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `smart-selector`: comportamiento del selector de principals y objetos: selección por casillas, búsqueda, entrada por texto y pegado, separadores, fichas con estado (validando, válida, con error, ambigua), corrección en línea, modos de selección de objetos y uso con teclado.
+- `smart-selector`: comportamiento del selector de principals y objetos: selección por casillas, búsqueda, entrada por texto y pegado, separadores, fichas con estado (validando, válida, con error, ambigua), área de fichas con desplazamiento propio a partir de un máximo visible, corrección en línea, modos de selección de objetos y uso con teclado.
 - `name-resolution`: resolución y validación en lote de nombres de principals y de objetos contra el workspace: formato exigido por tipo, normalización, existencia, tipo real del objeto, ambigüedad y visibilidad según el llamante.
 
 ### Modified Capabilities
@@ -32,11 +33,12 @@ Este es el **segundo de tres changes complementarios y evolutivos**. Requiere `f
 - `batch-grant-operations`: normalización de lotes N a M; se retira el rechazo explícito de N a M y se añaden la regla de un único tipo de objeto en lotes N a M y el límite de ítems por lote.
 - `grant-domain-model`: la solicitud de grant admite la cardinalidad N a M de un mismo tipo de objeto; se añade el grupo de tipos de objeto («Tablas / Vistas») que define qué se considera un mismo tipo.
 - `privilege-matrix`: privilegios seleccionables de un grupo de tipos de objeto (unión de los privilegios de las variantes de Tablas / Vistas).
+- `compute-grants`, `app-token-grants` y `uc-external-object-grants`: sus requisitos de cardinalidad dejan de rechazar todo N a M; lo aceptan cuando los objetos son de un mismo tipo y lo rechazan, nombrando los tipos, cuando los mezclan (hallazgo del 2026-12-02 durante la implementación, aprobado por el humano).
 
 ## Impact
 
 - **Backend nuevo:** servicio de resolución de nombres (principals y objetos), búsqueda de opciones en el servidor para listados truncados, grupo de tipos de objeto.
-- **Backend modificado:** `control_accesos/dominio/modelos.py` (`SolicitudLoteGrant`, `SolicitudGrant.CrearDesdeConjuntos`), `control_accesos/pipeline/planificador.py`, `control_accesos/ui/servicio_solicitud.py` (cardinalidad y límite), `control_accesos/matriz` (privilegios por grupo), descubridores (`descubrimiento_principales.py`, `descubrimiento_uc.py`), `control_accesos/api/` (operaciones de resolución y de búsqueda), `config/app_properties.json` (separadores, límites, tamaños de lote de validación).
+- **Backend modificado:** `control_accesos/dominio/modelos.py` (`SolicitudLoteGrant`, `SolicitudGrant.CrearDesdeConjuntos`), `control_accesos/pipeline/planificador.py`, `control_accesos/ui/servicio_solicitud.py` (cardinalidad y límite), `control_accesos/matriz` (privilegios por grupo), descubridores (`descubrimiento_principales.py`, `descubrimiento_uc.py`), `control_accesos/api/` (operaciones de resolución y de búsqueda), `config/app_properties.json` (separadores, límites, tamaños de lote de validación y máximo de fichas visibles sin desplazamiento, servido por la operación de reglas de selección).
 - **Frontend:** componente de selector inteligente, conmutador de modos, pantalla Otorgar accesos adaptada; se retira el control de tipo de principal.
 - **Pruebas:** las que afirman el rechazo de N a M y el filtro del principal por tipo cambian de expectativa; nuevas pruebas de resolución, de selector y de lotes N a M reales.
 - **Compatibilidad:** la ruta CLI/lote conserva los lotes 1 a N y N a 1 tal como están, incluida la mezcla de tipos y planos en ellos; la regla de un único tipo aplica a los lotes N a M.

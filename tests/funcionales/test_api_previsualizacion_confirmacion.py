@@ -387,3 +387,77 @@ def TestReporteConTresEstados():
 
     assert [f["estado"] for f in filas] == ["otorgado", "fallido", "privilegios_insuficientes"]
     assert filas[1]["detalle"] == "Detalle de USE CATALOG"
+
+
+# --------------------------------------------------------------------------
+# Change `fronted-mejorado-seleccion`, tarea 5.4: principals de tipos mixtos,
+# objetos con su tipo real dentro de un grupo, rechazo de tipos mezclados y
+# del exceso de ítems (design.md D9).
+# --------------------------------------------------------------------------
+
+PRINCIPALES_MIXTOS = [
+    {"tipo": "usuario", "identificador": "ana@empresa.com"},
+    {"tipo": "grupo", "identificador": "analistas"},
+    {"tipo": "service_principal", "identificador": "app-1"},
+]
+TABLAS_Y_VISTAS = [
+    {"tipo": "tabla_delta", "identificador": "ventas.core.clientes"},
+    {"tipo": "vista_sql", "identificador": "ventas.core.resumen"},
+]
+
+
+def TestPrincipalsDeTiposMixtosYObjetosDelMismoGrupo():
+    """N a M: tres principals de tipos distintos por dos objetos de «Tablas / Vistas»."""
+    entorno = MontarApi()
+    seleccion = {"principales": PRINCIPALES_MIXTOS, "objetos": TABLAS_Y_VISTAS, "privilegios": ["SELECT"]}
+
+    respuesta = _Previsualizar(entorno, seleccion)
+
+    assert respuesta.status_code == 200
+    assert len(respuesta.json()["filas"]) == 6
+    assert {f["principal_tipo"] for f in respuesta.json()["filas"]} == {"usuario", "grupo", "service_principal"}
+    assert {f["objeto_tipo"] for f in respuesta.json()["filas"]} == {"tabla_delta", "vista_sql"}
+
+
+def TestConfirmacionDeUnaSeleccionNaM():
+    entorno = MontarApi()
+    seleccion = {"principales": PRINCIPALES_MIXTOS[:2], "objetos": TABLAS_Y_VISTAS, "privilegios": ["SELECT"]}
+    identificador = _Previsualizar(entorno, seleccion).json()["id_previsualizacion"]
+
+    respuesta = _Confirmar(entorno, identificador, seleccion=seleccion)
+
+    assert respuesta.status_code == 200
+    assert len(respuesta.json()["filas"]) == 4
+
+
+def TestTiposDeObjetoMezcladosSeRechazanNombrandoLosTipos():
+    entorno = MontarApi()
+    for principales in (PRINCIPALES_MIXTOS[:1], PRINCIPALES_MIXTOS):
+        seleccion = {
+            "principales": principales,
+            "objetos": [{"tipo": "catalogo", "identificador": "ventas"}, TABLAS_Y_VISTAS[0]],
+            "privilegios": ["SELECT"],
+        }
+        respuesta = _Previsualizar(entorno, seleccion)
+        assert respuesta.status_code == 422
+        assert respuesta.json()["codigo"] == "solicitud_no_valida"
+        assert "catalogo" in respuesta.json()["mensaje"] and "tabla_delta" in respuesta.json()["mensaje"]
+    assert entorno.previsualizacion.solicitudes == []
+
+
+def TestExcesoDeItemsSeRechazaAntesDePrevisualizar():
+    entorno = MontarApi()
+    limite = entorno.configuracion.ObtenerAtributo("limite_items_por_lote")
+    cantidad = int(limite**0.5) + 1
+    seleccion = {
+        "principales": [{"tipo": "usuario", "identificador": f"u{i}@empresa.com"} for i in range(cantidad)],
+        "objetos": [{"tipo": "tabla_delta", "identificador": f"ventas.core.t{i}"} for i in range(cantidad)],
+        "privilegios": ["SELECT"],
+    }
+
+    respuesta = _Previsualizar(entorno, seleccion)
+
+    assert respuesta.status_code == 422
+    assert str(limite) in respuesta.json()["mensaje"]
+    assert str(cantidad * cantidad) in respuesta.json()["mensaje"]
+    assert entorno.previsualizacion.solicitudes == []

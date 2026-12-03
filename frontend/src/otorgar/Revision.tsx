@@ -6,6 +6,9 @@
  *   su indicación de autoridad; confirmar solo si hay ítems ejecutables.
  * - Confirmación de un solo uso: el botón se deshabilita mientras se otorga.
  * - Reporte: tabla por ítem y, en los lotes, totales por estado con ceros.
+ * - Cada principal se muestra con su etiqueta (service principals como
+ *   `Client Id (Display Name)`) y cada objeto con su variante real
+ *   (change fronted-mejorado-seleccion).
  */
 import type { FilaResultado, RespuestaConfirmacion, RespuestaPrevisualizacion } from "../datos/tiposOtorgamiento";
 import { TEXTOS } from "../textos/es";
@@ -13,6 +16,8 @@ import estilos from "./Revision.module.css";
 
 const R = TEXTOS.revision;
 const ESTADOS: Record<string, string | undefined> = R.estados;
+// Variante real de cada objeto (change fronted-mejorado-seleccion, «Reporte con la variante real»).
+const TIPOS_OBJETO: Record<string, string | undefined> = TEXTOS.tiposObjeto;
 
 export type EstadoRevision =
   | { fase: "previsualizada"; huella: string; previsualizacion: RespuestaPrevisualizacion }
@@ -48,11 +53,14 @@ function TablaResultados({ titulo, filas }: { titulo: string; filas: readonly Fi
         <tbody>
           {filas.map((fila, indice) => (
             <tr key={`${fila.principal_identificador}|${fila.privilegio}|${fila.objeto_identificador}|${indice}`}>
-              <td data-etiqueta={R.columnaPrincipal}>{fila.principal_identificador}</td>
+              <td data-etiqueta={R.columnaPrincipal}>{fila.principal_etiqueta ?? fila.principal_identificador}</td>
               <td data-etiqueta={R.columnaPrivilegio}>
                 <code>{fila.privilegio}</code>
               </td>
-              <td data-etiqueta={R.columnaObjeto}>{fila.objeto_identificador}</td>
+              <td data-etiqueta={R.columnaObjeto}>
+                {fila.objeto_identificador}
+                {TIPOS_OBJETO[fila.objeto_tipo] ? <span className={estilos.variante}>{TIPOS_OBJETO[fila.objeto_tipo]}</span> : null}
+              </td>
               <td data-etiqueta={R.columnaEstado}>
                 <span className={`${estilos.estado} ${CLASE_POR_ESTADO[fila.estado] ?? ""}`}>{ESTADOS[fila.estado] ?? fila.estado}</span>
               </td>

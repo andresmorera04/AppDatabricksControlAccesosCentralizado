@@ -38,6 +38,10 @@ MAXIMO_SONDEOS = 60
 ESTADOS_EN_CURSO = ("PENDING", "RUNNING")
 ESTADO_EXITO = "SUCCEEDED"
 
+# Tipo SQL de los parámetros con nombre: los nombres pegados siempre son texto
+# (change `fronted-mejorado-seleccion`, design.md D4).
+TIPO_PARAMETRO_TEXTO = "STRING"
+
 # Marca que sustituye al token en cualquier mensaje de error (nunca se expone
 # el secreto OBO, design.md D11).
 MARCA_TOKEN_REDACTADO = "<token_redactado>"
@@ -198,11 +202,63 @@ class SesionSqlRemota:
             ErrorEjecucionRemota: si la sentencia no termina en éxito o el
                 transporte falla; el mensaje redacta el token OBO.
         """
+        return self._Ejecutar(sentencia, argumentos_extra={})
+
+    def EjecutarParametrizado(self, sentencia, parametros):
+        """Ejecuta una sentencia con parámetros con nombre y devuelve sus filas.
+
+        Change `fronted-mejorado-seleccion` (design.md D4): los valores que
+        provienen del usuario (nombres pegados) viajan como parámetros de la
+        Statement Execution API (`:nombre` en la sentencia), nunca
+        concatenados en el texto SQL.
+
+        Args:
+            sentencia (str): sentencia con marcadores `:nombre`.
+            parametros (dict[str, str]): valor de texto de cada marcador.
+
+        Returns:
+            list[list[str]]: filas del resultado.
+
+        Raises:
+            ValueError: si algún valor no es texto.
+            ErrorEjecucionRemota: si la sentencia o el transporte fallan; el
+                mensaje redacta el token OBO.
+        """
+        for nombre, valor in parametros.items():
+            if not isinstance(valor, str):
+                raise ValueError(
+                    f"El parámetro {nombre!r} debe ser texto; se recibió {type(valor).__name__}."
+                )
+        # Importación diferida: el módulo no importa databricks-sdk al importarse.
+        from databricks.sdk.service.sql import StatementParameterListItem
+
+        lista_parametros = [
+            StatementParameterListItem(name=nombre, value=valor, type=TIPO_PARAMETRO_TEXTO)
+            for nombre, valor in parametros.items()
+        ]
+        return self._Ejecutar(sentencia, argumentos_extra={"parameters": lista_parametros})
+
+    def _Ejecutar(self, sentencia, argumentos_extra):
+        """Envía la sentencia, sondea hasta un estado terminal y devuelve las filas.
+
+        Args:
+            sentencia (str): sentencia SQL.
+            argumentos_extra (dict): argumentos adicionales de `execute_statement`
+                (por ejemplo, `parameters`).
+
+        Returns:
+            list[list[str]]: filas del resultado.
+
+        Raises:
+            ErrorEjecucionRemota: si la sentencia no termina en éxito o el
+                transporte falla; el mensaje redacta el token OBO.
+        """
         try:
             respuesta = self._api_ejecucion.execute_statement(
                 statement=sentencia,
                 warehouse_id=self._warehouse_id,
                 wait_timeout=TIEMPO_ESPERA_INICIAL,
+                **argumentos_extra,
             )
         except Exception as excepcion:  # noqa: BLE001 - se traduce y redacta
             raise ErrorEjecucionRemota(

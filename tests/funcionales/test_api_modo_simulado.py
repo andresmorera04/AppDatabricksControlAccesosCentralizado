@@ -121,3 +121,71 @@ def TestModoInactivoNoUsaPiezasSimuladas():
     nombres = {type(valor).__name__ for valor in dependencias.values()}
     assert not any("Simulad" in nombre for nombre in nombres)
     assert "fabrica_vertical" not in dependencias or dependencias["fabrica_vertical"] is None
+
+
+# --------------------------------------------------------------------------
+# Change `fronted-mejorado-seleccion`, tarea 5.6: contraparte simulada de las
+# operaciones nuevas (listado mixto truncado, resolución, búsqueda remota).
+# --------------------------------------------------------------------------
+
+
+def TestListadoMixtoDePrincipalsTruncadoConEtiquetas(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    datos = cliente.get(Ruta("ruta_principales"), headers=lectura).json()
+    assert {o["tipo"] for o in datos["opciones"]} == {"usuario", "grupo", "service_principal"}
+    assert datos["truncado"] is True
+    assert datos["tipos_fallidos"] == []
+    assert "11111111-2222-3333-4444-555555555555 (SP-Databricks-Jobs)" in [o["etiqueta"] for o in datos["opciones"]]
+
+
+def TestResolucionDePrincipalsConLosCuatroEstados(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    resultados = cliente.post(
+        Ruta("ruta_resolucion_principales"),
+        json={"nombres": ["ana.mora@empresa.com", "nadie@empresa.com", "Robot ETL", "dario.paz@empresa.com"]},
+        headers=lectura,
+    ).json()["resultados"]
+    assert [r["estado"] for r in resultados] == ["valido", "inexistente", "ambiguo", "valido"]
+    assert len(resultados[2]["candidatos"]) == 2
+
+
+def TestResolucionDeObjetosConNoVerificable(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    resultados = cliente.post(
+        Ruta("ruta_resolucion_objetos"),
+        json={
+            "grupo": "tablas_vistas",
+            "nombres": ["ventas.core.clientes", "ventas.core.nada", "inestable.core.t", "Ventas/Core/Resumen_Mensual"],
+        },
+        headers=lectura,
+    ).json()["resultados"]
+    assert [r["estado"] for r in resultados] == ["valido", "inexistente", "no_verificable", "valido"]
+    assert resultados[3]["elemento"] == {"tipo": "vista_materializada", "identificador": "ventas.core.resumen_mensual"}
+
+
+def TestResolucionDeObjetosDelPlanoDeControl(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    (resultado,) = cliente.post(
+        Ruta("ruta_resolucion_objetos"), json={"grupo": "sql_warehouse", "nombres": ["Warehouse de ventas"]}, headers=lectura
+    ).json()["resultados"]
+    assert resultado["elemento"] == {"tipo": "sql_warehouse", "identificador": "abc123def456"}
+
+
+def TestBusquedaRemotaSimulada(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    principales = cliente.get(Ruta("ruta_busqueda_principales"), params={"texto": "dario"}, headers=lectura).json()
+    assert [o["identificador"] for o in principales["opciones"]] == ["dario.paz@empresa.com"]
+    objetos = cliente.get(
+        Ruta("ruta_busqueda_objetos"),
+        params={"grupo": "tablas_vistas", "texto": "pedi", "catalogo": "ventas", "esquema": "core"},
+        headers=lectura,
+    ).json()
+    assert [o["identificador"] for o in objetos["opciones"]] == ["ventas.core.pedidos"]
+
+
+def TestListadoPorGrupoTablasVistasSimulado(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    opciones = cliente.get(
+        Ruta("ruta_objetos"), params={"grupo": "tablas_vistas", "catalogo": "ventas", "esquema": "core"}, headers=lectura
+    ).json()["opciones"]
+    assert {o["tipo"] for o in opciones} == {"tabla_delta", "streaming_table", "vista_materializada", "vista_sql"}

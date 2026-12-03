@@ -2,7 +2,9 @@
  * Pruebas de la previsualización, la confirmación y el reporte (tareas 8.3 y
  * 8.4; spec `grant-management-ui` «Previsualización del split ejecutable y
  * bloqueado», «Confirmación explícita y revalidación al ejecutar»,
- * «Resultados parciales y reporte final por ítem» y «Motivo comprensible»).
+ * «Resultados parciales y reporte final por ítem» y «Motivo comprensible»;
+ * change fronted-mejorado-seleccion, tareas 6.6 y 6.7: etiqueta de los
+ * service principals y variante real de cada objeto).
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -55,12 +57,13 @@ async function marcar(etiqueta: string, ...opciones: string[]) {
   const boton = await screen.findByRole("button", { name: new RegExp(`^${etiqueta}`) });
   await waitFor(() => expect(boton).toBeEnabled());
   await userEvent.click(boton);
-  for (const opcion of opciones) await userEvent.click(await screen.findByRole("checkbox", { name: opcion }));
+  for (const opcion of opciones) {
+    await userEvent.click(await screen.findByRole("checkbox", { name: new RegExp(`^${opcion.replace(/[.()]/g, "\\$&")}`) }));
+  }
   await userEvent.keyboard("{Escape}");
 }
 
 async function completarYPrevisualizar() {
-  await elegir(T.tipoPrincipal, "usuario");
   await marcar(T.principales, "ana@empresa.com");
   await elegir(T.tipoObjeto, "sql_warehouse");
   await marcar(T.objetos, "Warehouse de ventas (abc123)");
@@ -231,5 +234,31 @@ describe("PantallaOtorgar: revisión", () => {
 
     expect(screen.queryByRole("table", { name: R.tablaReporte })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: TEXTOS.seleccion.elegidos })).not.toBeInTheDocument();
+  });
+
+  it("la previsualización y el reporte muestran la etiqueta del service principal y la variante del objeto", async () => {
+    const sp = "11111111-2222-3333-4444-555555555555";
+    const filaSp = fila("ejecutable", "SELECT", {
+      principal_identificador: sp,
+      principal_tipo: "service_principal",
+      principal_etiqueta: `${sp} (SP-Databricks-Jobs)`,
+      objeto_identificador: "ventas.core.resumen",
+      objeto_tipo: "vista_materializada",
+    });
+    InstalarServidor({
+      "api/previsualizaciones": () => [200, { id_previsualizacion: "p1", filas: [filaSp], totales: { ejecutables: 1, bloqueados: 0 } }],
+      "api/confirmaciones": () => [200, { filas: [{ ...filaSp, estado: "otorgado" }], totales: null }],
+    });
+    RenderizarPantalla();
+    await completarYPrevisualizar();
+
+    const previsualizacion = await screen.findByRole("table", { name: R.tablaPrevisualizacion });
+    expect(within(previsualizacion).getByText(`${sp} (SP-Databricks-Jobs)`)).toBeInTheDocument();
+    expect(within(previsualizacion).getByText(TEXTOS.tiposObjeto.vista_materializada)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: R.confirmar }));
+    const reporte = await screen.findByRole("table", { name: R.tablaReporte });
+    expect(within(reporte).getByText(`${sp} (SP-Databricks-Jobs)`)).toBeInTheDocument();
+    expect(within(reporte).getByText(TEXTOS.tiposObjeto.vista_materializada)).toBeInTheDocument();
   });
 });

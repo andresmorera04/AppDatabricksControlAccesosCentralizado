@@ -135,7 +135,7 @@ def TestEscenarioSinIdentidadValida():
 def TestEscenarioSalidaConSeleccionEnCurso():
     """Scenario: Salida con selección en curso."""
     ExigirVitest(
-        "hay trabajo en curso en cuanto se elige principal, objeto o privilegio",
+        "hay trabajo en curso en cuanto hay una ficha de principal",
         "registra el trabajo en curso para el aviso de descarte",
         "con trabajo en curso pide confirmar y no navega si se cancela",
         "con trabajo en curso navega solo si se confirma el descarte",
@@ -148,7 +148,7 @@ def TestEscenarioRecargaDeUnaPantalla():
     ExigirVitest(
         "toma la ruta de la dirección, de modo que recargar conserva la pantalla",
         "abre directamente la pantalla de la dirección (recarga)",
-        "empieza vacía y sin trabajo en curso",
+        "empieza vacía, sin trabajo en curso y en el modo de exploración",
     )
     ExigirNavegador("recargar en la pantalla de otorgamiento la vuelve a mostrar sin error")
 

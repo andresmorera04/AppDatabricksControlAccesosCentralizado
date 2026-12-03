@@ -1,0 +1,289 @@
+/* Selector inteligente (fronted-mejorado-seleccion, tareas 6.2 a 6.5). Solo variables del tema. */
+.campo {
+  display: grid;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.etiqueta {
+  font-weight: var(--peso-destacado);
+}
+
+.icono {
+  display: inline-grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  border-radius: var(--radio-pequeno);
+}
+
+.icono:hover {
+  color: var(--color-texto);
+  background: var(--color-acento);
+}
+
+.disparador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--espacio-2) var(--espacio-4);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.disparador:hover:not(:disabled) {
+  border-color: var(--color-primario);
+}
+
+.disparador:disabled {
+  cursor: not-allowed;
+  color: var(--color-texto-secundario);
+  background: var(--color-superficie);
+}
+
+.panel {
+  z-index: var(--capa-dialogo);
+  width: min(32rem, calc(100vw - 2 * var(--espacio-4)));
+  padding: var(--espacio-3);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.buscador {
+  width: 100%;
+  margin-bottom: var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.lista {
+  max-height: 18rem;
+  overflow-y: auto;
+  position: relative;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 2.5rem;
+  padding: 0 var(--espacio-2);
+  border-radius: var(--radio-pequeno);
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--color-acento);
+  color: var(--color-acento-sobre);
+}
+
+.opcion input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--color-primario);
+}
+
+.espacioVirtual {
+  position: relative;
+  width: 100%;
+}
+
+.filaVirtual {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.estado {
+  margin: 0;
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  max-width: 100%;
+  padding: var(--espacio-1) var(--espacio-1) var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  background: var(--color-acento);
+  color: var(--color-acento-sobre);
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.textoFicha {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.icono {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+}
+
+.accionesLista {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-2);
+}
+
+.estadoError {
+  margin: 0;
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-error);
+}
+
+.entrada,
+.edicion {
+  width: 100%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.edicion {
+  width: auto;
+  min-width: 12rem;
+  padding: var(--espacio-1) var(--espacio-2);
+}
+
+.ayuda {
+  margin: 0;
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.recuento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  font-size: var(--tamano-texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+/* Área de fichas por encima del máximo visible (design.md D13): la altura la
+   fija el componente y el área se desplaza por sí sola; el relleno evita que
+   el contorno de foco de las fichas quede recortado. */
+.fichasDesplazables {
+  overflow-y: auto;
+  padding: var(--espacio-1);
+}
+
+.fichasVirtuales {
+  display: block;
+  position: relative;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.fichaVirtual {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.ficha {
+  flex-wrap: wrap;
+  border: var(--grosor-borde) solid transparent;
+}
+
+.ficha:focus-visible {
+  outline: var(--grosor-borde) solid var(--color-primario-enfocado);
+}
+
+.iconoEstado {
+  display: inline-grid;
+  place-items: center;
+}
+
+.textoEstado,
+.detalle,
+.motivo {
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.detalle,
+.motivo {
+  color: var(--color-texto-secundario);
+}
+
+.validando {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+}
+
+.valida .iconoEstado {
+  color: var(--color-exito);
+}
+
+.error {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  border-color: var(--color-error);
+}
+
+.error .iconoEstado {
+  color: var(--color-error);
+}
+
+.ambigua,
+.no_verificable {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  border-color: var(--color-advertencia);
+}
+
+.ambigua .iconoEstado,
+.no_verificable .iconoEstado {
+  color: var(--color-advertencia);
+}
+
+.soloLectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

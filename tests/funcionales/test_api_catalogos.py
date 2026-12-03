@@ -46,13 +46,17 @@ def TestSesionDevuelveLaIdentidadVisible():
     assert set(datos) == {"identificador", "nombre_mostrable", "tipo"}
 
 
-def TestTiposDePrincipal():
-    """Los tipos de principal son los del dominio."""
+def TestOperacionDeTiposDePrincipalRetirada():
+    """La operación de tipos de principal ya no existe (change `fronted-mejorado-seleccion`, tarea 5.7).
+
+    La interfaz dejó de pedir el tipo de principal: el selector mixto ofrece los
+    tres tipos a la vez, de modo que la operación quedó sin uso y se retira con
+    su ruta de la configuración.
+    """
     cliente, rutas, encabezados = _Montar()
 
-    datos = cliente.get(_Ruta(rutas, "ruta_tipos_principal"), headers=encabezados).json()
-
-    assert datos == {"tipos": ["usuario", "grupo", "service_principal"]}
+    assert "ruta_tipos_principal" not in rutas
+    assert cliente.get(f"{rutas['prefijo']}/tipos-principal", headers=encabezados).status_code == 404
 
 
 def TestTiposDeObjetoConPlanoYContenedores():
@@ -113,6 +117,5 @@ def TestCatalogosExigenIdentidad():
     """Estas operaciones exigen identidad como el resto."""
     cliente, rutas, _ = _Montar()
 
-    for nombre in ("ruta_tipos_principal", "ruta_tipos_objeto"):
-        assert cliente.get(_Ruta(rutas, nombre)).status_code == 401
+    assert cliente.get(_Ruta(rutas, "ruta_tipos_objeto")).status_code == 401
     assert cliente.get(_Ruta(rutas, "ruta_privilegios"), params={"tipo_objeto": "catalogo"}).status_code == 401

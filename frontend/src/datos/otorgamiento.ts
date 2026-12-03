@@ -14,9 +14,14 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { useCallback, useEffect, useRef } from "react";
 import { RUTAS_API } from "../configuracion/rutasApi";
 import { enviarJson, obtenerJson } from "./clienteApi";
+import type { ResultadoResolucionApi } from "../seleccion/fichas";
 import type {
   Contenedor,
+  DescripcionGrupoTipoObjeto,
   DescripcionTipoObjeto,
+  GrupoTipoObjeto,
+  ListadoConRecorte,
+  ReglasSeleccionApi,
   OpcionObjeto,
   OpcionPrincipal,
   RespuestaConfirmacion,
@@ -49,13 +54,6 @@ function useListado<T>(clave: QueryKey, ruta: string, parametros: Parametros, ex
 }
 
 const opciones = <T,>(cuerpo: { opciones: T[] }) => cuerpo.opciones;
-
-export function useTiposPrincipal() {
-  return useQuery({
-    queryKey: ["tipos-principal"],
-    queryFn: async ({ signal }) => (await obtenerJson<{ tipos: TipoPrincipal[] }>(RUTAS_API.tiposPrincipal, undefined, signal)).tipos,
-  });
-}
 
 export function useTiposObjeto() {
   return useQuery({
@@ -121,4 +119,80 @@ export function useConfirmar() {
     mutationFn: (datos: { id_previsualizacion: string; seleccion: SeleccionGrant }) =>
       enviarJson<RespuestaConfirmacion>(RUTAS_API.confirmacion, datos),
   });
+}
+
+/* ------------------------------------------------------------------------
+ * Selección por nombres (change fronted-mejorado-seleccion, design.md D6 y
+ * D11): grupos de tipo, privilegios por grupo, reglas, listados con aviso de
+ * recorte, resolución de nombres y búsqueda remota.
+ * --------------------------------------------------------------------- */
+
+export function useGruposTipoObjeto() {
+  return useQuery({
+    queryKey: ["grupos-tipo-objeto"],
+    queryFn: async ({ signal }) =>
+      (await obtenerJson<{ grupos: DescripcionGrupoTipoObjeto[] }>(RUTAS_API.gruposTipoObjeto, undefined, signal)).grupos,
+  });
+}
+
+export function usePrivilegiosGrupo(grupo: GrupoTipoObjeto | null) {
+  return useQuery({
+    queryKey: ["privilegios-grupo", grupo],
+    queryFn: async ({ signal }) =>
+      (await obtenerJson<{ privilegios: string[] }>(RUTAS_API.privilegiosGrupo, { grupo }, signal)).privilegios,
+    enabled: grupo !== null,
+  });
+}
+
+export function useReglasSeleccion() {
+  return useQuery({
+    queryKey: ["reglas-seleccion"],
+    queryFn: ({ signal }) => obtenerJson<ReglasSeleccionApi>(RUTAS_API.reglasSeleccion, undefined, signal),
+  });
+}
+
+const conRecorte = <T,>(cuerpo: ListadoConRecorte<T>) => cuerpo;
+
+/** Principals de los tres tipos a la vez, con recorte y fallos parciales por tipo. */
+export function usePrincipalesMixtos() {
+  return useListado<ListadoConRecorte<OpcionPrincipal>>(["principales-mixtos"], RUTAS_API.principales, {}, conRecorte, true);
+}
+
+/** Objetos de un grupo de tipo dentro de sus contenedores, con aviso de recorte. */
+export function useObjetosDelGrupo(grupo: GrupoTipoObjeto | null, catalogo: string | null, esquema: string | null, contenedores: readonly Contenedor[]) {
+  const elegidos = { catalogo, esquema };
+  const completos = grupo !== null && contenedores.every((contenedor) => Boolean(elegidos[contenedor]));
+  return useListado<ListadoConRecorte<OpcionObjeto>>(
+    ["objetos-grupo", grupo, catalogo ?? "", esquema ?? ""],
+    RUTAS_API.objetos,
+    { grupo, catalogo: contenedores.includes("catalogo") ? catalogo : null, esquema: contenedores.includes("esquema") ? esquema : null },
+    conRecorte,
+    completos,
+  );
+}
+
+export function resolverPrincipales(nombres: readonly string[]): Promise<ResultadoResolucionApi[]> {
+  return enviarJson<{ resultados: ResultadoResolucionApi[] }>(RUTAS_API.resolucionPrincipales, { nombres }).then(
+    (cuerpo) => cuerpo.resultados,
+  );
+}
+
+export function resolverObjetos(grupo: GrupoTipoObjeto, nombres: readonly string[]): Promise<ResultadoResolucionApi[]> {
+  return enviarJson<{ resultados: ResultadoResolucionApi[] }>(RUTAS_API.resolucionObjetos, { grupo, nombres }).then(
+    (cuerpo) => cuerpo.resultados,
+  );
+}
+
+export function buscarPrincipales(texto: string, senal?: AbortSignal): Promise<ListadoConRecorte<OpcionPrincipal>> {
+  return obtenerJson(RUTAS_API.busquedaPrincipales, { texto }, senal);
+}
+
+export function buscarObjetos(
+  grupo: GrupoTipoObjeto,
+  texto: string,
+  catalogo: string | null,
+  esquema: string | null,
+  senal?: AbortSignal,
+): Promise<ListadoConRecorte<OpcionObjeto>> {
+  return obtenerJson(RUTAS_API.busquedaObjetos, { grupo, texto, catalogo, esquema }, senal);
 }

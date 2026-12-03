@@ -1,7 +1,9 @@
 """Pruebas de aceptación de la capability `compute-grants`.
 
 Trazabilidad 1:1 con los escenarios del spec delta
-`openspec/changes/grants-compute/specs/compute-grants/spec.md`: cada
+`openspec/changes/grants-compute/specs/compute-grants/spec.md` (con el delta
+del change `fronted-mejorado-seleccion`: N a M de un mismo tipo aceptado y
+rechazo de N a M con tipos mezclados): cada
 `#### Scenario` tiene su prueba, con el nombre del escenario en el docstring,
 usando el canal real `CanalControlComputo` sobre un transporte que imita la
 Permissions API (sin conexión externa) y la fábrica de fixtures
@@ -530,16 +532,53 @@ def TestEscenarioFalloPuntualNoAbortaLote():
     assert estados["C-inexistente"] is EstadoItem.FALLIDO
 
 
-def TestEscenarioCardinalidadNAMRechazada():
-    """Cardinalidad N a M rechazada."""
+def TestEscenarioLoteNAMSobreObjetosDeComputoDeUnMismoTipo():
+    """Lote N a M sobre objetos de cómputo de un mismo tipo.
+
+    WHEN una solicitud incluye varios principals y varios SQL warehouses a la vez
+    THEN el lote se normaliza a un ítem por cada combinación principal, objeto y
+         privilegio, y cada ítem se ejecuta y se verifica por separado.
+    (Change `fronted-mejorado-seleccion`.)
+    """
     transporte = TransporteControlFalso()
-    with pytest.raises(ErrorDominio):
+    warehouses = [_Objeto(TipoObjeto.SQL_WAREHOUSE, "W1"), _Objeto(TipoObjeto.SQL_WAREHOUSE, "W2")]
+    for warehouse in warehouses:
+        transporte.RegistrarObjeto(warehouse)
+    principales = [_Principal("a@x.com"), _Principal("b@x.com")]
+
+    reporte = _Pipeline(transporte).ProcesarLoteDesdeEntradas(
+        principales=principales, privilegios=["CAN_USE"], objetos=warehouses
+    )
+
+    combinaciones = {(l.item.principal.identificador, l.item.objeto.identificador) for l in reporte.lineas}
+    assert combinaciones == {(p.identificador, w.identificador) for p in principales for w in warehouses}
+    assert all(l.estado is EstadoItem.OTORGADO for l in reporte.lineas)
+    # Cada ítem escribió su ACL y la verificación la releyó por separado.
+    assert len(transporte.escrituras) == 4
+    recurso = CanalControlComputo.RecursoDeTipo(TipoObjeto.SQL_WAREHOUSE)
+    for warehouse in warehouses:
+        assert transporte.lecturas.count((recurso, warehouse.identificador)) >= 2
+
+
+def TestEscenarioCardinalidadNAMRechazada():
+    """Cardinalidad N a M rechazada.
+
+    WHEN una solicitud incluye varios principals y, a la vez, cómputos clásicos y
+         SQL warehouses
+    THEN la solicitud se rechaza con un mensaje explícito que nombra los tipos
+         mezclados y no se envía llamada alguna al workspace.
+    """
+    transporte = TransporteControlFalso()
+    with pytest.raises(ErrorDominio) as error:
         _Pipeline(transporte).ProcesarLoteDesdeEntradas(
             principales=[_Principal("a@x.com"), _Principal("b@x.com")],
             privilegios=["CAN_MANAGE"],
-            objetos=[_Objeto(TipoObjeto.COMPUTO_CLASICO, "C1"), _Objeto(TipoObjeto.COMPUTO_CLASICO, "C2")],
+            objetos=[_Objeto(TipoObjeto.COMPUTO_CLASICO, "C1"), _Objeto(TipoObjeto.SQL_WAREHOUSE, "W1")],
         )
+    assert TipoObjeto.COMPUTO_CLASICO.value in str(error.value)
+    assert TipoObjeto.SQL_WAREHOUSE.value in str(error.value)
     assert transporte.escrituras == []
+    assert transporte.lecturas == []
 
 
 # --- Pruebas por entorno con restauración -------------------------------

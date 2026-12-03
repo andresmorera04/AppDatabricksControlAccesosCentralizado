@@ -30,6 +30,8 @@ from control_accesos.api.rutas_otorgamiento import RegistrarRutasOtorgamiento
 from control_accesos.api.errores import RegistrarManejadoresDeErrores
 from control_accesos.api.rutas_catalogos import RegistrarRutasCatalogos
 from control_accesos.api.rutas_descubrimiento import RegistrarRutasDescubrimiento
+from control_accesos.api.rutas_busqueda import RegistrarRutasBusqueda
+from control_accesos.api.rutas_resolucion import RegistrarRutasResolucion
 from control_accesos.api.proteccion import (
     CrearDependenciaProteccionEscritura,
     RegistrarManejadorProteccion,
@@ -154,7 +156,7 @@ def CrearAplicacion(
         configuracion
     )
 
-    RegistrarRutasCatalogos(aplicacion, rutas_api)
+    RegistrarRutasCatalogos(aplicacion, rutas_api, configuracion=configuracion)
     if fabrica_vertical is None:
         from control_accesos.ui.composicion import CrearVerticalUi
 
@@ -167,6 +169,8 @@ def CrearAplicacion(
         fabrica_vertical,
         cache_descubrimiento or CacheDescubrimiento.DesdeConfiguracion(configuracion),
     )
+    RegistrarRutasResolucion(aplicacion, rutas_api)
+    RegistrarRutasBusqueda(aplicacion, rutas_api, configuracion)
     RegistrarRutasOtorgamiento(
         aplicacion,
         rutas_api,

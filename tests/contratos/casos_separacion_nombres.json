@@ -1,0 +1,75 @@
+{
+  "descripcion": "Casos comunes de separación de nombres pegados o escritos (change fronted-mejorado-seleccion, spec smart-selector «Separadores de elementos» y «Entrada por texto y pegado»). Los evalúan SeparadorNombres (pytest) y el separador del frontend (Vitest); ambos deben producir exactamente los elementos esperados, en el mismo orden.",
+  "casos": [
+    {
+      "nombre": "separadores_mezclados",
+      "texto": "ventas.core.clientes, ventas.core.pedidos; ventas.core.facturas | ventas.core.pagos",
+      "esperado": ["ventas.core.clientes", "ventas.core.pedidos", "ventas.core.facturas", "ventas.core.pagos"]
+    },
+    {
+      "nombre": "columna_de_hoja_de_calculo_con_saltos_de_linea",
+      "texto": "ventas.core.clientes\r\nventas.core.pedidos\nventas.core.facturas\n",
+      "esperado": ["ventas.core.clientes", "ventas.core.pedidos", "ventas.core.facturas"]
+    },
+    {
+      "nombre": "fila_de_hoja_de_calculo_con_tabulaciones",
+      "texto": "ventas.core.clientes\tventas.core.pedidos\tventas.core.facturas",
+      "esperado": ["ventas.core.clientes", "ventas.core.pedidos", "ventas.core.facturas"]
+    },
+    {
+      "nombre": "el_punto_no_separa",
+      "texto": "ventas.core.clientes",
+      "esperado": ["ventas.core.clientes"]
+    },
+    {
+      "nombre": "correo_con_puntos",
+      "texto": "ana.mora@empresa.com",
+      "esperado": ["ana.mora@empresa.com"]
+    },
+    {
+      "nombre": "nombres_con_espacios",
+      "texto": "Equipo de Datos, Equipo de Riesgo",
+      "esperado": ["Equipo de Datos", "Equipo de Riesgo"]
+    },
+    {
+      "nombre": "separadores_consecutivos_y_final",
+      "texto": ",, ventas.core.clientes ;; ; ventas.core.pedidos ,|",
+      "esperado": ["ventas.core.clientes", "ventas.core.pedidos"]
+    },
+    {
+      "nombre": "repetidos_con_distinta_escritura",
+      "texto": "Ventas.Core.Clientes, ventas.core.clientes, VENTAS.CORE.CLIENTES",
+      "esperado": ["Ventas.Core.Clientes"]
+    },
+    {
+      "nombre": "acentos_graves_protegen_un_separador",
+      "texto": "`ventas`.`core`.`tabla,rara`; ventas.core.otra",
+      "esperado": ["`ventas`.`core`.`tabla,rara`", "ventas.core.otra"]
+    },
+    {
+      "nombre": "barra_inclinada_no_separa_elementos",
+      "texto": "ventas/core/facturas, ventas/core/pagos",
+      "esperado": ["ventas/core/facturas", "ventas/core/pagos"]
+    },
+    {
+      "nombre": "espacios_exteriores",
+      "texto": "   ventas.core.clientes   ",
+      "esperado": ["ventas.core.clientes"]
+    },
+    {
+      "nombre": "texto_vacio",
+      "texto": "",
+      "esperado": []
+    },
+    {
+      "nombre": "solo_separadores_y_espacios",
+      "texto": " ,\t;\n| ",
+      "esperado": []
+    },
+    {
+      "nombre": "principals_mixtos",
+      "texto": "ana.mora@empresa.com\nEquipo de Datos\taaaaaa878a67d67ad7uahudha878a687a",
+      "esperado": ["ana.mora@empresa.com", "Equipo de Datos", "aaaaaa878a67d67ad7uahudha878a687a"]
+    }
+  ]
+}

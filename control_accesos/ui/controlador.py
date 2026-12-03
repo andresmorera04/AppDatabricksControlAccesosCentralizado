@@ -25,8 +25,8 @@ Responsabilidades:
 Estado efímero por sesión: nunca guarda tokens, clientes ni credenciales.
 """
 
-from control_accesos.dominio.enumeraciones import Plano, TipoObjeto, TipoPrincipal
-from control_accesos.dominio.modelos import MAPA_TIPO_OBJETO_A_PLANO
+from control_accesos.dominio.enumeraciones import GrupoTipoObjeto, Plano, TipoObjeto, TipoPrincipal
+from control_accesos.dominio.modelos import MAPA_TIPO_OBJETO_A_PLANO, TiposDelGrupo
 from control_accesos.ui.estado_sesion import EstadoSesionGrantsUi
 from control_accesos.ui.redaccion import RedactorSecretos
 
@@ -185,6 +185,54 @@ class ControladorGrantsUi:
             self._RegistrarFalloDeDescubrimiento(excepcion)
             return ()
 
+    def ListarPrincipalesMixtos(self):
+        """Lista los tres tipos con fallo parcial por tipo (change `fronted-mejorado-seleccion`).
+
+        Returns:
+            ListadoPrincipalesMixto | None: principals, tipos fallidos y
+                recorte; None si el descubrimiento falla por completo (con el
+                error registrado).
+        """
+        try:
+            self._error_descubrimiento = None
+            return self._servicio_descubrimiento.DescubrirPrincipalesMixtos()
+        except Exception as excepcion:  # noqa: BLE001 - error de catálogo
+            self._RegistrarFalloDeDescubrimiento(excepcion)
+            return None
+
+    def UltimoListadoTruncado(self):
+        """Indica si el último listado se recortó al tope (design.md D6)."""
+        obtener = getattr(self._servicio_descubrimiento, "UltimoListadoTruncado", None)
+        return bool(obtener()) if obtener else False
+
+    def ListarObjetosDelGrupo(self, grupo):
+        """Lista los objetos de un grupo de tipo, cada uno con su tipo real.
+
+        «Tablas / Vistas» lista a la vez las cuatro variantes tabulares del
+        esquema elegido; los demás grupos equivalen a su único tipo.
+        """
+        grupo = grupo if isinstance(grupo, GrupoTipoObjeto) else GrupoTipoObjeto(grupo)
+        tipos = TiposDelGrupo(grupo)
+        if len(tipos) == 1:
+            return self.ListarObjetos(tipos[0])
+        try:
+            self._error_descubrimiento = None
+            tabulares = self._HijosConColumnas(
+                self._catalogo, self._esquema,
+                self._servicio_descubrimiento.DescubrirTablas,
+            )
+            objetos = tuple(objeto for objeto in tabulares if objeto.tipo in tipos)
+            if self._error_descubrimiento is None:
+                self._RegistrarNoDisponibles(
+                    contenedor=self._PrefijoDelContenedor(tipos[0]),
+                    disponibles={o.identificador for o in objetos},
+                    clave=lambda identificador: identificador,
+                )
+            return objetos
+        except Exception as excepcion:  # noqa: BLE001 - error de catálogo
+            self._RegistrarFalloDeDescubrimiento(excepcion)
+            return ()
+
     def ListarObjetos(self, tipo_objeto):
         """Lista los objetos del tipo indicado (plano de datos o control)."""
         try:
@@ -249,6 +297,11 @@ class ControladorGrantsUi:
             tuple[str, ...]: vacío, `("catalogo",)` o `("catalogo", "esquema")`.
         """
         return ContenedoresDelTipo(tipo_objeto)
+
+    def EtiquetaDePrincipal(self, principal):
+        """Etiqueta con la que se ofrece un principal (`Client Id (Display Name)` en los SP)."""
+        obtener = getattr(self._servicio_descubrimiento, "EtiquetaDePrincipal", None)
+        return obtener(principal) if obtener else principal.identificador
 
     def EtiquetaDe(self, objeto):
         """Texto con el que se ofrece un objeto: su nombre y su identificador."""

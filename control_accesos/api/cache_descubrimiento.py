@@ -51,13 +51,16 @@ class CacheDescubrimiento:
         """Caché con la vigencia del archivo de propiedades."""
         return cls(configuracion.ObtenerAtributo(ATRIBUTO_SEGUNDOS_VIGENCIA))
 
-    def Obtener(self, clave, calcular, forzar=False):
+    def Obtener(self, clave, calcular, forzar=False, guardar_si=None):
         """Devuelve el valor vigente de la clave o lo calcula y lo guarda.
 
         Args:
             clave (tuple): ámbito, operación y parámetros.
             calcular (callable): obtiene el valor cuando no está vigente.
             forzar (bool): vuelve a calcular aunque haya un valor vigente.
+            guardar_si (callable | None): valor -> bool; si devuelve False el
+                valor se entrega sin guardarlo (por ejemplo, un listado con
+                fallos parciales; change `fronted-mejorado-seleccion`).
 
         Returns:
             Any: valor vigente o recién calculado.
@@ -69,6 +72,8 @@ class CacheDescubrimiento:
                 if entrada is not None and ahora - entrada[0] <= self.segundos_vigencia:
                     return entrada[1]
         valor = calcular()
+        if guardar_si is not None and not guardar_si(valor):
+            return valor
         with self._candado:
             self._Purgar(ahora)
             self._entradas[clave] = (ahora, valor)

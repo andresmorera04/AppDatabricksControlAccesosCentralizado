@@ -239,3 +239,37 @@ El selector SHALL mantener la fluidez al desplazar, filtrar y seleccionar cuando
 
 - **WHEN** el usuario pega más nombres que el máximo configurado
 - **THEN** el selector no los añade e indica el máximo permitido y la cantidad recibida
+
+### Requirement: Área de fichas con desplazamiento propio
+
+El área de fichas del selector SHALL mostrar completas como máximo las fichas indicadas por el máximo configurado de fichas visibles sin desplazamiento; por encima de ese máximo SHALL limitar su altura a esas fichas y mostrar una barra de desplazamiento vertical propia, sin alargar la pantalla. El recuento y «Quitar inválidos» SHALL quedar fuera del área desplazable.
+
+#### Scenario: Hasta el máximo de fichas no hay desplazamiento
+
+- **WHEN** el área contiene diez fichas y el máximo configurado es diez
+- **THEN** las diez fichas se ven completas y el área no muestra barra de desplazamiento propia
+
+#### Scenario: Por encima del máximo aparece el desplazamiento
+
+- **WHEN** el área contiene once fichas o más y el máximo configurado es diez
+- **THEN** el área muestra completas las diez primeras, limita su altura a ellas y muestra una barra de desplazamiento vertical propia para ver las demás
+
+#### Scenario: Recuento siempre visible
+
+- **WHEN** el área de fichas tiene desplazamiento propio y hay fichas con error fuera de la parte visible
+- **THEN** el recuento de válidas y con error y la acción «Quitar inválidos» siguen visibles sin desplazar el área
+
+#### Scenario: Foco con teclado sobre una ficha oculta
+
+- **WHEN** el usuario recorre las fichas con el teclado y el foco llega a una ficha fuera de la parte visible del área
+- **THEN** el área se desplaza hasta mostrar la ficha enfocada
+
+#### Scenario: Volver por debajo del máximo
+
+- **WHEN** el usuario quita fichas hasta quedar en el máximo configurado o por debajo
+- **THEN** el área deja de mostrar la barra de desplazamiento propia y recupera su altura natural
+
+#### Scenario: Máximo tomado de la configuración
+
+- **WHEN** el máximo de fichas visibles sin desplazamiento configurado cambia
+- **THEN** el selector aplica el nuevo máximo sin cambios de código

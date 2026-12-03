@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="226" failures="0" errors="0" time="7.116811791">
+    <testsuite name="src/App.test.tsx" timestamp="2026-12-03T19:17:00.333Z" hostname="Andress-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.137190791">
+        <testcase classname="src/App.test.tsx" name="App &gt; con identidad válida muestra el menú principal y la identidad" time="0.082857541">
+        </testcase>
+        <testcase classname="src/App.test.tsx" name="App &gt; sin identidad válida explica la situación y no ofrece las funciones" time="0.014307">
+        </testcase>
+        <testcase classname="src/App.test.tsx" name="App &gt; abre directamente la pantalla de la dirección (recarga)" time="0.026746083">
+        </testcase>
+        <testcase classname="src/App.test.tsx" name="App &gt; una dirección desconocida muestra un aviso con vuelta al inicio" time="0.012180792">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/Encabezado.test.tsx" timestamp="2026-12-03T19:17:00.334Z" hostname="Andress-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.0457915">
+        <testcase classname="src/componentes/Encabezado.test.tsx" name="Encabezado &gt; muestra la identidad resuelta del llamante" time="0.038767917">
+        </testcase>
+        <testcase classname="src/componentes/Encabezado.test.tsx" name="Encabezado &gt; mientras se verifica la identidad no ofrece el menú" time="0.001371917">
+        </testcase>
+        <testcase classname="src/componentes/Encabezado.test.tsx" name="Encabezado &gt; sin identidad válida no ofrece acceso a las funciones" time="0.001379583">
+        </testcase>
+        <testcase classname="src/componentes/Encabezado.test.tsx" name="Encabezado &gt; el logo o el nombre enlazan al inicio" time="0.002294875">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/EstadoSinIdentidad.test.tsx" timestamp="2026-12-03T19:17:00.334Z" hostname="Andress-MacBook-Pro.local" tests="1" failures="0" errors="0" skipped="0" time="0.045409709">
+        <testcase classname="src/componentes/EstadoSinIdentidad.test.tsx" name="EstadoSinIdentidad &gt; explica la situación y permite reintentar" time="0.044582041">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/Logo.test.tsx" timestamp="2026-12-03T19:17:00.334Z" hostname="Andress-MacBook-Pro.local" tests="5" failures="0" errors="0" skipped="0" time="0.047151458">
+        <testcase classname="src/componentes/Logo.test.tsx" name="Logo &gt; muestra el logo remoto con su texto alternativo" time="0.039162167">
+        </testcase>
+        <testcase classname="src/componentes/Logo.test.tsx" name="Logo &gt; pide el logo local a la operación del API" time="0.001479459">
+        </testcase>
+        <testcase classname="src/componentes/Logo.test.tsx" name="Logo &gt; presenta el nombre de la aplicación cuando no hay logo" time="0.001547083">
+        </testcase>
+        <testcase classname="src/componentes/Logo.test.tsx" name="Logo &gt; presenta el nombre si la imagen no carga, sin imagen rota" time="0.003252667">
+        </testcase>
+        <testcase classname="src/componentes/Logo.test.tsx" name="Logo &gt; presenta el nombre si el tema aún no está disponible" time="0.000634958">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/MenuHamburguesa.test.tsx" timestamp="2026-12-03T19:17:00.335Z" hostname="Andress-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.27357025">
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; está cerrado al inicio" time="0.055411583">
+        </testcase>
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; al abrirse lista el inicio y las funciones" time="0.09400575">
+        </testcase>
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; destaca la pantalla actual" time="0.0175105">
+        </testcase>
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; al elegir un destino navega y se cierra" time="0.033517125">
+        </testcase>
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; se abre y se recorre con el teclado, y escape lo cierra devolviendo el foco" time="0.040058167">
+        </testcase>
+        <testcase classname="src/componentes/MenuHamburguesa.test.tsx" name="MenuHamburguesa &gt; se cierra con el botón de cerrar" time="0.031906458">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/MenuPrincipal.test.tsx" timestamp="2026-12-03T19:17:00.335Z" hostname="Andress-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.094642667">
+        <testcase classname="src/componentes/MenuPrincipal.test.tsx" name="MenuPrincipal &gt; presenta el nombre, la descripción y el título de las funciones" time="0.040344042">
+        </testcase>
+        <testcase classname="src/componentes/MenuPrincipal.test.tsx" name="MenuPrincipal &gt; ofrece Otorgar accesos con su explicación" time="0.013425667">
+        </testcase>
+        <testcase classname="src/componentes/MenuPrincipal.test.tsx" name="MenuPrincipal &gt; al elegir una función, navega a su pantalla" time="0.038327917">
+        </testcase>
+        <testcase classname="src/componentes/MenuPrincipal.test.tsx" name="MenuPrincipal &gt; sin descripción configurada no deja un párrafo vacío" time="0.001484333">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/SeleccionMultiple.test.tsx" timestamp="2026-12-03T19:17:00.335Z" hostname="Andress-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.292244041">
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; abre la lista de opciones con casillas" time="0.11644775">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; filtra las opciones con el buscador" time="0.07271">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; marca y desmarca opciones y muestra lo elegido como fichas" time="0.082614917">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; indica que está listando y no se puede abrir" time="0.009233708">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; sin opciones muestra el aviso y ninguna opción ficticia" time="0.001358125">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionMultiple.test.tsx" name="SeleccionMultiple &gt; ofrece actualizar el listado" time="0.008711042">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/componentes/SeleccionUnica.test.tsx" timestamp="2026-12-03T19:17:00.335Z" hostname="Andress-MacBook-Pro.local" tests="3" failures="0" errors="0" skipped="0" time="0.103520625">
+        <testcase classname="src/componentes/SeleccionUnica.test.tsx" name="SeleccionUnica &gt; es una lista desplegable con la indicación de elegir" time="0.098340209">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionUnica.test.tsx" name="SeleccionUnica &gt; indica que está listando y queda deshabilitada" time="0.002682209">
+        </testcase>
+        <testcase classname="src/componentes/SeleccionUnica.test.tsx" name="SeleccionUnica &gt; sin opciones muestra el aviso sin opción ficticia elegible" time="0.001506042">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/configuracion/rutasApi.test.ts" timestamp="2026-12-03T19:17:00.335Z" hostname="Andress-MacBook-Pro.local" tests="3" failures="0" errors="0" skipped="0" time="0.0014895">
+        <testcase classname="src/configuracion/rutasApi.test.ts" name="rutas del API &gt; construye las rutas de marca y logo con el prefijo configurado" time="0.000707166">
+        </testcase>
+        <testcase classname="src/configuracion/rutasApi.test.ts" name="rutas del API &gt; expone las operaciones de selección por nombres desde la configuración (fronted-mejorado-seleccion)" time="0.000146">
+        </testcase>
+        <testcase classname="src/configuracion/rutasApi.test.ts" name="rutas del API &gt; usa rutas relativas para funcionar bajo cualquier prefijo de la App" time="0.00007675">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/datos/clienteApi.test.ts" timestamp="2026-12-03T19:17:00.336Z" hostname="Andress-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.004888792">
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; obtiene JSON" time="0.002802334">
+        </testcase>
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; añade los parámetros de consulta" time="0.000305333">
+        </testcase>
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; envía las escrituras con JSON y la marca de la interfaz" time="0.0003035">
+        </testcase>
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; convierte un error uniforme del servidor en ErrorApi" time="0.000404334">
+        </testcase>
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; conserva los errores por campo de una validación" time="0.00017225">
+        </testcase>
+        <testcase classname="src/datos/clienteApi.test.ts" name="clienteApi &gt; un fallo de red o una respuesta no JSON también es un ErrorApi" time="0.000227167">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/datos/otorgamiento.test.tsx" timestamp="2026-12-03T19:17:00.336Z" hostname="Andress-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.276060542">
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; guarda un listado en la caché de la sesión" time="0.070371167">
+        </testcase>
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; la actualización manual pide actualizar=true y reemplaza lo guardado" time="0.114058833">
+        </testcase>
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; no pide esquemas sin catálogo ni objetos contenidos sin esquema" time="0.023374083">
+        </testcase>
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; pide los principals del tipo y los privilegios del tipo de objeto" time="0.061928291">
+        </testcase>
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; previsualizar envía la selección y devuelve el identificador" time="0.002013416">
+        </testcase>
+        <testcase classname="src/datos/otorgamiento.test.tsx" name="capa de datos de Otorgar accesos &gt; confirmar devuelve el error uniforme como ErrorApi" time="0.003292709">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/estilos/sinLiterales.test.ts" timestamp="2026-12-03T19:17:00.336Z" hostname="Andress-MacBook-Pro.local" tests="27" failures="0" errors="0" skipped="0" time="0.006114083">
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; hay al menos una hoja de estilo que revisar" time="0.001380083">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../App.module.css no contiene colores literales" time="0.000589">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../App.module.css solo declara familias tipográficas con variables del tema" time="0.0001605">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/Encabezado.module.css no contiene colores literales" time="0.000338208">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/Encabezado.module.css solo declara familias tipográficas con variables del tema" time="0.000147875">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/EstadoSinIdentidad.module.css no contiene colores literales" time="0.000107375">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/EstadoSinIdentidad.module.css solo declara familias tipográficas con variables del tema" time="0.00007125">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/Logo.module.css no contiene colores literales" time="0.000097">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/Logo.module.css solo declara familias tipográficas con variables del tema" time="0.000128417">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/MenuHamburguesa.module.css no contiene colores literales" time="0.000283292">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/MenuHamburguesa.module.css solo declara familias tipográficas con variables del tema" time="0.000199417">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/MenuPrincipal.module.css no contiene colores literales" time="0.000106792">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/MenuPrincipal.module.css solo declara familias tipográficas con variables del tema" time="0.000049166">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/SeleccionMultiple.module.css no contiene colores literales" time="0.000186">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/SeleccionMultiple.module.css solo declara familias tipográficas con variables del tema" time="0.000047792">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/SeleccionUnica.module.css no contiene colores literales" time="0.000104875">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../componentes/SeleccionUnica.module.css solo declara familias tipográficas con variables del tema" time="0.000047125">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ./base.css no contiene colores literales" time="0.000100291">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ./base.css solo declara familias tipográficas con variables del tema" time="0.00006975">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../navegacion/navegacion.module.css no contiene colores literales" time="0.000059083">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../navegacion/navegacion.module.css solo declara familias tipográficas con variables del tema" time="0.000039458">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../otorgar/PantallaOtorgar.module.css no contiene colores literales" time="0.000064208">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../otorgar/PantallaOtorgar.module.css solo declara familias tipográficas con variables del tema" time="0.0000505">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../otorgar/Revision.module.css no contiene colores literales" time="0.000069667">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../otorgar/Revision.module.css solo declara familias tipográficas con variables del tema" time="0.000038875">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../seleccion/SelectorInteligente.module.css no contiene colores literales" time="0.000119792">
+        </testcase>
+        <testcase classname="src/estilos/sinLiterales.test.ts" name="hojas de estilo sin literales de marca &gt; ../seleccion/SelectorInteligente.module.css solo declara familias tipográficas con variables del tema" time="0.000031084">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/navegacion/funciones.test.ts" timestamp="2026-12-03T19:17:00.337Z" hostname="Andress-MacBook-Pro.local" tests="5" failures="0" errors="0" skipped="0" time="0.002322875">
+        <testcase classname="src/navegacion/funciones.test.ts" name="registro de funciones &gt; ofrece la función Otorgar accesos" time="0.000971583">
+        </testcase>
+        <testcase classname="src/navegacion/funciones.test.ts" name="registro de funciones &gt; cada entrada tiene nombre, descripción y ruta no vacíos" time="0.00039075">
+        </testcase>
+        <testcase classname="src/navegacion/funciones.test.ts" name="registro de funciones &gt; los textos de cada entrada provienen del catálogo" time="0.000100209">
+        </testcase>
+        <testcase classname="src/navegacion/funciones.test.ts" name="registro de funciones &gt; las rutas son únicas y distintas del inicio" time="0.000116333">
+        </testcase>
+        <testcase classname="src/navegacion/funciones.test.ts" name="registro de funciones &gt; resuelve la ruta de una función por su identificador" time="0.000088791">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/navegacion/navegacion.test.tsx" timestamp="2026-12-03T19:17:00.338Z" hostname="Andress-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.14381875">
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; normaliza la ruta: vacía o raíz es el inicio" time="0.001330041">
+        </testcase>
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; toma la ruta de la dirección, de modo que recargar conserva la pantalla" time="0.0103755">
+        </testcase>
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; sigue los cambios de la dirección (atrás y adelante del navegador)" time="0.002356125">
+        </testcase>
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; sin trabajo en curso navega directamente" time="0.054632083">
+        </testcase>
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; con trabajo en curso pide confirmar y no navega si se cancela" time="0.048399958">
+        </testcase>
+        <testcase classname="src/navegacion/navegacion.test.tsx" name="navegación &gt; con trabajo en curso navega solo si se confirma el descarte" time="0.025453333">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/otorgar/PantallaOtorgar.revision.test.tsx" timestamp="2026-12-03T19:17:00.338Z" hostname="Andress-MacBook-Pro.local" tests="11" failures="0" errors="0" skipped="0" time="2.224392041">
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; previsualiza ejecutables y bloqueados con su motivo y su indicación" time="0.436416208">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; si todo queda bloqueado no ofrece confirmar y lo explica" time="0.222751708">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; cambiar la selección tras previsualizar retira la previsualización" time="0.254926584">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; confirmar ejecuta una sola vez y presenta el reporte" time="0.284036625">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; cada celda de las tablas lleva el nombre de su columna para la vista de teléfono" time="0.245497417">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; una previsualización que ya no es vigente se avisa y se retira" time="0.197123875">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; un objeto que desapareció antes de confirmar se nombra en el aviso" time="0.135004458">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; una selección que el servidor rechaza se explica en español" time="0.104880583">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; el reporte de un lote muestra los totales por estado, incluidos los ceros" time="0.117967042">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; nueva solicitud limpia la selección y el reporte" time="0.117741083">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.revision.test.tsx" name="PantallaOtorgar: revisión &gt; la previsualización y el reporte muestran la etiqueta del service principal y la variante del objeto" time="0.1068845">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/otorgar/PantallaOtorgar.seleccion.test.tsx" timestamp="2026-12-03T19:17:00.338Z" hostname="Andress-MacBook-Pro.local" tests="23" failures="0" errors="0" skipped="0" time="2.111115083">
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="PantallaOtorgar: selección &gt; presenta los pasos con su título" time="0.083122583">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="PantallaOtorgar: selección &gt; los objetos siguen encima de los privilegios" time="0.005497709">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="PantallaOtorgar: selección &gt; registra el trabajo en curso para el aviso de descarte" time="0.144667958">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="PantallaOtorgar: selección &gt; previsualizar está deshabilitado hasta completar la selección" time="0.2310065">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; no pide el tipo de principal y la lista ofrece los tres tipos identificados" time="0.032628583">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; una selección mixta envía el tipo real de cada principal" time="0.236487666">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; los principals pegados de tipos distintos se validan en una consulta y quedan con su tipo" time="0.025311708">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; un workspace sin principals lo indica y no permite previsualizar" time="0.015990167">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; un tipo que no se pudo listar se avisa sin ocultar los demás" time="0.013212417">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; un fallo de descubrimiento se muestra y deshabilita la previsualización" time="0.013905542">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.6 principals de tipos mixtos &gt; con el listado truncado busca en el servidor" time="0.058219083">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; ofrece «Tablas / Vistas» y no las cuatro variantes por separado" time="0.023435667">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; empieza en «Explorar por catálogo» con la cascada y lista las variantes con su indicación" time="0.114838833">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; los privilegios del grupo elegido no esperan al listado de objetos" time="0.099826083">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; un contenedor vacío lo avisa sin opción ficticia" time="0.069808458">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; conserva objetos de varios esquemas y al cambiar de catálogo" time="0.238662667">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; pegar nombres completos cambia al modo de nombres, lo avisa y combina con lo explorado" time="0.160839833">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; un tipo sin contenedor no muestra el conmutador y lista directamente" time="0.056776333">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.7 grupos de tipo, modos y objetos entre contenedores &gt; cambiar el grupo descarta objetos y privilegios" time="0.088848">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.8 bloqueos de la previsualización &gt; con fichas con error no previsualiza, indica cuántas y ofrece quitarlas" time="0.112979375">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.8 bloqueos de la previsualización &gt; espera a que termine la validación antes de previsualizar" time="0.100515">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.8 bloqueos de la previsualización &gt; avisa del exceso de ítems con el límite y la cantidad, y no previsualiza" time="0.101941125">
+        </testcase>
+        <testcase classname="src/otorgar/PantallaOtorgar.seleccion.test.tsx" name="6.8 bloqueos de la previsualización &gt; el máximo de fichas visibles llega desde las reglas servidas a principals y objetos" time="0.080828584">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/otorgar/seleccion.test.ts" timestamp="2026-12-03T19:17:00.339Z" hostname="Andress-MacBook-Pro.local" tests="16" failures="0" errors="0" skipped="0" time="0.004316333">
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; empieza vacía, sin trabajo en curso y en el modo de exploración" time="0.000813792">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; envía al API el tipo real de cada principal y de cada objeto" time="0.000508375">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; las fichas que no son válidas no se envían" time="0.000404625">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; cambiar el grupo de tipo descarta contenedores, objetos, privilegios y vuelve a explorar" time="0.000351041">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; elegir el mismo grupo no descarta nada" time="0.000094">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; cambiar el catálogo descarta el esquema pero conserva los objetos de otros contenedores" time="0.000116709">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; los objetos de varios esquemas se acumulan con su nombre completo" time="0.000083417">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; cambiar de modo conserva los objetos ya elegidos" time="0.000144125">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; hay trabajo en curso en cuanto hay una ficha de principal" time="0.000068917">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; limpiar vuelve al estado inicial" time="0.000089958">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="estado de la selección &gt; la huella no depende del orden de elección" time="0.00018175">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="bloqueos de la previsualización &gt; calcula los ítems como principals × objetos × privilegios distintos" time="0.00010075">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="bloqueos de la previsualización &gt; sin bloqueos cuando todas las fichas son válidas y no se supera el límite" time="0.000105792">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="bloqueos de la previsualización &gt; las fichas con error o ambiguas bloquean e informan cuántas" time="0.000146209">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="bloqueos de la previsualización &gt; las fichas en validación piden esperar" time="0.000063583">
+        </testcase>
+        <testcase classname="src/otorgar/seleccion.test.ts" name="bloqueos de la previsualización &gt; superar el límite de ítems bloquea con el límite y la cantidad" time="0.000064292">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/pruebas/humo.test.tsx" timestamp="2026-12-03T19:17:00.340Z" hostname="Andress-MacBook-Pro.local" tests="2" failures="0" errors="0" skipped="0" time="0.088208875">
+        <testcase classname="src/pruebas/humo.test.tsx" name="infraestructura de pruebas de componentes &gt; renderiza un componente y lo encuentra por su rol accesible" time="0.050363125">
+        </testcase>
+        <testcase classname="src/pruebas/humo.test.tsx" name="infraestructura de pruebas de componentes &gt; simula la interacción del usuario y refleja el nuevo estado" time="0.037098209">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/seleccion/SelectorInteligente.test.tsx" timestamp="2026-12-03T19:17:00.340Z" hostname="Andress-MacBook-Pro.local" tests="30" failures="0" errors="0" skipped="0" time="1.086109625">
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; marca tres casillas sin cerrar la lista y las muestra como fichas" time="0.174927041">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; desmarcar quita la ficha" time="0.047205709">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; marca exactamente las opciones visibles tras filtrar y limpia la selección" time="0.097858208">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; sin coincidencias lo indica sin opción ficticia" time="0.057611542">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; con el listado truncado busca en el servidor y ofrece lo encontrado" time="0.076858833">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.2 lista con casillas y búsqueda &gt; sin recorte filtra en el navegador sin consultar al servidor" time="0.068037417">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; pegar cuatro nombres crea cuatro fichas validando y las valida en una sola consulta" time="0.016010583">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; escribir un nombre y confirmarlo con Intro crea su ficha" time="0.084506417">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; los repetidos con distinta escritura dan una sola ficha y no se duplica lo ya elegido" time="0.009289">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; el estado se distingue por icono y texto, y la no verificable no dice «no existe»" time="0.011097334">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; un pegado por encima del máximo no añade nada e indica máximo y cantidad" time="0.004346833">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.3 entrada por texto, pegado y fichas con estado &gt; un fallo de comunicación deja las fichas como no verificables" time="0.012426458">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.4 corrección y limpieza &gt; corregir una ficha con error la valida de nuevo" time="0.12213575">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.4 corrección y limpieza &gt; muestra el recuento y quita de una vez las fichas con error" time="0.038455875">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.4 corrección y limpieza &gt; en una ficha ambigua se elige el candidato" time="0.022486458">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.4 corrección y limpieza &gt; una ficha no verificable se reintenta" time="0.018010416">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; en modo de un solo elemento elegir otro sustituye al anterior" time="0.06264475">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; en modo de un solo elemento un pegado múltiple se rechaza" time="0.004015208">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; se elige una opción solo con el teclado" time="0.033140208">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; una ficha enfocada se quita con la tecla de borrado" time="0.020899292">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; anuncia cuántas fichas son válidas y cuántas tienen error" time="0.010592375">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.5 un solo elemento, teclado, anuncios y listas extensas &gt; virtualiza cientos de fichas" time="0.003598833">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; con el máximo de fichas o menos no fija altura ni se desplaza" time="0.002594083">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; por encima del máximo limita la altura a las primeras fichas y se desplaza" time="0.003249042">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; el recuento y «Quitar inválidos» quedan fuera del área desplazable" time="0.004803084">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; al enfocar una ficha oculta la desplaza hasta hacerla visible" time="0.011089042">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; al volver al máximo o por debajo libera la altura" time="0.027703">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; toma el máximo de la propiedad, que llega de las reglas servidas" time="0.009585125">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; sin máximo conserva la altura natural" time="0.027480291">
+        </testcase>
+        <testcase classname="src/seleccion/SelectorInteligente.test.tsx" name="6.12 área de fichas con desplazamiento propio &gt; con fichas virtualizadas el área tiene la altura del máximo de fichas" time="0.00189225">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/seleccion/fichas.test.ts" timestamp="2026-12-03T19:17:00.342Z" hostname="Andress-MacBook-Pro.local" tests="17" failures="0" errors="0" skipped="0" time="0.004121417">
+        <testcase classname="src/seleccion/fichas.test.ts" name="selección por casillas &gt; alternar añade y quita un elemento válido" time="0.001102416">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="selección por casillas &gt; en modo de un solo elemento el nuevo sustituye al anterior" time="0.000125791">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="agregar nombres escritos o pegados &gt; crea una ficha validando por nombre, sin duplicar las existentes" time="0.000490875">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="agregar nombres escritos o pegados &gt; en modo de un solo elemento rechaza varios nombres sin cambiar la selección" time="0.000111625">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="agregar nombres escritos o pegados &gt; en modo de un solo elemento un nombre sustituye la selección" time="0.000099292">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; cada ficha termina en su propio estado" time="0.000231584">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; formato inválido es un error y ambiguo conserva sus candidatos" time="0.000123625">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; un válido que duplica un elemento ya elegido no crea otra ficha" time="0.000096834">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; no verificable es distinto de error" time="0.000079917">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; un fallo de comunicación deja las nuevas como no verificables" time="0.000104875">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="resultados de la validación &gt; ignora los resultados de una ficha que ya no existe" time="0.000100708">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; editar una ficha con error la vuelve a validar con el nuevo texto" time="0.000097208">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; reintentar una no verificable la pone de nuevo en validación" time="0.000061166">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; elegir un candidato deja la ficha válida" time="0.000084833">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; quitar las fichas con error conserva las válidas" time="0.000063584">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; recuento de válidas y con error" time="0.000077792">
+        </testcase>
+        <testcase classname="src/seleccion/fichas.test.ts" name="corrección y limpieza &gt; las fichas no válidas bloquean la previsualización" time="0.000066583">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/seleccion/separador.test.ts" timestamp="2026-12-03T19:17:00.343Z" hostname="Andress-MacBook-Pro.local" tests="19" failures="0" errors="0" skipped="0" time="0.003552833">
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; separadores_mezclados" time="0.001099542">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; columna_de_hoja_de_calculo_con_saltos_de_linea" time="0.000134958">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; fila_de_hoja_de_calculo_con_tabulaciones" time="0.000097958">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; el_punto_no_separa" time="0.00008075">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; correo_con_puntos" time="0.00008725">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; nombres_con_espacios" time="0.00007625">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; separadores_consecutivos_y_final" time="0.000058375">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; repetidos_con_distinta_escritura" time="0.000052958">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; acentos_graves_protegen_un_separador" time="0.000073542">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; barra_inclinada_no_separa_elementos" time="0.000085458">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; espacios_exteriores" time="0.000063334">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; texto_vacio" time="0.000044375">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; solo_separadores_y_espacios" time="0.0000375">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: casos comunes del contrato &gt; principals_mixtos" time="0.000047625">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: límites &gt; acepta un pegado igual al máximo" time="0.000349875">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: límites &gt; informa el exceso con la cantidad recibida y sin fichas" time="0.00009475">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: límites &gt; los repetidos no cuentan para el máximo" time="0.000062042">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: límites &gt; usa los separadores de las reglas recibidas" time="0.000042417">
+        </testcase>
+        <testcase classname="src/seleccion/separador.test.ts" name="separador de nombres: límites &gt; un acento grave sin cerrar protege hasta el final sin perder texto" time="0.000032667">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tema/aplicarTema.test.ts" timestamp="2026-12-03T19:17:00.344Z" hostname="Andress-MacBook-Pro.local" tests="5" failures="0" errors="0" skipped="0" time="0.028118417">
+        <testcase classname="src/tema/aplicarTema.test.ts" name="aplicarTema &gt; define una variable por cada rol de color y estado" time="0.01247775">
+        </testcase>
+        <testcase classname="src/tema/aplicarTema.test.ts" name="aplicarTema &gt; define la pila tipográfica de cada rol, con su respaldo genérico" time="0.00212475">
+        </testcase>
+        <testcase classname="src/tema/aplicarTema.test.ts" name="aplicarTema &gt; ignora colores que no son hexadecimales y familias con caracteres peligrosos" time="0.00510075">
+        </testcase>
+        <testcase classname="src/tema/aplicarTema.test.ts" name="aplicarTema &gt; es idempotente: aplicar dos veces el mismo tema deja los mismos valores" time="0.005468125">
+        </testcase>
+        <testcase classname="src/tema/aplicarTema.test.ts" name="aplicarTema &gt; usa el elemento raíz del documento cuando no se indica otro" time="0.001943708">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/textos/sinTextosLiterales.test.ts" timestamp="2026-12-03T19:17:00.344Z" hostname="Andress-MacBook-Pro.local" tests="17" failures="0" errors="0" skipped="0" time="0.092661584">
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; hay componentes que revisar" time="0.001527583">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../App.tsx toma sus textos del catálogo" time="0.006839125">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/Encabezado.tsx toma sus textos del catálogo" time="0.013381709">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/EstadoSinIdentidad.tsx toma sus textos del catálogo" time="0.003295667">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/Iconos.tsx toma sus textos del catálogo" time="0.001120833">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/Logo.tsx toma sus textos del catálogo" time="0.000612708">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/MenuHamburguesa.tsx toma sus textos del catálogo" time="0.001008542">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/MenuPrincipal.tsx toma sus textos del catálogo" time="0.000783917">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/PantallaNoEncontrada.tsx toma sus textos del catálogo" time="0.000369666">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/SeleccionMultiple.tsx toma sus textos del catálogo" time="0.002272667">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../componentes/SeleccionUnica.tsx toma sus textos del catálogo" time="0.000582042">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../main.tsx toma sus textos del catálogo" time="0.000193792">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../navegacion/ProveedorNavegacion.tsx toma sus textos del catálogo" time="0.000818209">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../otorgar/PantallaOtorgar.tsx toma sus textos del catálogo" time="0.003318">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../otorgar/Revision.tsx toma sus textos del catálogo" time="0.036685459">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../otorgar/pruebas/renderizar.tsx toma sus textos del catálogo" time="0.001429833">
+        </testcase>
+        <testcase classname="src/textos/sinTextosLiterales.test.ts" name="componentes sin textos visibles literales &gt; ../seleccion/SelectorInteligente.tsx toma sus textos del catálogo" time="0.015633292">
+        </testcase>
+    </testsuite>
+</testsuites>

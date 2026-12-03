@@ -8,9 +8,12 @@ Contrato que fija esta prueba, sobre los modelos del dominio y la
 - 1 a 1 con un único privilegio o varios -> `SolicitudGrant`;
 - 1 a N (un principal, varios objetos) y N a 1 (varios principals, un objeto)
   -> `SolicitudLoteGrant`, con privilegios en forma canónica;
-- N a M se rechaza **antes de pre-flight** con `ErrorSolicitudUi`;
+- N a M de un mismo grupo de tipos -> `SolicitudLoteGrant`; N a M de tipos
+  distintos se rechaza **antes de pre-flight** con `ErrorSolicitudUi` (change
+  `fronted-mejorado-seleccion`);
 - conjuntos vacíos se rechazan con mensaje específico por conjunto;
-- un único tipo de objeto por solicitud (tipos mezclados -> error);
+- un único grupo de tipos por solicitud (grupos mezclados -> error); las
+  variantes de «Tablas / Vistas» cuentan como un mismo tipo;
 - identificadores inválidos se rechazan (principal/objeto sin identificación
   de dominio válida);
 - una combinación privilegio x tipo fuera de la matriz se rechaza con el
@@ -49,6 +52,13 @@ def _Catalogo(nombre):
 
 def _Tabla(nombre):
     return ObjetoSecurable(identificador=nombre, tipo=TipoObjeto.TABLA_DELTA)
+
+
+def _Vista(nombre):
+    """Vista SQL de prueba (variante del grupo «Tablas / Vistas»)."""
+    return ObjetoSecurable(
+        identificador=f"{CATALOGO_A}.core.{nombre}", tipo=TipoObjeto.VISTA_SQL
+    )
 
 
 def TestSolicitud1A1ConVariosPrivilegios():
@@ -93,20 +103,73 @@ def TestSolicitudNA1():
     assert len(solicitud.principales) == 2
 
 
-def TestSolicitudNAmRechazadaAntesDePreFlight():
-    """N a M se rechaza en la solicitud, antes de cualquier pre-flight."""
+def TestSolicitudNaMDeUnMismoTipoAceptada():
+    """N a M de un mismo tipo se acepta como lote (change `fronted-mejorado-seleccion`)."""
+    servicio = ServicioSolicitudGrantsUi()
+
+    solicitud = servicio.Construir(
+        [_Principal(USUARIO_UNO), _Principal(USUARIO_DOS)],
+        ["USE CATALOG"],
+        [_Catalogo(CATALOGO_A), _Catalogo(CATALOGO_B)],
+    )
+
+    assert isinstance(solicitud, SolicitudLoteGrant)
+    assert len(solicitud.NormalizarAItems()) == 4
+
+
+def TestSolicitudNaMDeTablasYVistasAceptada():
+    """Las variantes de «Tablas / Vistas» cuentan como un mismo tipo en N a M."""
+    servicio = ServicioSolicitudGrantsUi()
+
+    solicitud = servicio.Construir(
+        [_Principal(USUARIO_UNO), _Principal(USUARIO_DOS)],
+        ["SELECT"],
+        [_Tabla("t_1"), _Vista("v_1")],
+    )
+
+    assert {objeto.tipo for objeto in solicitud.objetos} == {
+        TipoObjeto.TABLA_DELTA,
+        TipoObjeto.VISTA_SQL,
+    }
+
+
+def TestSolicitudNaMDeTiposDistintosRechazadaAntesDePreFlight():
+    """Scenario: Cardinalidad N a M rechazada (tipos distintos), antes del pre-flight."""
     servicio = ServicioSolicitudGrantsUi()
 
     with pytest.raises(ErrorSolicitudUi) as informacion:
         servicio.Construir(
             [_Principal(USUARIO_UNO), _Principal(USUARIO_DOS)],
             ["SELECT"],
-            [_Catalogo(CATALOGO_A), _Catalogo(CATALOGO_B)],
+            [_Catalogo(CATALOGO_A), _Tabla("t_1")],
         )
 
-    assert "N a M" in str(informacion.value) or "fuera de alcance" in str(
-        informacion.value
+    assert "único tipo de objeto" in str(informacion.value)
+
+
+def TestPrivilegioDeUnaSolaVarianteSeAdmiteYSeResuelvePorItem():
+    """Un privilegio válido para tablas delta y no para vistas SQL no rechaza la solicitud.
+
+    Spec `grant-management-ui` - «Privilegio que no aplica a una de las
+    variantes»: la compatibilidad se resuelve por ítem en la previsualización.
+    """
+    servicio = ServicioSolicitudGrantsUi()
+
+    solicitud = servicio.Construir(
+        [_Principal()], ["MODIFY"], [_Tabla("t_1"), _Vista("v_1")]
     )
+
+    assert solicitud.privilegios == ("MODIFY",)
+
+
+def TestPrivilegioAjenoAlGrupoSeRechaza():
+    """Un privilegio que no declara ninguna variante del grupo se rechaza con la matriz."""
+    servicio = ServicioSolicitudGrantsUi()
+
+    with pytest.raises(ErrorSolicitudUi, match="USE CATALOG"):
+        servicio.Construir(
+            [_Principal()], ["USE CATALOG"], [_Tabla("t_1"), _Vista("v_1")]
+        )
 
 
 def TestConjuntosVacios():

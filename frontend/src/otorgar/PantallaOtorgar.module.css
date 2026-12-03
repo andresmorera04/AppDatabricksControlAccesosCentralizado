@@ -58,3 +58,47 @@
   justify-content: flex-end;
   gap: var(--espacio-3);
 }
+
+/* Selección por nombres (fronted-mejorado-seleccion, tareas 6.6 a 6.8). */
+.advertencia {
+  margin: 0;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-left: var(--espacio-1) solid var(--color-advertencia);
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-advertencia) 8%, var(--color-fondo));
+  color: var(--color-texto);
+  font-size: var(--tamano-texto-pequeno);
+}
+
+.alerta p {
+  margin: 0 0 var(--espacio-2);
+}
+
+.conmutador {
+  display: inline-flex;
+  align-self: end;
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+  overflow: hidden;
+}
+
+.opcionModo {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: none;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opcionModo[aria-pressed="true"] {
+  background: var(--color-primario);
+  color: var(--color-primario-sobre);
+}
+
+.opcionModo:focus-visible {
+  outline: var(--grosor-borde) solid var(--color-primario-enfocado);
+  outline-offset: calc(-1 * var(--grosor-borde));
+}

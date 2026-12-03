@@ -541,6 +541,23 @@ class SesionSparkSql:
         marco = self.sesion_spark.sql(sentencia)
         return [_FilaATexto(fila) for fila in marco.collect()]
 
+    def EjecutarParametrizado(self, sentencia, parametros):
+        """Ejecuta una sentencia con parámetros con nombre (`:nombre`).
+
+        Change `fronted-mejorado-seleccion` (design.md D4): los valores del
+        usuario viajan como argumentos con nombre de `spark.sql`, nunca
+        concatenados.
+
+        Args:
+            sentencia (str): sentencia con marcadores `:nombre`.
+            parametros (dict[str, str]): valor de cada marcador.
+
+        Returns:
+            list[list[str]]: filas del resultado convertidas a texto.
+        """
+        marco = self.sesion_spark.sql(sentencia, args=dict(parametros))
+        return [_FilaATexto(fila) for fila in marco.collect()]
+
 
 def _FilaATexto(fila):
     """Normaliza una fila (Row o secuencia) a una lista de textos.

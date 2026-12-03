@@ -56,6 +56,21 @@ class PrincipalDescubierto:
     app_id: Optional[str] = None
 
 
+@dataclass(frozen=True)
+class ListadoPrincipalesMixto:
+    """Listado de los tres tipos de principal con fallo parcial por tipo.
+
+    Attributes:
+        principales (tuple): principals obtenidos, en orden estable.
+        tipos_fallidos (tuple[TipoPrincipal, ...]): tipos que no pudieron listarse.
+        truncado (bool): si algún listado se recortó al tope configurado.
+    """
+
+    principales: tuple
+    tipos_fallidos: tuple
+    truncado: bool
+
+
 class ErrorListadoPrincipales(RuntimeError):
     """Fallo del listado SCIM con el SP, distinguible de una lista vacía.
 
@@ -90,6 +105,8 @@ class DescubridorPrincipales:
         self._validar_cliente(cliente)
         self._cliente = cliente
         self._limite = limite
+        # Indica si el último listado se recortó al tope `limite`.
+        self.ultimo_listado_truncado = False
         self._registrador_errores = registrador_errores
 
     @staticmethod
@@ -148,6 +165,36 @@ class DescubridorPrincipales:
             + self.ListarServicePrincipals()
         )
 
+    def ListarPrincipalesMixtos(self):
+        """Lista los tres tipos a la vez, con fallo parcial por tipo.
+
+        Change `fronted-mejorado-seleccion` (spec `grant-management-ui`,
+        «Fallo parcial del listado de principals»): el fallo de un tipo no
+        impide ofrecer los otros dos; se informa qué tipos fallaron y si algún
+        listado se recortó al tope.
+
+        Returns:
+            ListadoPrincipalesMixto: principals obtenidos (usuarios, grupos y
+                service principals, en ese orden), tipos fallidos y truncado.
+        """
+        principales = []
+        tipos_fallidos = []
+        truncado = False
+        for tipo, listar in (
+            (TipoPrincipal.USUARIO, self.ListarUsuarios),
+            (TipoPrincipal.GRUPO, self.ListarGrupos),
+            (TipoPrincipal.SERVICE_PRINCIPAL, self.ListarServicePrincipals),
+        ):
+            try:
+                principales.extend(listar())
+                truncado = truncado or self.ultimo_listado_truncado
+            except ErrorListadoPrincipales:
+                tipos_fallidos.append(tipo)
+        self.ultimo_listado_truncado = truncado
+        return ListadoPrincipalesMixto(
+            principales=tuple(principales), tipos_fallidos=tuple(tipos_fallidos), truncado=truncado
+        )
+
     def _Listar(self, servicio, traductor):
         """Materializa el listado caminando el iterador del servicio.
 
@@ -177,7 +224,10 @@ class DescubridorPrincipales:
             for principal in (traductor(registro) for registro in registros)
             if principal is not None
         )
-        if self._limite is not None:
+        # Change `fronted-mejorado-seleccion` (design.md D6): el recorte al
+        # tope se informa en lugar de ocurrir en silencio.
+        self.ultimo_listado_truncado = self._limite is not None and len(resultado) > self._limite
+        if self.ultimo_listado_truncado:
             return resultado[: self._limite]
         return resultado
 

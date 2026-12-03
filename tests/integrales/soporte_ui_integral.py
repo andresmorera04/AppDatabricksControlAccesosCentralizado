@@ -204,6 +204,18 @@ class _ApiBase:
         assert respuesta.status_code == 200, respuesta.text
         return respuesta.json()["privilegios"]
 
+    def Resolver(self, nombre_ruta, cuerpo):
+        """Resultados de una operación de resolución de nombres (change `fronted-mejorado-seleccion`)."""
+        respuesta = self._cliente.post(self.Ruta(nombre_ruta), json=cuerpo)
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()["resultados"]
+
+    def Listado(self, nombre_ruta, **parametros):
+        """Listado completo con su aviso de recorte (`opciones`, `truncado`)."""
+        respuesta = self._cliente.get(self.Ruta(nombre_ruta), params=parametros)
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()
+
     def PrevisualizarRespuesta(self, seleccion):
         return self._cliente.post(self.Ruta("ruta_previsualizacion"), json={"seleccion": seleccion})
 
@@ -359,6 +371,64 @@ def ObjetosUcTemporales(entorno, con_volumen=False):
         yield sesion, nombres
     finally:
         sesion.sql(f"DROP CATALOG IF EXISTS `{catalogo}` CASCADE")
+
+
+@contextmanager
+def TablasVistasTemporales(entorno, tablas_extra=0):
+    """Catálogo efímero con una tabla, una vista y una vista materializada; se elimina siempre.
+
+    Change `fronted-mejorado-seleccion` (tareas 8.1 y 8.2). No crea volúmenes
+    (ver la cuota en `ObjetosUcTemporales`). La vista materializada es
+    best-effort: si el warehouse no puede crearla, `nombres["vista_materializada"]`
+    queda en None y su motivo en `nombres["motivo_sin_mv"]`.
+
+    Args:
+        entorno (EntornoIntegral): workspace de la prueba.
+        tablas_extra (int): tablas adicionales `extra_000`… para superar topes de listado.
+
+    Yields:
+        tuple: sesión SQL y nombres calificados de lo creado.
+    """
+    sesion = SesionSqlDatabricks(
+        warehouse_id=DescubrirWarehouseServerless(entorno.perfil),
+        perfil=entorno.perfil,
+    )
+    catalogo = f"seleccion_it_{uuid.uuid4().hex[:8]}"
+    esquema = f"{catalogo}.esq_it"
+    nombres = {
+        "catalogo": catalogo,
+        "esquema": esquema,
+        "tabla": f"{esquema}.tabla_it",
+        "vista": f"{esquema}.vista_it",
+        "vista_materializada": f"{esquema}.mv_it",
+        "extras": [f"{esquema}.extra_{indice:03d}" for indice in range(tablas_extra)],
+        "motivo_sin_mv": None,
+    }
+    try:
+        sesion.sql(f"CREATE CATALOG `{catalogo}`")
+    except Exception as excepcion:  # noqa: BLE001 - workspace sin permiso
+        pytest.skip(f"No se pudo crear el catálogo de pruebas: {excepcion}")
+    try:
+        sesion.sql(f"CREATE SCHEMA `{catalogo}`.`esq_it`")
+        sesion.sql(f"CREATE TABLE {nombres['tabla']} (id INT)")
+        sesion.sql(f"CREATE VIEW {nombres['vista']} AS SELECT id FROM {nombres['tabla']}")
+        for extra in nombres["extras"]:
+            sesion.sql(f"CREATE TABLE {extra} (id INT)")
+        try:
+            sesion.sql(
+                f"CREATE MATERIALIZED VIEW {nombres['vista_materializada']} AS SELECT id FROM {nombres['tabla']}"
+            )
+        except Exception as excepcion:  # noqa: BLE001 - best-effort por tipo
+            nombres["vista_materializada"] = None
+            nombres["motivo_sin_mv"] = f"{type(excepcion).__name__}: {excepcion}"
+        yield sesion, nombres
+    finally:
+        sesion.sql(f"DROP CATALOG IF EXISTS `{catalogo}` CASCADE")
+
+
+def CatalogoExiste(sesion, catalogo):
+    """Indica si el catálogo sigue en el metastore (comprobación de residuos)."""
+    return any(fila[0] == catalogo for fila in sesion.sql("SHOW CATALOGS"))
 
 
 def TieneSelect(sesion, tabla, principal):

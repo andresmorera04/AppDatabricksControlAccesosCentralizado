@@ -3,7 +3,8 @@ uso de personal access tokens (tarea 5.2 del change `grants-apps-tokens`).
 
 Ejercitan `ProcesarLote` con `PipelineGrants` y `CanalControlComputo` sobre un
 transporte simulado: lote 1 a N sobre varias Apps con resultados parciales,
-lote N a 1 sobre tokens (varios principals sobre el singleton) y rechazo de N a M.
+lote N a 1 sobre tokens (varios principals sobre el singleton), N a M sobre Apps y
+rechazo de N a M que mezcla tipos (change `fronted-mejorado-seleccion`).
 """
 
 import pytest
@@ -159,20 +160,28 @@ class TestLoteTokensN_a_1:
 
 
 class TestRechazoNM:
-    """Rechazo explícito de solicitudes N a M (múltiples principals, múltiples objetos)."""
+    """N a M sobre Apps y tokens (change `fronted-mejorado-seleccion`, delta `app-token-grants`)."""
 
-    def TestSolicitudNMRechazadaPorDominio(self):
-        """Múltiples principals sobre múltiples objetos → ErrorDominio (N a M)."""
+    def TestSolicitudNMDeVariasAppsAceptada(self):
+        """Varios principals sobre varias Databricks Apps: un ítem por combinación."""
         sp1 = _PrincipalSP("sp-uno")
         sp2 = _PrincipalSP("sp-dos")
         apps = (_App("app-1"), _App("app-2"))
 
-        # N a M se rechaza en el constructor de SolicitudLoteGrant
+        lote = SolicitudLoteGrant(
+            principales=(sp1, sp2), privilegios=("CAN_USE",), objetos=apps
+        )
+        assert len(lote.NormalizarAItems()) == 4
+
+    def TestSolicitudNMDeAppsYTokenRechazadaPorDominio(self):
+        """N a M que mezcla Apps y el objeto USO_TOKEN → ErrorDominio con los tipos."""
         from control_accesos.dominio.errores import ErrorDominio
+
         with pytest.raises(ErrorDominio) as exc:
             SolicitudLoteGrant(
-                principales=(sp1, sp2),
+                principales=(_PrincipalSP("sp-uno"), _PrincipalSP("sp-dos")),
                 privilegios=("CAN_USE",),
-                objetos=apps,
+                objetos=(_App("app-1"), _TokenObjeto()),
             )
-        assert "N a M" in str(exc.value) or "fuera de alcance" in str(exc.value).lower()
+        assert "databricks_app" in str(exc.value)
+        assert "uso_token" in str(exc.value)

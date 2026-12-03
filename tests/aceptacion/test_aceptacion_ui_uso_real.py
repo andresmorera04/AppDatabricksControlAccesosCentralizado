@@ -14,6 +14,12 @@ esa interfaz. Cuando un escenario incluye una parte puramente visual (avisos,
 indicadores de carga, controles habilitados), la prueba verifica lo observable
 en el API y un comentario nombra la prueba del frontend (Vitest o Playwright)
 que cubre el resto.
+
+Change `fronted-mejorado-seleccion`, tarea 7.1: la cascada conserva los objetos
+de otros contenedores y admite nombres completos en el modo de nombres; el
+filtro del principal por tipo se retira y lo sustituye la selección de
+principals de tipos mixtos. Las partes visuales se exigen con
+`ExigirVitest`/`ExigirNavegador` (`_soporte_frontend`).
 """
 
 import json
@@ -27,7 +33,11 @@ RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ / "tests" / "funcionales") not in sys.path:
     sys.path.insert(0, str(RAIZ / "tests" / "funcionales"))
 
+if str(RAIZ / "tests" / "aceptacion") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "tests" / "aceptacion"))
+
 import control_accesos.ui.composicion as composicion  # noqa: E402
+from _soporte_frontend import ExigirNavegador, ExigirVitest  # noqa: E402
 from _soporte_vertical_api import (  # noqa: E402
     USUARIO,
     ClientePermisos,
@@ -1028,10 +1038,9 @@ def TestUiSeleccionDeObjetoContenido(monkeypatch, tipo):
     )
 
     assert _Identificadores(opciones) == [f"ventas.oro.{tipo}"]
-    # Sin esquema no hay listado: el objeto solo se elige de la cascada.
-    # La ausencia de campos de texto libre en la pantalla la cubre
-    # `PantallaOtorgar.seleccion.test.tsx` («la cascada aparece según se elige
-    # y no hay campos de texto libre»).
+    # Sin esquema no hay listado en la exploración; catálogo y esquema nunca se
+    # piden como texto libre por separado (el modo de nombres exige el nombre
+    # completo: «Nombre completo en el modo de nombres»).
     sin_esquema = _Listar(api, "ruta_objetos", tipo_objeto=tipo, catalogo="ventas")
     assert sin_esquema.status_code == 422
 
@@ -1056,11 +1065,13 @@ def TestUiCambioDelContenedorPadre(monkeypatch):
     assert respuesta.status_code == 409
     assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
     assert api.extremos.cliente.escrituras == []
-    # Que la pantalla descarte el esquema y los objetos y retire la
-    # confirmación lo cubren `seleccion.test.ts` y
-    # `PantallaOtorgar.seleccion.test.tsx` («cambiar el catálogo descarta el
-    # esquema y los objetos») y `PantallaOtorgar.revision.test.tsx` («cambiar
-    # la selección tras previsualizar retira la previsualización»).
+    # La pantalla descarta el esquema, conserva los objetos de otros
+    # contenedores y retira la previsualización anterior.
+    ExigirVitest(
+        "cambiar el catálogo descarta el esquema pero conserva los objetos de otros contenedores",
+        "conserva objetos de varios esquemas y al cambiar de catálogo",
+        "cambiar la selección tras previsualizar retira la previsualización",
+    )
 
 
 def TestUiContenedorSinOpciones(monkeypatch):
@@ -1091,19 +1102,101 @@ def TestUiTipoSinContenedor(monkeypatch):
     assert _Identificadores(opciones) == ["wh-1"]
 
 
-# ===================================================================== #
-# grant-management-ui: principals
-# ===================================================================== #
+def TestUiObjetosDeVariosEsquemasEnUnaMismaSeleccion(monkeypatch):
+    """Scenario: Objetos de varios esquemas en una misma selección.
 
-
-def TestUiListaFiltradaPorTipo(monkeypatch):
-    """Scenario: Lista filtrada por tipo."""
+    WHEN el usuario marca objetos de un esquema, cambia de esquema y marca otros
+    THEN la selección conserva los objetos de ambos esquemas, cada uno con su
+         nombre completo.
+    """
     api = _Api(monkeypatch)
+    seleccion = _SeleccionApi("tabla_delta", ["ventas.oro.t1", "ventas.plata.t2"], ["SELECT"])
 
-    opciones = _Opciones(api, "ruta_principales", tipo_principal="grupo")
+    filas = api.Previsualizar(seleccion).json()["filas"]
 
-    assert _Identificadores(opciones) == list(Descubrimiento.GRUPOS)
-    assert {o["tipo"] for o in opciones} == {"grupo"}
+    assert {f["objeto_identificador"] for f in filas} == {"ventas.oro.t1", "ventas.plata.t2"}
+    ExigirVitest(
+        "los objetos de varios esquemas se acumulan con su nombre completo",
+        "conserva objetos de varios esquemas y al cambiar de catálogo",
+    )
+
+
+def TestUiNombreCompletoEnElModoDeNombres():
+    """Scenario: Nombre completo en el modo de nombres.
+
+    WHEN el usuario escribe o pega el nombre completo de un objeto en el modo
+         «Escribir o pegar nombres»
+    THEN la interfaz lo admite sin pedir catálogo ni esquema por separado.
+    """
+    from fastapi.testclient import TestClient
+
+    from control_accesos.api.servidor_local import CrearAplicacionLocalSimulada
+
+    configuracion = ConfiguracionApp.Cargar()
+    rutas = configuracion.ObtenerAtributo("api")
+    marca = configuracion.ObtenerAtributo("marca_peticion_interfaz")
+    encabezados = {
+        configuracion.ObtenerAtributo("nombre_encabezado_token_obo"): "token-local-simulado",
+        marca["encabezado"]: marca["valor"],
+    }
+    cliente = TestClient(CrearAplicacionLocalSimulada())
+
+    respuesta = cliente.post(
+        f"{rutas['prefijo']}{rutas['ruta_resolucion_objetos']}",
+        json={"grupo": "tablas_vistas", "nombres": ["ventas.core.clientes", "Ventas/Core/Resumen_Mensual"]},
+        headers=encabezados,
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert [(r["estado"], r["elemento"]["identificador"]) for r in respuesta.json()["resultados"]] == [
+        ("valido", "ventas.core.clientes"),
+        ("valido", "ventas.core.resumen_mensual"),
+    ]
+    ExigirVitest("pegar nombres completos cambia al modo de nombres, lo avisa y combina con lo explorado")
+    ExigirNavegador("pegar nombres completos explorando cambia de modo, lo avisa y combina lo elegido")
+
+
+# ===================================================================== #
+# grant-management-ui: principals de tipos mixtos (change
+# `fronted-mejorado-seleccion`; se retira el filtro del principal por tipo)
+# ===================================================================== #
+
+
+class DescubrimientoMixto(Descubrimiento):
+    """Añade un service principal y el listado mixto de los tres tipos."""
+
+    SERVICE_PRINCIPAL = "11111111-2222-3333-4444-555555555555"
+
+    def DescubrirServicePrincipals(self):
+        return (Principal(self.SERVICE_PRINCIPAL, TipoPrincipal.SERVICE_PRINCIPAL),)
+
+    def DescubrirPrincipalesMixtos(self):
+        from control_accesos.canales.reales.descubrimiento_principales import ListadoPrincipalesMixto
+
+        principales = self.DescubrirUsuarios() + self.DescubrirGrupos() + self.DescubrirServicePrincipals()
+        return ListadoPrincipalesMixto(principales=principales, tipos_fallidos=(), truncado=False)
+
+    def EtiquetaDePrincipal(self, principal):
+        return principal.identificador
+
+    def UltimoListadoTruncado(self):
+        return False
+
+
+def TestUiListaConLosTresTipos(monkeypatch):
+    """Scenario: Lista con los tres tipos.
+
+    WHEN el usuario abre el selector de principals
+    THEN la lista contiene usuarios, grupos y service principals, cada uno
+         identificado con su tipo.
+    """
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoMixto())
+
+    opciones = _Opciones(api, "ruta_principales")
+
+    assert {o["tipo"] for o in opciones} == {"usuario", "grupo", "service_principal"}
+    assert DescubrimientoMixto.SERVICE_PRINCIPAL in _Identificadores(opciones)
+    ExigirVitest("no pide el tipo de principal y la lista ofrece los tres tipos identificados")
 
 
 def TestUiPrincipalElegidoUsado(monkeypatch):
@@ -1120,53 +1213,57 @@ def TestUiPrincipalElegidoUsado(monkeypatch):
     assert [f["principal_identificador"] for f in reporte["filas"]] == previa
 
 
-def TestUiCambioDelTipoDePrincipal(monkeypatch):
-    """Scenario: Cambio del tipo de principal."""
-    api = _Api(monkeypatch)
-    identificador = api.Previsualizar(SELECCION_WAREHOUSE).json()["id_previsualizacion"]
-    grupo = _SeleccionApi(
-        "sql_warehouse", ["wh-1"], ["CAN_USE"],
-        principales=("equipo",), tipo_principal="grupo",
-    )
+def TestUiSeleccionMixta(monkeypatch):
+    """Scenario: Selección mixta.
 
-    respuesta = api.Confirmar(identificador, grupo)
-
-    assert respuesta.status_code == 409
-    assert respuesta.json()["codigo"] == "previsualizacion_no_vigente"
-    assert api.extremos.cliente.escrituras == []
-    # Que la pantalla vacíe los principals elegidos lo cubre
-    # `seleccion.test.ts` («cambiar el tipo de principal descarta los
-    # principals elegidos»).
-
-
-def TestUiVariosPrincipalesSobreUnObjeto(monkeypatch):
-    """Scenario: Varios principals sobre un objeto."""
-    api = _Api(monkeypatch)
-    seleccion = _SeleccionApi(
-        "sql_warehouse", ["wh-1"], ["CAN_USE"],
-        principales=Descubrimiento.USUARIOS,
-    )
+    WHEN el usuario selecciona un usuario, un grupo y un service principal y previsualiza
+    THEN la previsualización contiene ítems para los tres principals, cada uno con su tipo.
+    """
+    api = _Api(monkeypatch, descubrimiento=DescubrimientoMixto())
+    seleccion = {
+        **SELECCION_WAREHOUSE,
+        "principales": [
+            {"tipo": "usuario", "identificador": "segundo@example.com"},
+            {"tipo": "grupo", "identificador": "equipo"},
+            {"tipo": "service_principal", "identificador": DescubrimientoMixto.SERVICE_PRINCIPAL},
+        ],
+    }
 
     filas = api.Previsualizar(seleccion).json()["filas"]
 
-    assert {f["principal_identificador"] for f in filas} == set(
-        Descubrimiento.USUARIOS
-    )
+    assert {(f["principal_identificador"], f["principal_tipo"]) for f in filas} == {
+        ("segundo@example.com", "usuario"),
+        ("equipo", "grupo"),
+        (DescubrimientoMixto.SERVICE_PRINCIPAL, "service_principal"),
+    }
+    ExigirVitest("una selección mixta envía el tipo real de cada principal")
 
 
-def TestUiTipoDePrincipalSinOpciones(monkeypatch):
-    """Scenario: Tipo de principal sin opciones."""
-    api = _Api(monkeypatch)
+def TestUiWorkspaceSinPrincipalsListables(monkeypatch):
+    """Scenario: Workspace sin principals listables.
 
-    opciones = _Opciones(api, "ruta_principales", tipo_principal="service_principal")
+    WHEN el workspace no devuelve ningún principal
+    THEN la interfaz indica que no hay opciones y no permite previsualizar con un
+         principal ficticio.
+    """
+
+    class SinPrincipales(DescubrimientoMixto):
+        USUARIOS = ()
+        GRUPOS = ()
+
+        def DescubrirServicePrincipals(self):
+            return ()
+
+    api = _Api(monkeypatch, descubrimiento=SinPrincipales())
+
+    opciones = _Opciones(api, "ruta_principales")
     respuesta = api.Previsualizar({**SELECCION_WAREHOUSE, "principales": []})
 
     assert opciones == []
     assert respuesta.status_code == 422
     assert "filas" not in respuesta.json()
     assert respuesta.json()["errores"][0]["campo"] == "seleccion.principales"
-    # El aviso «No hay principals» lo cubre `PantallaOtorgar.seleccion.test.tsx`
-    # («un tipo de principal sin opciones lo avisa»).
+    ExigirVitest("un workspace sin principals lo indica y no permite previsualizar")
 
 
 # ===================================================================== #

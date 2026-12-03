@@ -11,8 +11,8 @@ produce sentencia alguna en la sesión.
 Change `grants-uc-externos` (C6), capability `uc-external-object-grants` (spec -
 "Cardinalidades 1 a 1, 1 a N y N a 1"): los lotes sobre external locations y
 connections se normalizan a ítems atómicos con resultados parciales por ítem y
-reporte consolidado, y la cardinalidad N a M se rechaza sin ejecutar instrucción
-alguna (design D5: el pipeline y la normalización de C5 se reutilizan sin
+reporte consolidado, y la cardinalidad N a M que mezcla tipos se rechaza sin
+ejecutar instrucción alguna (change `fronted-mejorado-seleccion`; design D5: el pipeline y la normalización de C5 se reutilizan sin
 cambios; solo el canal SQL admite los dos tipos nuevos).
 
 Usa los canales simulados (patrones de C4) que imitan las respuestas reales del
@@ -406,17 +406,18 @@ class TestLoteObjetosExternos:
         assert len(fallidos) == 1
         assert fallidos[0].item.principal.identificador == "inexistente@example.com"
 
-    def TestLoteNaMSobreObjetosExternosSeRechazaSinEjecutar(self):
-        """La cardinalidad N a M sobre objetos externos se rechaza sin ejecutar.
+    def TestLoteNaMSobreObjetosExternosDeTiposDistintosSeRechazaSinEjecutar(self):
+        """N a M que mezcla external locations y connections se rechaza sin ejecutar.
 
-        WHEN una solicitud declara varios principals y varias external locations
-        THEN se rechaza con el mensaje explícito de cardinalidad N a M no
-        soportada y no se ejecuta instrucción alguna.
+        WHEN una solicitud declara varios principals y, a la vez, una external
+        location y una connection THEN se rechaza con un mensaje que nombra los
+        tipos mezclados y no se ejecuta instrucción alguna (change
+        `fronted-mejorado-seleccion`, delta `uc-external-object-grants`).
         """
         principales = [_CrearPrincipal("user1@example.com"), _CrearPrincipal()]
         objetos = [
             _CrearExternalLocation("ubicacion_pruebas_1"),
-            _CrearExternalLocation("ubicacion_pruebas_2"),
+            _CrearConnection(),
         ]
 
         canal_datos = CanalDatosSimulado()
@@ -431,8 +432,8 @@ class TestLoteObjetosExternos:
                 objetos=objetos,
             )
 
-        assert "N a M" in str(error.value)
-        assert "fuera de alcance" in str(error.value)
+        assert "external_location" in str(error.value)
+        assert "connection" in str(error.value)
         assert not canal_datos.operaciones_ejecutadas, (
             "El rechazo de la cardinalidad ocurre antes de cualquier ejecución"
         )

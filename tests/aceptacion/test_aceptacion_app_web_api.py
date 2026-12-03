@@ -247,7 +247,6 @@ def TestEscenarioLecturaSinEfectos():
     entorno = Entorno()
     lecturas = [
         ("ruta_sesion", {}),
-        ("ruta_tipos_principal", {}),
         ("ruta_tipos_objeto", {}),
         ("ruta_privilegios", {"tipo_objeto": "tabla_delta"}),
         ("ruta_principales", {"tipo_principal": "grupo"}),

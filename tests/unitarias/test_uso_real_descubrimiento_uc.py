@@ -114,3 +114,19 @@ def TestLaComposicionUsaLaSesionDelLlamante():
     )
 
     assert "sesion_sql=contexto_llamante.sesion_sql" in codigo
+
+
+def TestElRecorteAlTopeSeInforma():
+    """Change `fronted-mejorado-seleccion`, tarea 4.4: el recorte ya no es silencioso."""
+    sesion = SesionFalsa([["oro", f"v{i}"] for i in range(5)])
+    descubridor = _Descubridor(sesion, limite=2)
+    descubridor.ListarVolumenes("c", "oro")
+    assert descubridor.ultimo_listado_truncado is True
+
+    sin_recorte = _Descubridor(sesion, limite=5)
+    sin_recorte.ListarVolumenes("c", "oro")
+    assert sin_recorte.ultimo_listado_truncado is False
+
+    sin_tope = _Descubridor(sesion)
+    sin_tope.ListarVolumenes("c", "oro")
+    assert sin_tope.ultimo_listado_truncado is False

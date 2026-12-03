@@ -1,18 +1,28 @@
 """Pruebas de aceptación del capability `batch-grant-operations`.
 
 Trazabilidad 1:1 con los escenarios del spec
-`openspec/changes/grants-batch/specs/batch-grant-operations/spec.md`:
+`openspec/changes/grants-batch/specs/batch-grant-operations/spec.md`, con el
+delta del change `fronted-mejorado-seleccion` (N a M sobre un único tipo de
+objeto y límite de ítems; se retira el rechazo explícito de N a M):
 
 - Normalización de lotes a ítems atómicos:
   - Lote 1 a N normalizado por objeto y privilegio -> TestEscenarioLote1aNnormalizadoPorObjetoYPrivilegio
   - Lote N a 1 normalizado por principal y privilegio -> TestEscenarioLoteNa1NormalizadoPorPrincipalYPrivilegio
   - Lote degenerado equivalente a una solicitud 1 a 1 -> TestEscenarioLoteDegeneradoEquivalenteASolicitud1a1
+  - Lote N a M normalizado por principal, objeto y privilegio -> TestEscenarioLoteNaMNormalizadoPorPrincipalObjetoYPrivilegio
+  - Entradas repetidas en un lote -> TestEscenarioEntradasRepetidasEnUnLote
 - Validación de la solicitud por lote:
   - Lote sin principals -> TestEscenarioLoteSinPrincipals
   - Lote sin objetos -> TestEscenarioLoteSinObjetos
   - Lote sin privilegios -> TestEscenarioLoteSinPrivilegios
-- Rechazo explícito de cardinalidad N a M:
-  - Solicitud N a M rechazada con mensaje de alcance -> TestEscenarioSolicitudNaMRechazadaConMensajeDeAlcance
+- Lote N a M sobre un único tipo de objeto:
+  - Lote N a M de tablas y vistas -> TestEscenarioLoteNaMDeTablasYVistas
+  - Lote N a M de un tipo del plano de control -> TestEscenarioLoteNaMDeUnTipoDelPlanoDeControl
+  - Lote N a M con tipos distintos -> TestEscenarioLoteNaMConTiposDistintos
+  - Lote 1 a N con tipos distintos -> TestEscenarioLote1aNConTiposDistintos
+- Límite de ítems por lote:
+  - Lote dentro del límite -> TestEscenarioLoteDentroDelLimite
+  - Lote por encima del límite -> TestEscenarioLotePorEncimaDelLimite
 - Orquestación por lote sobre el pipeline:
   - Lote con objetos de distinto tipo -> TestEscenarioLoteConObjetosDeDistintoTipo
   - Lote con objetos de distinto plano -> TestEscenarioLoteConObjetosDeDistintoPlano
@@ -35,6 +45,7 @@ from control_accesos.canales.simulados.canales_simulados import (
     CanalDatosSimulado,
     EscenarioSimulacion,
 )
+from control_accesos.configuracion.configuracion_app import ConfiguracionApp
 from control_accesos.dominio.enumeraciones import EstadoItem, TipoObjeto
 from control_accesos.dominio.errores import ErrorDominio
 from control_accesos.dominio.modelos import (
@@ -176,23 +187,180 @@ def TestEscenarioLoteSinPrivilegios():
     assert "privilegio" in str(excinfo.value).lower()
 
 
-def TestEscenarioSolicitudNaMRechazadaConMensajeDeAlcance():
-    """Escenario: Solicitud N a M rechazada con mensaje de alcance.
+def _Usuarios(cantidad):
+    return [Principal(identificador=f"user{indice}@example.com", tipo="usuario") for indice in range(1, cantidad + 1)]
 
-    WHEN llega a la entrada por lote una solicitud con dos principals y dos objetos
-    THEN el sistema la rechaza con un mensaje explícito que declara la cardinalidad N a M fuera de alcance.
+
+def _Tablas(prefijo, tipo, cantidad):
+    return [ObjetoSecurable(identificador=f"ventas.core.{prefijo}{indice}", tipo=tipo) for indice in range(1, cantidad + 1)]
+
+
+def _LimiteConfigurado():
+    """Límite de ítems por lote del archivo de propiedades."""
+    return ConfiguracionApp().ObtenerAtributo("limite_items_por_lote")
+
+
+def TestEscenarioLoteNaMNormalizadoPorPrincipalObjetoYPrivilegio():
+    """Escenario: Lote N a M normalizado por principal, objeto y privilegio.
+
+    WHEN se normaliza un lote N a M con dos principals, dos privilegios y tres objetos
+    THEN produce doce ítems atómicos, recorriendo los principals en su orden de
+         entrada, dentro de cada principal los objetos y, dentro de cada objeto,
+         los privilegios.
     """
-    principales = [
-        Principal(identificador="user1@example.com", tipo="usuario"),
-        Principal(identificador="user2@example.com", tipo="usuario"),
+    principales = _Usuarios(2)
+    objetos = _Tablas("tabla", TipoObjeto.TABLA_DELTA, 3)
+    lote = SolicitudLoteGrant(principales=principales, privilegios=["SELECT", "MODIFY"], objetos=objetos)
+
+    items = lote.NormalizarAItems()
+
+    assert [(i.principal.identificador, i.objeto.identificador, i.privilegio) for i in items] == [
+        (principal.identificador, objeto.identificador, privilegio)
+        for principal in principales
+        for objeto in objetos
+        for privilegio in ("SELECT", "MODIFY")
     ]
-    objetos = [
-        ObjetoSecurable(identificador="tabla1", tipo=TipoObjeto.TABLA_DELTA),
-        ObjetoSecurable(identificador="tabla2", tipo=TipoObjeto.TABLA_DELTA),
+    assert len(items) == 12
+
+
+def TestEscenarioEntradasRepetidasEnUnLote():
+    """Escenario: Entradas repetidas en un lote.
+
+    WHEN un lote incluye dos veces el mismo principal o el mismo objeto
+    THEN la normalización produce un único ítem por cada combinación distinta.
+    """
+    principal = Principal(identificador="user1@example.com", tipo="usuario")
+    objeto = ObjetoSecurable(identificador="ventas.core.tabla1", tipo=TipoObjeto.TABLA_DELTA)
+    otro = ObjetoSecurable(identificador="ventas.core.tabla2", tipo=TipoObjeto.TABLA_DELTA)
+
+    lote = SolicitudLoteGrant(
+        principales=[principal, principal], privilegios=["SELECT"], objetos=[objeto, otro, objeto]
+    )
+
+    combinaciones = [(i.principal.identificador, i.objeto.identificador, i.privilegio) for i in lote.NormalizarAItems()]
+    assert combinaciones == [
+        ("user1@example.com", "ventas.core.tabla1", "SELECT"),
+        ("user1@example.com", "ventas.core.tabla2", "SELECT"),
     ]
+
+
+def TestEscenarioLoteNaMDeTablasYVistas():
+    """Escenario: Lote N a M de tablas y vistas.
+
+    WHEN llega un lote con cinco principals, un privilegio, cinco tablas delta y
+         dos vistas materializadas
+    THEN el sistema lo acepta y genera treinta y cinco ítems.
+    """
+    objetos = _Tablas("tabla", TipoObjeto.TABLA_DELTA, 5) + _Tablas("vista", TipoObjeto.VISTA_MATERIALIZADA, 2)
+    pipeline = PipelineGrants(canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado())
+
+    resultado = pipeline.ProcesarLoteDesdeEntradas(principales=_Usuarios(5), privilegios=["SELECT"], objetos=objetos)
+
+    assert len(resultado.lineas) == 35
+    assert {linea.item.objeto.tipo for linea in resultado.lineas} == {TipoObjeto.TABLA_DELTA, TipoObjeto.VISTA_MATERIALIZADA}
+
+
+def TestEscenarioLoteNaMDeUnTipoDelPlanoDeControl():
+    """Escenario: Lote N a M de un tipo del plano de control.
+
+    WHEN llega un lote con cuatro principals, un privilegio y dos SQL warehouses
+    THEN el sistema lo acepta y genera ocho ítems.
+    """
+    warehouses = [ObjetoSecurable(identificador=f"wh-{indice}", tipo=TipoObjeto.SQL_WAREHOUSE) for indice in (1, 2)]
+    pipeline = PipelineGrants(canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado())
+
+    resultado = pipeline.ProcesarLoteDesdeEntradas(principales=_Usuarios(4), privilegios=["CAN_USE"], objetos=warehouses)
+
+    assert len(resultado.lineas) == 8
+    assert all(linea.estado is EstadoItem.OTORGADO for linea in resultado.lineas)
+
+
+def TestEscenarioLoteNaMConTiposDistintos():
+    """Escenario: Lote N a M con tipos distintos.
+
+    WHEN llega un lote con tres principals, dos tablas delta y dos cómputos clásicos
+    THEN el sistema lo rechaza con un mensaje que nombra los tipos mezclados, sin
+         generar ítems ni ejecutar fase alguna.
+    """
+    objetos = _Tablas("tabla", TipoObjeto.TABLA_DELTA, 2) + [
+        ObjetoSecurable(identificador=f"cluster-{indice}", tipo=TipoObjeto.COMPUTO_CLASICO) for indice in (1, 2)
+    ]
+    canal_datos, canal_control = CanalDatosSimulado(), CanalControlSimulado()
+    pipeline = PipelineGrants(canal_datos=canal_datos, canal_control=canal_control)
+
     with pytest.raises(ErrorDominio) as excinfo:
-        SolicitudLoteGrant(principales=principales, privilegios=["SELECT"], objetos=objetos)
-    assert "N a M" in str(excinfo.value)
+        pipeline.ProcesarLoteDesdeEntradas(principales=_Usuarios(3), privilegios=["SELECT"], objetos=objetos)
+
+    assert TipoObjeto.TABLA_DELTA.value in str(excinfo.value)
+    assert TipoObjeto.COMPUTO_CLASICO.value in str(excinfo.value)
+    assert canal_datos.operaciones_ejecutadas == []
+    assert canal_control.operaciones_ejecutadas == []
+
+
+def TestEscenarioLote1aNConTiposDistintos():
+    """Escenario: Lote 1 a N con tipos distintos.
+
+    WHEN llega un lote 1 a N con un catálogo y una tabla delta
+    THEN el sistema lo acepta como hasta ahora y clasifica cada ítem según su
+         propio tipo.
+    """
+    objetos = [
+        ObjetoSecurable(identificador="ventas", tipo=TipoObjeto.CATALOGO),
+        ObjetoSecurable(identificador="ventas.core.tabla1", tipo=TipoObjeto.TABLA_DELTA),
+    ]
+    pipeline = PipelineGrants(canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado())
+
+    resultado = pipeline.ProcesarLoteDesdeEntradas(principales=_Usuarios(1), privilegios=["SELECT"], objetos=objetos)
+
+    por_tipo = {linea.item.objeto.tipo: linea.estado for linea in resultado.lineas}
+    assert set(por_tipo) == {TipoObjeto.CATALOGO, TipoObjeto.TABLA_DELTA}
+    # SELECT es válido para ambos tipos en la matriz: cada ítem se clasificó por su tipo.
+    assert all(estado is EstadoItem.OTORGADO for estado in por_tipo.values())
+
+
+def TestEscenarioLoteDentroDelLimite():
+    """Escenario: Lote dentro del límite.
+
+    WHEN llega un lote cuya normalización produce una cantidad de ítems igual o
+         inferior al límite
+    THEN el sistema lo acepta y lo procesa.
+    """
+    limite = _LimiteConfigurado()
+    assert isinstance(limite, int) and limite >= 4
+    pipeline = PipelineGrants(
+        canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado(), limite_items_por_lote=limite
+    )
+
+    # Exactamente el límite: un principal, un privilegio y `limite` objetos.
+    resultado = pipeline.ProcesarLoteDesdeEntradas(
+        principales=_Usuarios(1), privilegios=["SELECT"], objetos=_Tablas("tabla", TipoObjeto.TABLA_DELTA, limite)
+    )
+
+    assert len(resultado.lineas) == limite
+
+
+def TestEscenarioLotePorEncimaDelLimite():
+    """Escenario: Lote por encima del límite.
+
+    WHEN llega un lote cuya normalización produciría más ítems que el límite
+         configurado
+    THEN el sistema lo rechaza con un mensaje que indica el límite y la cantidad
+         calculada, sin generar ítems ni ejecutar fase alguna.
+    """
+    limite = _LimiteConfigurado()
+    canal_datos, canal_control = CanalDatosSimulado(), CanalControlSimulado()
+    pipeline = PipelineGrants(canal_datos=canal_datos, canal_control=canal_control, limite_items_por_lote=limite)
+    cantidad = 2 * (limite // 2 + 1)
+
+    with pytest.raises(ErrorDominio) as excinfo:
+        pipeline.ProcesarLoteDesdeEntradas(
+            principales=_Usuarios(2), privilegios=["SELECT"], objetos=_Tablas("tabla", TipoObjeto.TABLA_DELTA, limite // 2 + 1)
+        )
+
+    assert str(limite) in str(excinfo.value)
+    assert str(cantidad) in str(excinfo.value)
+    assert canal_datos.operaciones_ejecutadas == []
+    assert canal_control.operaciones_ejecutadas == []
 
 
 def TestEscenarioLoteConObjetosDeDistintoTipo():

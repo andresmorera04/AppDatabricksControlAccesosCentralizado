@@ -33,6 +33,7 @@ from control_accesos.api.esquemas import (
 )
 from control_accesos.dominio.enumeraciones import TipoObjeto
 from control_accesos.dominio.errores import ErrorDominio
+from control_accesos.dominio.modelos import ValidarLimiteItems
 from control_accesos.ui.controlador import PLANTILLA_AVISO_NO_DISPONIBLE, TIPOS_CONTENIDOS_EN_ESQUEMA
 from control_accesos.ui.servicio_solicitud import ErrorSolicitudUi
 
@@ -55,7 +56,15 @@ def _AplicarSeleccion(controlador, seleccion, limites):
     if errores:
         raise ErrorEntradaNoValida(errores)
     try:
-        controlador.AplicarSeleccion(*seleccion.ADominio())
+        principales, objetos, privilegios = seleccion.ADominio()
+        # Change `fronted-mejorado-seleccion` (D9): el tope de ítems se aplica
+        # antes de previsualizar, sobre los elementos distintos.
+        if limites.limite_items_por_lote is not None:
+            ValidarLimiteItems(
+                len(set(principales)) * len(set(objetos)) * len(set(privilegios)),
+                limites.limite_items_por_lote,
+            )
+        controlador.AplicarSeleccion(principales, objetos, privilegios)
     except ErrorDominio as excepcion:
         raise ErrorSolicitudNoValida(str(excepcion)) from excepcion
 

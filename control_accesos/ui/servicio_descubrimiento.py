@@ -19,6 +19,9 @@ incompletos (spec `grant-management-ui`). El servicio NO valida autoridad (eso
 lo hace la disponibilidad, design.md D7).
 """
 
+from dataclasses import replace
+
+from control_accesos.seleccion.etiquetas import EtiquetaDePrincipalDescubierto
 from control_accesos.canales.reales.descubrimiento_control import (
     ErrorListadoControl,
 )
@@ -73,6 +76,23 @@ class ServicioDescubrimientoUi:
         self._descubridor_control = descubridor_control
         # Nombres legibles de los objetos descubiertos en esta acción.
         self._etiquetas = {}
+        # Etiquetas de los principals descubiertos (`Client Id (Display Name)`).
+        self._etiquetas_principales = {}
+        # Si el último listado se recortó al tope (design.md D6).
+        self._ultimo_truncado = False
+
+    def UltimoListadoTruncado(self):
+        """Indica si el último listado se recortó al tope configurado."""
+        return self._ultimo_truncado
+
+    def _AnotarRecorte(self, operacion):
+        """Lee el aviso de recorte del descubridor que atendió la operación."""
+        descubridor = getattr(operacion, "__self__", None)
+        self._ultimo_truncado = bool(getattr(descubridor, "ultimo_listado_truncado", False))
+
+    def EtiquetaDePrincipal(self, principal):
+        """Etiqueta del principal descubierto (presentador único), o su identificador."""
+        return self._etiquetas_principales.get(principal, principal.identificador)
 
     def EtiquetaDe(self, objeto):
         """Nombre legible del objeto descubierto, o su identificador."""
@@ -99,6 +119,18 @@ class ServicioDescubrimientoUi:
         return self._TraducirPrincipales(
             self._DescubridorPrincipales().ListarServicePrincipals
         )
+
+    def DescubrirPrincipalesMixtos(self):
+        """Lista los tres tipos con fallo parcial por tipo (change `fronted-mejorado-seleccion`).
+
+        Returns:
+            ListadoPrincipalesMixto: con `Principal` del dominio, los tipos
+                fallidos y si el listado se recortó.
+        """
+        listado = self._DescubridorPrincipales().ListarPrincipalesMixtos()
+        principales = self._TraducirPrincipales(lambda: listado.principales)
+        self._ultimo_truncado = listado.truncado
+        return replace(listado, principales=principales)
 
     def DescubrirPrincipales(self):
         """Lista los tres tipos de principal en un solo agregado estable."""
@@ -227,11 +259,14 @@ class ServicioDescubrimientoUi:
                 f"[{MODULO_DESCUBRIMIENTO_UI}] No se pudieron descubrir los "
                 f"principals del workspace: {excepcion}"
             ) from excepcion
+        self._AnotarRecorte(operacion)
 
-        return tuple(
-            Principal(identificador=principal.identificador, tipo=principal.tipo)
-            for principal in descubiertos
-        )
+        principales = []
+        for descubierto in descubiertos:
+            principal = Principal(identificador=descubierto.identificador, tipo=descubierto.tipo)
+            self._etiquetas_principales[principal] = EtiquetaDePrincipalDescubierto(descubierto)
+            principales.append(principal)
+        return tuple(principales)
 
     def _TraducirUc(self, operacion, *argumentos):
         """Ejecuta un listado UC y traduce a `ObjetoSecurable`.
@@ -246,6 +281,7 @@ class ServicioDescubrimientoUi:
                 f"[{MODULO_DESCUBRIMIENTO_UI}] No se pudieron descubrir los "
                 f"objetos de Unity Catalog: {excepcion}"
             ) from excepcion
+        self._AnotarRecorte(operacion)
 
         return tuple(
             ObjetoSecurable(identificador=objeto.identificador, tipo=objeto.tipo)
@@ -265,6 +301,7 @@ class ServicioDescubrimientoUi:
                 f"[{MODULO_DESCUBRIMIENTO_UI}] No se pudieron descubrir los "
                 f"objetos del plano de control: {excepcion}"
             ) from excepcion
+        self._AnotarRecorte(operacion)
 
         objetos = []
         for descubierto in descubiertos:

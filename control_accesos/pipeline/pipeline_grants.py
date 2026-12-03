@@ -104,6 +104,7 @@ class PipelineGrants:
         identidad_ejecucion=None,
         politicas=None,
         usa_credencial_llamante=None,
+        limite_items_por_lote=None,
     ):
         """Inicializa el pipeline con sus dependencias inyectadas.
 
@@ -151,6 +152,9 @@ class PipelineGrants:
             usa_credencial_llamante (Callable[[ObjetoSecurable], bool] | None):
                 indica, en modo broker, si el objeto se escribe con la credencial
                 del llamante. None: solo el plano de datos.
+            limite_items_por_lote (int | None): límite de ítems de un lote
+                (`limite_items_por_lote` de la configuración, change
+                `fronted-mejorado-seleccion`); None no aplica límite.
 
         Raises:
             ErrorDominio: si alguno de los canales no implementa el contrato
@@ -158,7 +162,7 @@ class PipelineGrants:
         """
         # Las fases se componen aquí; cada una recibe lo que necesita y el
         # orquestador solo las secuencia (una fase = una clase, design.md D5).
-        self._planificador = Planificador()
+        self._planificador = Planificador(limite_items_por_lote=limite_items_por_lote)
         self._pre_flight = PreFlight(
             consultora=consultora,
             resolutor_privilegios=resolutor_privilegios,
@@ -262,7 +266,7 @@ class PipelineGrants:
 
         Args:
             solicitud_lote (SolicitudLoteGrant): solicitud de lote validada de
-                cardinalidad 1 a N o N a 1.
+                cardinalidad 1 a N, N a 1 o N a M de un mismo grupo de tipos.
             identidad_llamante (IdentidadLlamante | None): identidad del
                 llamante para esta invocación; si es None se usa la inyectada
                 al construir el pipeline.
@@ -293,7 +297,8 @@ class PipelineGrants:
         Es el camino que usará la interfaz de usuario (change
         `web-ui-minimalista`, C9) para el modo por lote: recibe las entradas
         del formulario, construye la solicitud de lote validando su forma
-        (conjuntos vacíos y cardinalidad N a M) y ejecuta el flujo completo.
+        (conjuntos vacíos y un único grupo de tipos en N a M, regla del
+        dominio) y ejecuta el flujo completo.
 
         Si se inyectó una sesión Spark al construir el pipeline, el reporte se
         agrega con funciones masivas de PySpark y se devuelve un
@@ -313,7 +318,7 @@ class PipelineGrants:
 
         Raises:
             ErrorDominio: si la forma del lote es inválida (por ejemplo,
-                cardinalidad N a M o conjuntos vacíos); no se genera ningún
+                N a M que mezcla grupos de tipos o conjuntos vacíos); no se genera ningún
                 ítem ni se ejecuta fase alguna.
         """
         items_planificados = self._planificador.PlanificarLoteDesdeEntradas(

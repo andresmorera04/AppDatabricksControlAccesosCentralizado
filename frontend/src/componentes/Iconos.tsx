@@ -46,3 +46,57 @@ export function IconoActualizar() {
     </svg>
   );
 }
+
+/* Iconos de estado de las fichas del selector (change fronted-mejorado-seleccion). */
+
+export function IconoValido() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <path d="M5 12l4 4 10-10" />
+    </svg>
+  );
+}
+
+export function IconoError() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9l6 6M15 9l-6 6" />
+    </svg>
+  );
+}
+
+export function IconoValidando() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+export function IconoAmbiguo() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01" />
+    </svg>
+  );
+}
+
+export function IconoNoVerificable() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <path d="M12 3l9 16H3z" />
+      <path d="M12 10v4M12 17h.01" />
+    </svg>
+  );
+}
+
+export function IconoEditar() {
+  return (
+    <svg {...PROPIEDADES_TRAZO}>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+    </svg>
+  );
+}
