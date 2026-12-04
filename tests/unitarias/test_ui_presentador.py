@@ -171,3 +171,51 @@ def TestTotalesDelLoteIncluyenCeros():
         ]
         == 0
     )
+
+
+# --------------------------------------------------------------------------- #
+# Change `fronted-mejorado-seleccion`, tarea 4.3: etiqueta del principal.
+# --------------------------------------------------------------------------- #
+
+
+class _EtiquetadorFalso:
+    """Etiquetador que registra los principals pedidos."""
+
+    def __init__(self, etiquetas):
+        self._etiquetas = etiquetas
+        self.pedidos = []
+
+    def EtiquetasDe(self, principales):
+        principales = list(principales)
+        self.pedidos.append(principales)
+        return {principal: self._etiquetas.get(principal, principal.identificador) for principal in principales}
+
+
+def TestSinEtiquetadorLaEtiquetaEsElIdentificador():
+    filas = PresentadorGrantsUi().PresentarPrevisualizacion(_ClasificacionMixta())
+    assert all(f.principal_etiqueta == PRINCIPAL.identificador for f in filas)
+
+
+def TestPrevisualizacionUsaLaEtiquetaDelPresentadorUnico():
+    etiquetador = _EtiquetadorFalso({PRINCIPAL: "etiqueta completa"})
+    filas = PresentadorGrantsUi(etiquetador_principales=etiquetador).PresentarPrevisualizacion(_ClasificacionMixta())
+    assert all(f.principal_etiqueta == "etiqueta completa" for f in filas)
+    assert all(f.principal_identificador == PRINCIPAL.identificador for f in filas)
+    # Una sola petición con los principals distintos de las filas.
+    assert etiquetador.pedidos == [[PRINCIPAL]]
+
+
+def TestReporteUsaLaEtiquetaDelPresentadorUnico():
+    reporte = ReporteGrant(
+        lineas=(
+            LineaReporte(
+                item=_Item("SELECT"),
+                estado=EstadoItem.OTORGADO,
+                detalle=None,
+                trazabilidad=TRAZABILIDAD_ITINERARIO_COMPLETO,
+            ),
+        )
+    )
+    etiquetador = _EtiquetadorFalso({PRINCIPAL: "etiqueta completa"})
+    (fila,) = PresentadorGrantsUi(etiquetador_principales=etiquetador).PresentarReporte(reporte)
+    assert fila.principal_etiqueta == "etiqueta completa"

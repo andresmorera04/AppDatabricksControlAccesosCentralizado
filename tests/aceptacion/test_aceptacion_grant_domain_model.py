@@ -1,7 +1,8 @@
 """Pruebas de aceptación del capability `grant-domain-model`.
 
 Trazabilidad 1:1 con los escenarios del spec
-`openspec/specs/grant-domain-model/spec.md`:
+`openspec/specs/grant-domain-model/spec.md`, con el delta del change
+`fronted-mejorado-seleccion` (N a M de un mismo tipo aceptado; grupos de tipos):
 
 - Representación de principals:
   - Principal de usuario válido -> TestEscenarioPrincipalDeUsuarioValido
@@ -14,7 +15,14 @@ Trazabilidad 1:1 con los escenarios del spec
 - Solicitud de grant cardinalidad 1 a 1:
   - Solicitud válida -> TestEscenarioSolicitudValida
   - Solicitud sin privilegios -> TestEscenarioSolicitudSinPrivilegios
+  - Solicitud con cardinalidad 1 a N -> TestEscenarioSolicitudConCardinalidad1aN
+  - Solicitud con cardinalidad N a 1 -> TestEscenarioSolicitudConCardinalidadNa1
   - Solicitud con cardinalidad N a M -> TestEscenarioSolicitudConCardinalidadNM
+  - Solicitud con cardinalidad N a M de tipos distintos -> TestEscenarioSolicitudConCardinalidadNaMDeTiposDistintos
+- Grupo de tipos de objeto:
+  - Tipos de un mismo grupo -> TestEscenarioTiposDeUnMismoGrupo
+  - Tipos de grupos distintos -> TestEscenarioTiposDeGruposDistintos
+  - Tipo real conservado -> TestEscenarioTipoRealConservado
 - Resultado por ítem:
   - Ítem otorgado -> TestEscenarioItemOtorgado
   - Ítem fallido -> TestEscenarioItemFallido
@@ -38,9 +46,11 @@ from control_accesos.dominio.enumeraciones import (
 )
 from control_accesos.dominio.errores import ErrorDominio
 from control_accesos.dominio.modelos import (
+    MismoGrupoDeTipo,
     ObjetoSecurable,
     Principal,
     SolicitudGrant,
+    SolicitudLoteGrant,
 )
 from control_accesos.pipeline.pipeline_grants import PipelineGrants
 
@@ -176,35 +186,60 @@ def TestEscenarioSolicitudSinPrivilegios():
 def TestEscenarioSolicitudConCardinalidadNM():
     """Escenario: Solicitud con cardinalidad N a M.
 
-    WHEN se crea una solicitud que involucra varios principals y varios
-         objetos simultáneamente
-    THEN el sistema la rechaza con un mensaje explícito que indica que la
-         cardinalidad N a M está fuera de alcance.
+    WHEN se crea una solicitud con varios principals y varios objetos que
+         pertenecen todos a un mismo tipo de objeto
+    THEN el sistema la acepta como solicitud por lote, lista para su
+         normalización en ítems atómicos 1 a 1.
     """
-    with pytest.raises(ErrorDominio) as error:
-        SolicitudGrant.CrearDesdeConjuntos(
-            principales=[
-                Principal(
-                    identificador="usuario_a", tipo=TipoPrincipal.USUARIO
-                ),
-                Principal(
-                    identificador="usuario_b", tipo=TipoPrincipal.USUARIO
-                ),
-            ],
-            privilegios=["SELECT"],
-            objetos=[
-                ObjetoSecurable(
-                    identificador="control", tipo=TipoObjeto.CATALOGO
-                ),
-                ObjetoSecurable(
-                    identificador="produccion", tipo=TipoObjeto.CATALOGO
-                ),
-            ],
-        )
+    lote = SolicitudLoteGrant(
+        principales=[
+            Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
+            Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
+        ],
+        privilegios=["USE_CATALOG"],
+        objetos=[
+            ObjetoSecurable(identificador="control", tipo=TipoObjeto.CATALOGO),
+            ObjetoSecurable(identificador="produccion", tipo=TipoObjeto.CATALOGO),
+        ],
+    )
 
-    mensaje = str(error.value)
-    assert "N a M" in mensaje
-    assert "fuera de alcance" in mensaje
+    items = lote.NormalizarAItems()
+
+    assert len(items) == 4
+    assert {(i.principal.identificador, i.objeto.identificador) for i in items} == {
+        ("usuario_a", "control"),
+        ("usuario_a", "produccion"),
+        ("usuario_b", "control"),
+        ("usuario_b", "produccion"),
+    }
+
+
+def TestEscenarioSolicitudConCardinalidadNaMDeTiposDistintos():
+    """Escenario: Solicitud con cardinalidad N a M de tipos distintos.
+
+    WHEN se crea una solicitud que involucra varios principals y varios objetos
+         de tipos de objeto distintos
+    THEN el sistema rechaza la solicitud con un mensaje explícito que indica que
+         una solicitud N a M admite un único tipo de objeto y nombra los tipos
+         recibidos.
+    """
+    principales = [
+        Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
+        Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
+    ]
+    objetos = [
+        ObjetoSecurable(identificador="control", tipo=TipoObjeto.CATALOGO),
+        ObjetoSecurable(identificador="control.ventas.clientes", tipo=TipoObjeto.TABLA_DELTA),
+    ]
+
+    for construir in (SolicitudLoteGrant, SolicitudGrant.CrearDesdeConjuntos):
+        with pytest.raises(ErrorDominio) as error:
+            construir(principales=principales, privilegios=["SELECT"], objetos=objetos)
+        mensaje = str(error.value)
+        assert "N a M" in mensaje
+        assert "único tipo de objeto" in mensaje
+        assert TipoObjeto.CATALOGO.value in mensaje
+        assert TipoObjeto.TABLA_DELTA.value in mensaje
 
 
 def TestEscenarioItemOtorgado():
@@ -351,8 +386,6 @@ def TestEscenarioSolicitudConCardinalidad1aN():
     WHEN se crea una solicitud con un principal, uno o más privilegios y varios objetos
     THEN el sistema la acepta como solicitud por lote, lista para su normalización en ítems atómicos 1 a 1.
     """
-    from control_accesos.dominio.modelos import SolicitudLoteGrant
-
     principal = Principal(identificador="usuario_demo", tipo=TipoPrincipal.USUARIO)
     privilegios = ["SELECT"]
     objetos = [
@@ -372,8 +405,6 @@ def TestEscenarioSolicitudConCardinalidadNa1():
     WHEN se crea una solicitud con varios principals, uno o más privilegios y un objeto
     THEN el sistema la acepta como solicitud por lote, lista para su normalización en ítems atómicos 1 a 1.
     """
-    from control_accesos.dominio.modelos import SolicitudLoteGrant
-
     principales = [
         Principal(identificador="usuario1_demo", tipo=TipoPrincipal.USUARIO),
         Principal(identificador="usuario2_demo", tipo=TipoPrincipal.USUARIO),
@@ -385,3 +416,63 @@ def TestEscenarioSolicitudConCardinalidadNa1():
     )
     items = lote.NormalizarAItems()
     assert len(items) == 2
+
+
+def TestEscenarioTiposDeUnMismoGrupo():
+    """Escenario: Tipos de un mismo grupo.
+
+    WHEN se compara una tabla delta con una vista materializada para la regla de
+         un único tipo
+    THEN el sistema las considera del mismo tipo de objeto.
+    """
+    assert MismoGrupoDeTipo([TipoObjeto.TABLA_DELTA, TipoObjeto.VISTA_MATERIALIZADA])
+    # La regla se aplica igual a una solicitud N a M real.
+    lote = SolicitudLoteGrant(
+        principales=[
+            Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
+            Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
+        ],
+        privilegios=["SELECT"],
+        objetos=[
+            ObjetoSecurable(identificador="control.ventas.clientes", tipo=TipoObjeto.TABLA_DELTA),
+            ObjetoSecurable(identificador="control.ventas.resumen", tipo=TipoObjeto.VISTA_MATERIALIZADA),
+        ],
+    )
+    assert len(lote.NormalizarAItems()) == 4
+
+
+def TestEscenarioTiposDeGruposDistintos():
+    """Escenario: Tipos de grupos distintos.
+
+    WHEN se compara una tabla delta con un volumen
+    THEN el sistema las considera de tipos de objeto distintos.
+    """
+    assert not MismoGrupoDeTipo([TipoObjeto.TABLA_DELTA, TipoObjeto.VOLUMEN])
+
+
+def TestEscenarioTipoRealConservado():
+    """Escenario: Tipo real conservado.
+
+    WHEN un objeto pertenece al grupo «Tablas / Vistas»
+    THEN el objeto conserva su tipo real (por ejemplo, vista SQL) y su plano de
+         datos en la validación, la ejecución y el reporte.
+    """
+    vista = ObjetoSecurable(identificador="control.ventas.activos", tipo=TipoObjeto.VISTA_SQL)
+    tabla = ObjetoSecurable(identificador="control.ventas.clientes", tipo=TipoObjeto.TABLA_DELTA)
+    principales = [
+        Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
+        Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
+    ]
+    pipeline = PipelineGrants(canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado())
+
+    reporte = pipeline.ProcesarLoteDesdeEntradas(
+        principales=principales, privilegios=["SELECT"], objetos=[vista, tabla]
+    )
+
+    assert vista.plano is Plano.DATOS
+    lineas_vista = [linea for linea in reporte.lineas if linea.item.objeto.identificador == vista.identificador]
+    assert len(lineas_vista) == 2
+    for linea in lineas_vista:
+        assert linea.item.objeto.tipo is TipoObjeto.VISTA_SQL
+        assert linea.item.objeto.plano is Plano.DATOS
+        assert linea.estado is EstadoItem.OTORGADO

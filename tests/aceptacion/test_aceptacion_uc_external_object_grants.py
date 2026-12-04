@@ -31,10 +31,13 @@ Trazabilidad 1:1 con los escenarios del spec delta
     -> TestEscenarioGrantNoConfirmadoPorLaVerificacion
   - Filas propias conservan el tipo consultado
     -> TestEscenarioFilasPropiasConservanElTipoConsultado
-- Cardinalidades 1 a 1, 1 a N y N a 1:
+- Cardinalidades 1 a 1, 1 a N y N a 1 (con el delta del change
+  `fronted-mejorado-seleccion`: N a M de un mismo tipo aceptado):
   - Lote 1 a N sobre external locations
     -> TestEscenarioLoteUnoANSobreExternalLocations
   - Lote N a 1 sobre una connection -> TestEscenarioLoteNUnoASobreUnaConnection
+  - Lote N a M sobre external locations
+    -> TestEscenarioLoteNAMSobreExternalLocations
   - Lote N a M rechazado -> TestEscenarioLoteNAMRechazado
 - Cobertura completa del plano de datos:
   - Objeto del plano de control fuera del canal
@@ -815,13 +818,60 @@ def TestEscenarioLoteNUnoASobreUnaConnection():
     ), "El fallo de un principal no debe abortar los demás ítems del lote"
 
 
+def TestEscenarioLoteNAMSobreExternalLocations():
+    """Escenario: Lote N a M sobre external locations.
+
+    WHEN una solicitud declara varios principals y varias external locations
+    THEN cada combinación principal, objeto y privilegio se procesa como ítem
+         atómico con su resultado parcial, y el lote se consolida en el reporte.
+    """
+    principal_1 = "usuario_uno@example.com"
+    principal_2 = "usuario_dos@example.com"
+    location_1 = ObjetoSecurable(identificador="ubicacion_nam_1", tipo=TipoObjeto.EXTERNAL_LOCATION)
+    location_2 = ObjetoSecurable(identificador="ubicacion_nam_2", tipo=TipoObjeto.EXTERNAL_LOCATION)
+
+    sesion = SesionSqlDoble()
+    for location in (location_1, location_2):
+        sesion.ConfigurarShowGrant(
+            location,
+            [FilaLocation(principal, "READ FILES", objeto=location) for principal in (principal_1, principal_2)],
+        )
+    # Un ítem falla: los demás continúan (resultado parcial).
+    sesion.ConfigurarErrorEn(
+        f"GRANT READ FILES ON EXTERNAL LOCATION `ubicacion_nam_2` TO `{principal_2}`",
+        ErrorMotorSql("[PERMISSION_DENIED] Denegado para el ejecutor."),
+    )
+    pipeline = PipelineGrants(canal_datos=CanalSqlDatos(sesion), canal_control=CanalControlSimulado())
+
+    reporte = pipeline.ProcesarLoteDesdeEntradas(
+        principales=[
+            Principal(identificador=principal_1, tipo=TipoPrincipal.USUARIO),
+            Principal(identificador=principal_2, tipo=TipoPrincipal.USUARIO),
+        ],
+        privilegios=["READ FILES"],
+        objetos=[location_1, location_2],
+    )
+
+    # 4 ítems atómicos (2 principals x 2 objetos x 1 privilegio).
+    estados = {
+        (linea.item.principal.identificador, linea.item.objeto.identificador): linea.estado
+        for linea in reporte.lineas
+    }
+    assert len(reporte.lineas) == 4
+    assert estados[(principal_2, "ubicacion_nam_2")] is not EstadoItem.OTORGADO
+    assert [estado for clave, estado in estados.items() if clave != (principal_2, "ubicacion_nam_2")] == [
+        EstadoItem.OTORGADO
+    ] * 3
+    assert len(sesion.SentenciasDeEscritura()) == 4
+
+
 def TestEscenarioLoteNAMRechazado():
     """Escenario: Lote N a M rechazado.
 
-    WHEN una solicitud sobre objetos externos declara varios principals y varios
-         objetos
-    THEN se rechaza con el mensaje explícito de cardinalidad N a M no soportada,
-         sin ejecutar instrucción alguna.
+    WHEN una solicitud declara varios principals y, a la vez, external locations
+         y connections
+    THEN se rechaza con un mensaje explícito que nombra los tipos mezclados, sin
+         ejecutar instrucción alguna.
     """
     sesion = SesionSqlDoble()
     pipeline = PipelineGrants(
@@ -846,7 +896,8 @@ def TestEscenarioLoteNAMRechazado():
         )
 
     assert "N a M" in str(error.value)
-    assert "fuera de alcance" in str(error.value)
+    assert TipoObjeto.EXTERNAL_LOCATION.value in str(error.value)
+    assert TipoObjeto.CONNECTION.value in str(error.value)
     assert sesion.sentencias == [], (
         "El rechazo de la cardinalidad ocurre antes de cualquier ejecución"
     )

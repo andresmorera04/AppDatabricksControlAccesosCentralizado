@@ -1,5 +1,6 @@
 /**
- * Pruebas de navegador de Otorgar accesos (tareas 8.5 y 8.6).
+ * Pruebas de navegador de Otorgar accesos (tareas 8.5 y 8.6; adaptadas al
+ * selector inteligente en el change fronted-mejorado-seleccion, tarea 6.9).
  *
  * Corren contra el servidor local en modo de canales simulados: el
  * descubrimiento ofrece datos de demostración (incluido un esquema con 300
@@ -8,7 +9,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const T = {
-  tipoPrincipal: "Tipo de principal",
   principales: "Principals",
   tipoObjeto: "Tipo de objeto",
   catalogo: "Catálogo",
@@ -30,15 +30,14 @@ async function marcar(pagina: Page, etiqueta: string, ...opciones: string[]) {
   const disparador = pagina.getByRole("button", { name: new RegExp(`^${etiqueta}`) });
   await expect(disparador).toBeEnabled();
   await disparador.click();
-  for (const opcion of opciones) await pagina.getByRole("checkbox", { name: opcion }).check();
+  for (const opcion of opciones) await pagina.getByRole("checkbox", { name: opcion, exact: true }).check();
   await pagina.keyboard.press("Escape");
 }
 
 async function seleccionCompleta(pagina: Page) {
   await pagina.goto("/#/otorgar");
-  await elegir(pagina, T.tipoPrincipal, "usuario");
   await marcar(pagina, T.principales, "ana.mora@empresa.com");
-  await elegir(pagina, T.tipoObjeto, "tabla_delta");
+  await elegir(pagina, T.tipoObjeto, "tablas_vistas");
   await elegir(pagina, T.catalogo, "ventas");
   await elegir(pagina, T.esquema, "core");
   await marcar(pagina, T.objetos, "ventas.core.clientes");
@@ -140,21 +139,21 @@ test.describe("Otorgar accesos", () => {
 
   test("un listado de cientos de opciones se virtualiza y se filtra sin bloquear", async ({ page }) => {
     await page.goto("/#/otorgar");
-    await elegir(page, T.tipoObjeto, "tabla_delta");
+    await elegir(page, T.tipoObjeto, "tablas_vistas");
     await elegir(page, T.catalogo, "ventas");
     await elegir(page, T.esquema, "historico");
     const disparador = page.getByRole("button", { name: new RegExp(`^${T.objetos}`) });
     await expect(disparador).toBeEnabled();
     await disparador.click();
 
-    const lista = page.getByRole("group", { name: T.objetos });
+    const lista = page.getByRole("group", { name: T.objetos, exact: true });
     await expect(lista.getByRole("checkbox").first()).toBeVisible();
     const dibujadas = await lista.getByRole("checkbox").count();
     expect(dibujadas).toBeGreaterThan(0);
     expect(dibujadas).toBeLessThan(300);
 
     await lista.evaluate((elemento) => elemento.scrollTo({ top: elemento.scrollHeight }));
-    await expect(lista.getByRole("checkbox", { name: "ventas.historico.tabla_300" })).toBeVisible();
+    await expect(lista.getByRole("checkbox", { name: "ventas.historico.tabla_300", exact: true })).toBeVisible();
 
     const inicio = Date.now();
     await page.getByRole("searchbox", { name: "Buscar" }).fill("tabla_29");
@@ -162,8 +161,10 @@ test.describe("Otorgar accesos", () => {
     await expect(lista.getByRole("checkbox")).toHaveCount(10);
     expect(Date.now() - inicio).toBeLessThan(1500);
 
-    await lista.getByRole("checkbox", { name: "ventas.historico.tabla_295" }).check();
+    await lista.getByRole("checkbox", { name: "ventas.historico.tabla_295", exact: true }).check();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("list", { name: "Elegidos" })).toContainText("ventas.historico.tabla_295");
+    await expect(page.getByRole("group", { name: "2. ¿Sobre qué?" }).getByRole("list", { name: "Elegidos" })).toContainText(
+      "ventas.historico.tabla_295",
+    );
   });
 });

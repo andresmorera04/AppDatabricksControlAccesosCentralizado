@@ -98,12 +98,34 @@ from control_accesos.pipeline.pipeline_grants import PipelineGrants  # noqa: E40
 from control_accesos.pipeline.planificador import Planificador  # noqa: E402
 from control_accesos.pipeline.pre_flight import PreFlight  # noqa: E402
 from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython  # noqa: E402
-from control_accesos.ui.composicion import VerticalUi  # noqa: E402
+from control_accesos.ui.composicion import ATRIBUTO_LIMITE_ITEMS_POR_LOTE, VerticalUi  # noqa: E402
 from control_accesos.ui.controlador import ControladorGrantsUi  # noqa: E402
 from control_accesos.ui.presentador import PresentadorGrantsUi  # noqa: E402
 from control_accesos.ui.servicio_ejecucion import ServicioEjecucionGrantsUi  # noqa: E402
 from control_accesos.ui.servicio_previsualizacion import ServicioPrevisualizacionGrants  # noqa: E402
 from control_accesos.ui.servicio_solicitud import ServicioSolicitudGrantsUi  # noqa: E402
+from control_accesos.api.simulados_seleccion import (  # noqa: E402
+    SERVICE_PRINCIPALS_SIMULADOS,
+    USUARIOS_EN_LISTADO,
+    USUARIOS_SIMULADOS,
+    GRUPOS_SIMULADOS,
+    ClienteScimSimulado,
+    WorkspaceSimulado,
+)
+from control_accesos.canales.reales.descubrimiento_principales import ListadoPrincipalesMixto  # noqa: E402
+from control_accesos.seleccion.busqueda import (  # noqa: E402
+    BuscadorObjetos,
+    BuscadorPrincipales,
+    ServicioBusquedaOpciones,
+)
+from control_accesos.seleccion.etiquetas import EtiquetadorPrincipales, EtiquetaServicePrincipal  # noqa: E402
+from control_accesos.seleccion.reglas import ReglasSeleccion  # noqa: E402
+from control_accesos.seleccion.resolucion_objetos import ResolutorObjetos  # noqa: E402
+from control_accesos.seleccion.resolucion_principales import ResolutorPrincipales  # noqa: E402
+from control_accesos.seleccion.servicio_resolucion import ServicioResolucionNombres  # noqa: E402
+
+# Atributo de configuración del tope de los listados (también acota la búsqueda remota).
+ATRIBUTO_LIMITE_OPCIONES = "limite_opciones_descubrimiento"
 
 # Cantidad de tablas del esquema de demostración extenso (listas virtualizadas).
 TABLAS_ESQUEMA_EXTENSO = 300
@@ -116,9 +138,11 @@ def _Objetos(tipo, identificadores):
 class DescubrimientoSimulado:
     """Descubrimiento con datos de demostración fijos para desarrollo y pruebas."""
 
-    USUARIOS = ("ana.mora@empresa.com", "beto.solis@empresa.com", "carla.vega@empresa.com")
-    GRUPOS = ("analistas", "ingenieria-datos", "auditoria")
-    SERVICE_PRINCIPALS = ("11111111-2222-3333-4444-555555555555",)
+    # El listado ofrece los primeros usuarios del workspace simulado; el resto
+    # solo se halla por nombre (listado truncado, change `fronted-mejorado-seleccion`).
+    USUARIOS = tuple(correo for correo, _ in USUARIOS_SIMULADOS[:USUARIOS_EN_LISTADO])
+    GRUPOS = GRUPOS_SIMULADOS
+    SERVICE_PRINCIPALS = tuple(client_id for client_id, _ in SERVICE_PRINCIPALS_SIMULADOS)
     ESQUEMAS = {"ventas": ("core", "historico", "staging"), "finanzas": ("contabilidad",)}
     TABLAS_CORE = (
         ("ventas.core.clientes", TipoObjeto.TABLA_DELTA),
@@ -148,6 +172,23 @@ class DescubrimientoSimulado:
 
     def DescubrirPrincipales(self):
         return self.DescubrirUsuarios() + self.DescubrirGrupos() + self.DescubrirServicePrincipals()
+
+    def DescubrirPrincipalesMixtos(self):
+        """Listado mixto truncado: el workspace simulado tiene más usuarios de los listados."""
+        return ListadoPrincipalesMixto(
+            principales=self.DescubrirPrincipales(),
+            tipos_fallidos=(),
+            truncado=len(USUARIOS_SIMULADOS) > len(self.USUARIOS),
+        )
+
+    def EtiquetaDePrincipal(self, principal):
+        nombres = dict(SERVICE_PRINCIPALS_SIMULADOS)
+        if principal.tipo is TipoPrincipal.SERVICE_PRINCIPAL:
+            return EtiquetaServicePrincipal(principal.identificador, nombres.get(principal.identificador))
+        return principal.identificador
+
+    def UltimoListadoTruncado(self):
+        return False
 
     def DescubrirCatalogos(self):
         return _Objetos(TipoObjeto.CATALOGO, self.ESQUEMAS)
@@ -207,6 +248,14 @@ class FabricaVerticalSimulada:
 
     def __init__(self, configuracion):
         self._fabrica_identidad = FabricaIdentidadSimulada(configuracion=configuracion)
+        # Límite de ítems de una solicitud, igual que en la vertical real
+        # (change `fronted-mejorado-seleccion`, design.md D9).
+        self._limite_items_por_lote = configuracion.ObtenerAtributo(
+            ATRIBUTO_LIMITE_ITEMS_POR_LOTE
+        )
+        # Selección por nombres (change `fronted-mejorado-seleccion`, tarea 5.6).
+        self._reglas_seleccion = ReglasSeleccion.DesdeConfiguracion(configuracion)
+        self._limite_opciones = configuracion.ObtenerAtributo(ATRIBUTO_LIMITE_OPCIONES)
 
     def __call__(self, acceso_encabezados):
         identidad = self._fabrica_identidad(acceso_encabezados).ObtenerIdentidadLlamante()
@@ -217,16 +266,57 @@ class FabricaVerticalSimulada:
             consultora=consultora,
             identidad_llamante=identidad,
             agregador_lote=AgregadorReporteLotePython(),
+            limite_items_por_lote=self._limite_items_por_lote,
         )
         controlador = ControladorGrantsUi(
             servicio_descubrimiento=DescubrimientoSimulado(),
-            servicio_solicitud=ServicioSolicitudGrantsUi(consultora=consultora),
+            servicio_solicitud=ServicioSolicitudGrantsUi(
+                consultora=consultora, limite_items_por_lote=self._limite_items_por_lote
+            ),
             servicio_disponibilidad=DisponibilidadSimulada(),
             servicio_previsualizacion=ServicioPrevisualizacionGrants(
-                Planificador(), PreFlight(consultora=consultora)
+                Planificador(limite_items_por_lote=self._limite_items_por_lote),
+                PreFlight(consultora=consultora),
             ),
             servicio_ejecucion=ServicioEjecucionGrantsUi(pipeline),
-            presentador=PresentadorGrantsUi(),
+            presentador=PresentadorGrantsUi(
+                etiquetador_principales=EtiquetadorPrincipales(cliente_sp=ClienteScimSimulado())
+            ),
             consultora=consultora,
         )
-        return VerticalUi(controlador=controlador, identidad=identidad)
+        return VerticalUi(
+            controlador=controlador,
+            identidad=identidad,
+            resolucion=self._Resolucion(identidad),
+            busqueda=self._Busqueda(),
+        )
+
+    def _Resolucion(self, identidad):
+        """Resolutores reales sobre el workspace simulado."""
+        workspace = WorkspaceSimulado(DescubrimientoSimulado())
+        usuario = identidad.principal.identificador if identidad is not None else None
+        return ServicioResolucionNombres(
+            resolutor_principales=ResolutorPrincipales(
+                reglas=self._reglas_seleccion, cliente_sp=ClienteScimSimulado(), usuario=usuario
+            ),
+            resolutor_objetos=ResolutorObjetos(
+                reglas=self._reglas_seleccion,
+                cliente_obo=workspace.cliente_obo,
+                sesion_sql=workspace,
+                descubridor_control=workspace,
+                usuario=usuario,
+            ),
+        )
+
+    def _Busqueda(self):
+        """Buscadores reales sobre el workspace simulado."""
+        workspace = WorkspaceSimulado(DescubrimientoSimulado())
+        return ServicioBusquedaOpciones(
+            buscador_principales=BuscadorPrincipales(cliente_sp=ClienteScimSimulado(), limite=self._limite_opciones),
+            buscador_objetos=BuscadorObjetos(
+                cliente_obo=workspace.cliente_obo,
+                sesion_sql=workspace,
+                descubridor_control=workspace,
+                limite=self._limite_opciones,
+            ),
+        )

@@ -25,6 +25,11 @@ MODULOS_FREE_DEL_CHANGE = (
     "test_ui_ejecucion_lotes_andresfree.py",
     "test_ui_uso_real_andresfree.py",
     "test_api_spike_arquitectura_andresfree.py",
+    # Change `fronted-mejorado-seleccion` (tarea 8.5): sus gemelos de Azure se
+    # crean en la tarea 9.2; hasta entonces su caso queda en rojo a propósito
+    # (decisión del humano del 2026-12-03).
+    "test_ui_resolucion_nombres_andresfree.py",
+    "test_ui_lote_n_a_m_andresfree.py",
 )
 
 

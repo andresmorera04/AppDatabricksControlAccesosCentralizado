@@ -30,9 +30,20 @@ Una app **minimalista e intuitiva** que permite otorgar privilegios de forma cen
 - **1 a 1**: un principal, uno o varios privilegios, un objeto.
 - **1 a N**: un principal, uno o varios privilegios, N objetos.
 - **N a 1**: N principals, uno o varios privilegios, un objeto.
-- **N a M**: **fuera de alcance** en esta versión (la app lo rechaza con mensaje explícito).
+- **N a M**: N principals, uno o varios privilegios, M objetos de **un mismo
+  tipo** (desde `fronted-mejorado-seleccion`). Genera un ítem por cada
+  combinación principal-objeto-privilegio, con resultados parciales por ítem.
 
-Un *principal* es un usuario, grupo o service principal.
+Un *principal* es un usuario, grupo o service principal; una misma solicitud
+puede mezclar los tres tipos. Los objetos deben ser de un único tipo, salvo las
+cuatro variantes de **«Tablas / Vistas»** (tabla delta, streaming table, vista
+SQL y vista materializada), que cuentan como un mismo tipo: cada ítem se evalúa
+y se ejecuta con el tipo real de su objeto. Una solicitud con objetos de tipos
+distintos se rechaza con un mensaje explícito.
+
+Una solicitud admite como máximo `limite_items_por_lote` ítems (200, en
+`config/app_properties.json`); por encima del límite la interfaz lo avisa antes
+de previsualizar y el servidor la rechaza.
 
 ### Arquitectura (pipeline)
 
@@ -58,7 +69,7 @@ El corazón del dominio es la **matriz de compatibilidad privilegio x tipo de ob
 | D3 | Serverless | Gestionado vía *serverless compute objects* (Permissions API, `CAN_USE`/`CAN_MANAGE`). La activación del feature es **manual** y está fuera de la app |
 | D4 | PAT | Token Permissions API (`authorization/tokens`, `CAN_USE`) |
 | D5 | Workspaces de prueba | Primario: **`andresFree`** (Free Edition, perfil CLI). Backup: **`andresAzureDev`** (Azure + Unity Catalog + Enterprise, cómputo híbrido) — pruebas mínimas necesarias **pre-aprobadas** por el usuario (p. ej. cómputo clásico, que exige Enterprise); todo lo posible se prueba en Free Edition |
-| D6 | Cardinalidades | 1 a 1, 1 a N, N a 1. **N a M fuera de alcance** |
+| D6 | Cardinalidades | 1 a 1, 1 a N, N a 1 y, desde `fronted-mejorado-seleccion`, N a M de un mismo tipo de objeto (las variantes de «Tablas / Vistas» cuentan como un tipo), con un límite configurable de ítems por solicitud |
 
 ## Plan de desarrollo: 10 changes OpenSpec
 
@@ -181,14 +192,48 @@ las reglas del proyecto que no dependen del lenguaje.
 
 ## Uso de la interfaz y autoridad del llamante
 
-1. Elija el **tipo de principal** y uno o varios principals de ese tipo.
-2. Elija el **tipo de objeto**. Para objetos de Unity Catalog, el catálogo y el
-   esquema se eligen en listas desplegables encadenadas; los objetos finales
-   admiten selección múltiple. La interfaz admite 1 a 1, 1 a N y N a 1.
-3. Elija los privilegios y pulse **Previsualizar autorización**.
-4. Revise el resultado y pulse **Confirmar y ejecutar**. Cualquier cambio en la
+1. Elija uno o varios **principals**. El selector ofrece usuarios, grupos y
+   service principals a la vez, cada uno con su tipo; no hace falta elegir antes
+   un tipo. Los service principals se muestran como `Client Id (Display Name)`
+   (solo el Client Id si no tienen nombre para mostrar).
+2. Elija el **tipo de objeto**. «Tablas / Vistas» reúne tablas delta, streaming
+   tables, vistas SQL y vistas materializadas e indica la variante de cada
+   objeto. Para los tipos contenidos en un catálogo o esquema hay dos modos:
+   **«Explorar por catálogo»** (catálogo y esquema en listas encadenadas; los
+   objetos marcados se conservan al cambiar de esquema o de catálogo) y
+   **«Escribir o pegar nombres»** (solo el campo de objeto, con el nombre
+   completo). Pegar nombres completos explorando cambia de modo y lo avisa. La
+   interfaz admite 1 a 1, 1 a N, N a 1 y N a M.
+3. Elija los privilegios (para «Tablas / Vistas», la unión de los de sus
+   variantes; un privilegio que no aplique a una variante queda bloqueado por la
+   matriz en sus ítems) y pulse **Previsualizar**.
+4. Revise el resultado y pulse **Confirmar y otorgar**. Cualquier cambio en la
    selección invalida la previsualización; la autoridad se vuelve a comprobar al
    ejecutar.
+
+**Uso del selector.** Cada selector combina tres formas de elegir:
+
+- **Casillas** en una lista desplegable, con «Marcar visibles» y «Limpiar».
+  La lista se puede abrir, recorrer, marcar y cerrar solo con el teclado.
+- **Búsqueda.** Filtra las opciones mientras se escribe. Si el listado viene
+  recortado (más de `limite_opciones_descubrimiento` opciones, 500), la interfaz
+  lo indica y busca en el workspace tras una breve espera (`busqueda_remota`).
+- **Nombres escritos o pegados** (ver abajo). Cada nombre se convierte en una
+  **ficha** con su estado, distinguible por icono y texto además del color:
+  *Validando*, *Válido*, *Con error* (inexistente o con formato incorrecto, con
+  su motivo), *Ambiguo: elige uno* (por ejemplo, un nombre que comparten un
+  grupo y un service principal) o *No se pudo validar* (error del workspace,
+  con reintento). Los nombres de un pegado se validan en una sola consulta, sin
+  bloquear la pantalla, y el resultado se anuncia a las tecnologías de apoyo.
+
+Las fichas con error se corrigen en línea; el recuento muestra cuántas son
+válidas y cuántas tienen error, y «Quitar inválidos» las retira de una vez. Una
+ficha enfocada se quita con la tecla de borrado. El área de fichas muestra completas hasta 10 fichas (`presentacion_selector.fichas_visibles_sin_desplazamiento` en `config/app_properties.json`); con más, el área conserva esa altura y muestra su propia barra de desplazamiento, sin alargar la pantalla, mientras el recuento y «Quitar inválidos» siguen visibles encima. Al recorrer las fichas con Tab, la ficha enfocada se desplaza a la vista. No se puede previsualizar
+mientras haya fichas con error, ambiguas, sin validar o en validación: la
+pantalla indica cuántas hay que corregir y ofrece quitarlas, o espera a que
+termine la validación. La existencia se comprueba contra el workspace con la
+visibilidad del llamante, no contra los listados, de modo que un objeto o un
+principal fuera del límite de listado también se encuentra por su nombre.
 
 Si un objeto previsualizado deja de existir antes de confirmar, la interfaz lo
 nombra y no ejecuta nada.
@@ -200,6 +245,49 @@ En la bitácora de eventos, `usuario` es siempre quien pidió el cambio y el
 detalle declara con qué identidad se escribió: **credencial del llamante** en
 Unity Catalog y Databricks Apps, **identidad de la App** en el resto del plano de
 control. Los ítems bloqueados o rechazados por autoridad no declaran identidad.
+
+### Nombres escritos o pegados
+
+Los selectores de principals y de objetos admiten nombres escritos o pegados
+(por ejemplo, una columna copiada de una hoja de cálculo). Las reglas viven en
+`seleccion_por_nombres` de `config/app_properties.json`; el servidor vuelve a
+separar y validar el texto original y su resultado es el que vale.
+
+**Separadores de elementos.** Coma, punto y coma, barra vertical, salto de línea
+y tabulación separan un nombre del siguiente. El punto y el espacio **no**
+separan: el punto forma parte del nombre calificado y de los correos, y los
+nombres de grupo pueden llevar espacios.
+
+| Texto pegado | Nombres resultantes |
+|---|---|
+| `ventas.core.clientes, ventas.core.pedidos; ventas.core.facturas \| ventas.core.pagos` | cuatro nombres |
+| `ventas.core.clientes` | uno solo (el punto no separa) |
+| `ana.mora@empresa.com` | uno solo |
+| `Equipo de Datos, Equipo de Riesgo` | dos, con sus espacios |
+| `,, ventas.core.clientes ;; ; ventas.core.pedidos ,\|` | dos (sin nombres vacíos) |
+| `Ventas.Core.Clientes, ventas.core.clientes` | uno (los repetidos se unen sin distinguir mayúsculas) |
+
+Se ignoran los espacios al inicio y al final de cada nombre. Un pegado admite
+como máximo `maximo_nombres_por_pegado` nombres distintos (200).
+
+**Formato del nombre por tipo de objeto.** En el modo «Escribir o pegar
+nombres» el nombre debe estar completo:
+
+| Tipo de objeto | Formato |
+|---|---|
+| Tablas / Vistas, volumen, modelo de ML | `catalogo.esquema.objeto` |
+| Esquema | `catalogo.esquema` |
+| Catálogo, external location, connection, cómputo, SQL warehouse, Databricks App, uso de token | nombre simple |
+
+Un nombre con otra cantidad de partes o con una parte vacía (`ventas..clientes`)
+queda marcado con error y el formato esperado. La barra inclinada se acepta
+entre partes y se convierte en punto: `ventas/core/facturas` se comprueba como
+`ventas.core.facturas`. En los tipos de nombre simple, la barra y el punto son
+parte del nombre.
+
+**Acentos graves.** Un nombre o una parte entre acentos graves protege su
+contenido de la separación: `` `ventas`.`core`.`tabla,rara`; ventas.core.otra ``
+da dos nombres, y el primero se comprueba como `ventas.core.tabla,rara`.
 
 ### Quién puede otorgar
 

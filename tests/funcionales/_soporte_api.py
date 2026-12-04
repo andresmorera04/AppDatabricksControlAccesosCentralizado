@@ -60,6 +60,9 @@ class DescubrimientoFalso:
     etiquetas: dict = field(default_factory=lambda: {"abc123": "Warehouse de ventas"})
     fallo: Exception = None
     llamadas: list = field(default_factory=list)
+    # Change `fronted-mejorado-seleccion`: recorte y fallos parciales simulados.
+    truncado: bool = False
+    tipos_fallidos: tuple = ()
 
     def _Responder(self, nombre, valor):
         self.llamadas.append(nombre)
@@ -81,6 +84,23 @@ class DescubrimientoFalso:
 
     def DescubrirPrincipales(self):
         return self._Responder("principales", self.usuarios + self.grupos + self.service_principals)
+
+    def DescubrirPrincipalesMixtos(self):
+        from control_accesos.canales.reales.descubrimiento_principales import ListadoPrincipalesMixto
+
+        por_tipo = {
+            TipoPrincipal.USUARIO: self.usuarios,
+            TipoPrincipal.GRUPO: self.grupos,
+            TipoPrincipal.SERVICE_PRINCIPAL: self.service_principals,
+        }
+        principales = tuple(p for tipo, lista in por_tipo.items() if tipo not in self.tipos_fallidos for p in lista)
+        return self._Responder(
+            "principales_mixtos",
+            ListadoPrincipalesMixto(principales=principales, tipos_fallidos=self.tipos_fallidos, truncado=self.truncado),
+        )
+
+    def UltimoListadoTruncado(self):
+        return self.truncado
 
     def DescubrirCatalogos(self):
         return self._Responder("catalogos", self.catalogos)
@@ -190,8 +210,17 @@ class EntornoApi:
         return encabezados
 
 
-def MontarApi(descubrimiento=None, **opciones):
-    """Construye la App con una vertical simulada por petición."""
+def MontarApi(descubrimiento=None, fabrica_resolucion=None, fabrica_busqueda=None, **opciones):
+    """Construye la App con una vertical simulada por petición.
+
+    Args:
+        fabrica_resolucion (callable | None): token OBO -> servicio de
+            resolución de nombres de esa petición (change
+            `fronted-mejorado-seleccion`); permite simular la visibilidad de
+            cada llamante.
+        fabrica_busqueda (callable | None): token OBO -> servicio de búsqueda
+            remota de opciones de esa petición.
+    """
     configuracion = ConfiguracionApp.Cargar()
     descubrimiento = descubrimiento or DescubrimientoFalso()
     previsualizacion = PrevisualizacionTodoEjecutable()
@@ -209,7 +238,10 @@ def MontarApi(descubrimiento=None, **opciones):
             consultora=ConsultoraMatrizPrivilegios(),
         )
         verticales.append(controlador)
-        return VerticalUi(controlador=controlador, identidad=None)
+        token = acceso_encabezados().get(configuracion.ObtenerAtributo("nombre_encabezado_token_obo"))
+        resolucion = fabrica_resolucion(token) if fabrica_resolucion is not None else None
+        busqueda = fabrica_busqueda(token) if fabrica_busqueda is not None else None
+        return VerticalUi(controlador=controlador, identidad=None, resolucion=resolucion, busqueda=busqueda)
 
     aplicacion = CrearAplicacion(
         configuracion,

@@ -26,7 +26,8 @@ def TestPrincipalesPorTipo():
     ).json()
 
     assert usuarios == {
-        "opciones": [{"tipo": "usuario", "identificador": "ana@empresa.com", "etiqueta": "ana@empresa.com"}]
+        "opciones": [{"tipo": "usuario", "identificador": "ana@empresa.com", "etiqueta": "ana@empresa.com"}],
+        "truncado": False,
     }
     assert [opcion["tipo"] for opcion in grupos["opciones"]] == ["grupo"]
 
@@ -37,7 +38,7 @@ def TestCatalogos():
 
     datos = entorno.cliente.get(entorno.Ruta("ruta_catalogos"), headers=entorno.Encabezados()).json()
 
-    assert datos == {"opciones": ["ventas"]}
+    assert datos == {"opciones": ["ventas"], "truncado": False}
 
 
 def TestEsquemasDeUnCatalogo():
@@ -48,7 +49,7 @@ def TestEsquemasDeUnCatalogo():
         entorno.Ruta("ruta_esquemas"), params={"catalogo": "ventas"}, headers=entorno.Encabezados()
     ).json()
 
-    assert datos == {"opciones": ["core"]}
+    assert datos == {"opciones": ["core"], "truncado": False}
 
 
 def TestEsquemasExigenCatalogo():
@@ -73,7 +74,8 @@ def TestObjetosDeUnTipoEnSusContenedores():
     assert datos == {
         "opciones": [
             {"tipo": "tabla_delta", "identificador": "ventas.core.clientes", "etiqueta": "ventas.core.clientes"}
-        ]
+        ],
+        "truncado": False,
     }
 
 
@@ -111,7 +113,7 @@ def TestListaVaciaNoEsUnFallo():
     respuesta = entorno.cliente.get(entorno.Ruta("ruta_catalogos"), headers=entorno.Encabezados())
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"opciones": []}
+    assert respuesta.json() == {"opciones": [], "truncado": False}
 
 
 def TestFalloDeDescubrimientoDistinguibleYRedactado():

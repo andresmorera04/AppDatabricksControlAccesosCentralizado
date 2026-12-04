@@ -49,6 +49,37 @@ class TipoObjeto(Enum):
     USO_TOKEN = "uso_token"
 
 
+class GrupoTipoObjeto(Enum):
+    """Grupos de tipos de objeto (change `fronted-mejorado-seleccion`, design.md D3).
+
+    Un grupo reúne los tipos que, para la selección en la interfaz y para la
+    regla de un único tipo por solicitud, se tratan como un mismo tipo. El
+    grupo `TABLAS_VISTAS` contiene los cuatro tipos tabulares; cada uno de los
+    demás tipos forma un grupo por sí mismo, con el mismo valor que su
+    `TipoObjeto`. La pertenencia se declara en `MAPA_TIPO_OBJETO_A_GRUPO`
+    (modelos.py) y nunca cambia el tipo real del objeto ni su plano.
+    """
+
+    # Grupo de varios tipos: tabla delta, streaming table, vista SQL y vista
+    # materializada (la interfaz lo presenta como «Tablas / Vistas»).
+    TABLAS_VISTAS = "tablas_vistas"
+
+    # Grupos de un solo tipo (plano de datos).
+    CATALOGO = "catalogo"
+    ESQUEMA = "esquema"
+    VOLUMEN = "volumen"
+    MODELO_ML = "modelo_ml"
+    EXTERNAL_LOCATION = "external_location"
+    CONNECTION = "connection"
+
+    # Grupos de un solo tipo (plano de control).
+    COMPUTO_CLASICO = "computo_clasico"
+    COMPUTO_SERVERLESS = "computo_serverless"
+    SQL_WAREHOUSE = "sql_warehouse"
+    DATABRICK_APP = "databricks_app"
+    USO_TOKEN = "uso_token"
+
+
 class Plano(Enum):
     """Planos de autorización de Databricks.
 

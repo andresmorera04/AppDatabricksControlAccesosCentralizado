@@ -20,11 +20,20 @@ Trazabilidad 1:1 con los escenarios del spec
     -> TestEscenarioObtencionDeOpcionesParaUnTipo
 - Declarativa y extensible sin modificar el comportamiento:
   - Extensión con un nuevo tipo -> TestEscenarioExtensionConUnNuevoTipo
+- Privilegios seleccionables de un grupo de tipos (change
+  `fronted-mejorado-seleccion`):
+  - Unión de privilegios de Tablas / Vistas
+    -> TestEscenarioUnionDePrivilegiosDeTablasVistas
+  - Sin privilegios de otros tipos -> TestEscenarioSinPrivilegiosDeOtrosTipos
+  - Privilegio de la unión inválido para una variante
+    -> TestEscenarioPrivilegioDeLaUnionInvalidoParaUnaVariante
+  - Grupo de un solo tipo -> TestEscenarioGrupoDeUnSoloTipo
 """
 
 import pytest
 
-from control_accesos.dominio.enumeraciones import TipoObjeto
+from control_accesos.dominio.enumeraciones import GrupoTipoObjeto, TipoObjeto
+from control_accesos.dominio.modelos import TiposDelGrupo
 from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
 from control_accesos.matriz.errores import ErrorCombinacionInvalida
 from control_accesos.matriz.matriz_privilegios import MATRIZ_PRIVILEGIOS
@@ -187,3 +196,94 @@ def TestEscenarioExtensionConUnNuevoTipo():
     assert consultora_ampliada.EsCombinacionValida(
         "USE CATALOG", TipoObjeto.CATALOGO
     )
+
+
+# Variantes del grupo «Tablas / Vistas», según el dominio.
+TIPOS_TABLAS_VISTAS = (
+    TipoObjeto.TABLA_DELTA,
+    TipoObjeto.STREAMING_TABLE,
+    TipoObjeto.VISTA_SQL,
+    TipoObjeto.VISTA_MATERIALIZADA,
+)
+
+
+def _UnionTablasVistas():
+    return set().union(*(MATRIZ_PRIVILEGIOS[tipo] for tipo in TIPOS_TABLAS_VISTAS))
+
+
+def TestEscenarioUnionDePrivilegiosDeTablasVistas():
+    """Escenario: Unión de privilegios de Tablas / Vistas.
+
+    WHEN se solicitan los privilegios seleccionables del grupo «Tablas / Vistas»
+    THEN la matriz devuelve la unión de los privilegios de tabla delta,
+         streaming table, vista SQL y vista materializada, cada uno una sola vez.
+    """
+    consultora = ConsultoraMatrizPrivilegios()
+
+    opciones = consultora.ListarOpcionesDelGrupoParaUi(GrupoTipoObjeto.TABLAS_VISTAS)
+
+    assert set(TiposDelGrupo(GrupoTipoObjeto.TABLAS_VISTAS)) == set(TIPOS_TABLAS_VISTAS)
+    assert set(opciones) == _UnionTablasVistas()
+    assert len(opciones) == len(set(opciones))
+
+
+def TestEscenarioSinPrivilegiosDeOtrosTipos():
+    """Escenario: Sin privilegios de otros tipos.
+
+    WHEN se solicitan los privilegios seleccionables del grupo «Tablas / Vistas»
+    THEN la lista no incluye privilegios exclusivos de catálogos, volúmenes ni
+         tipos del plano de control.
+    """
+    consultora = ConsultoraMatrizPrivilegios()
+    union = _UnionTablasVistas()
+    ajenos = {
+        privilegio
+        for tipo, privilegios in MATRIZ_PRIVILEGIOS.items()
+        if tipo not in TIPOS_TABLAS_VISTAS
+        for privilegio in privilegios
+        if privilegio not in union
+    }
+
+    opciones = set(consultora.ObtenerPrivilegiosDelGrupo(GrupoTipoObjeto.TABLAS_VISTAS))
+
+    assert ajenos, "La matriz declara privilegios exclusivos de otros tipos"
+    assert opciones.isdisjoint(ajenos)
+    for tipo in (TipoObjeto.CATALOGO, TipoObjeto.VOLUMEN, TipoObjeto.SQL_WAREHOUSE, TipoObjeto.COMPUTO_CLASICO):
+        assert opciones.isdisjoint(set(MATRIZ_PRIVILEGIOS[tipo]) - union)
+
+
+def TestEscenarioPrivilegioDeLaUnionInvalidoParaUnaVariante():
+    """Escenario: Privilegio de la unión inválido para una variante.
+
+    WHEN se valida contra el tipo vista SQL un privilegio que figura en la unión
+         del grupo pero que la matriz no declara para vistas SQL
+    THEN la matriz responde que la combinación es inválida y el mensaje lista los
+         privilegios válidos de vista SQL.
+    """
+    consultora = ConsultoraMatrizPrivilegios()
+    candidatos = sorted(_UnionTablasVistas() - set(MATRIZ_PRIVILEGIOS[TipoObjeto.VISTA_SQL]))
+    assert candidatos, "La unión del grupo tiene privilegios que no aplican a vistas SQL"
+    privilegio = candidatos[0]
+
+    assert consultora.EsValidoParaElGrupo(privilegio, GrupoTipoObjeto.TABLAS_VISTAS)
+    assert not consultora.EsCombinacionValida(privilegio, TipoObjeto.VISTA_SQL)
+    with pytest.raises(ErrorCombinacionInvalida) as error:
+        consultora.ValidarCombinacion(privilegio, TipoObjeto.VISTA_SQL)
+    for privilegio_valido in MATRIZ_PRIVILEGIOS[TipoObjeto.VISTA_SQL]:
+        assert privilegio_valido in str(error.value)
+
+
+def TestEscenarioGrupoDeUnSoloTipo():
+    """Escenario: Grupo de un solo tipo.
+
+    WHEN se solicitan los privilegios seleccionables de un tipo que forma un
+         grupo por sí mismo
+    THEN la matriz devuelve exactamente los privilegios válidos de ese tipo.
+    """
+    consultora = ConsultoraMatrizPrivilegios()
+
+    for grupo in GrupoTipoObjeto:
+        tipos = TiposDelGrupo(grupo)
+        if len(tipos) == 1:
+            assert consultora.ObtenerPrivilegiosDelGrupo(grupo) == frozenset(MATRIZ_PRIVILEGIOS[tipos[0]])
+    assert TiposDelGrupo(GrupoTipoObjeto.SQL_WAREHOUSE) == (TipoObjeto.SQL_WAREHOUSE,)

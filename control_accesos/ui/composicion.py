@@ -47,6 +47,12 @@ from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.controlador import ControladorGrantsUi
 from control_accesos.ui.fabrica_contexto import FabricaContextoLlamante
 from control_accesos.ui.fabrica_contexto_broker import FabricaContextoBroker
+from control_accesos.seleccion.busqueda import BuscadorObjetos, BuscadorPrincipales, ServicioBusquedaOpciones
+from control_accesos.seleccion.etiquetas import EtiquetadorPrincipales
+from control_accesos.seleccion.reglas import ReglasSeleccion
+from control_accesos.seleccion.resolucion_objetos import ResolutorObjetos
+from control_accesos.seleccion.resolucion_principales import ResolutorPrincipales
+from control_accesos.seleccion.servicio_resolucion import ServicioResolucionNombres
 from control_accesos.ui.presentador import PresentadorGrantsUi
 from control_accesos.ui.redaccion import RedactorSecretos
 from control_accesos.ui.servicio_descubrimiento import ServicioDescubrimientoUi
@@ -76,10 +82,21 @@ class VerticalUi:
         controlador (ControladorGrantsUi): controlador con todos los servicios.
         identidad (IdentidadLlamante | None): identidad OBO resuelta (None si el
             token no pudo verificarse; el controlador deshabilita la ejecución).
+        resolucion (ServicioResolucionNombres | None): resolución de nombres
+            de principals y objetos de la petición; solo lectura.
     """
 
     controlador: "ControladorGrantsUi"
     identidad: object
+    # Resolución de nombres de la petición (change `fronted-mejorado-seleccion`).
+    resolucion: object = None
+    # Búsqueda remota de opciones para listados truncados (design.md D6).
+    busqueda: object = None
+
+
+# Atributo del archivo de propiedades con el límite de ítems de una solicitud
+# (change `fronted-mejorado-seleccion`, design.md D9).
+ATRIBUTO_LIMITE_ITEMS_POR_LOTE = "limite_items_por_lote"
 
 
 def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
@@ -104,6 +121,7 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
     """
     # Primero las políticas: una configuración inválida impide clasificar.
     politicas = CrearPoliticasAutoridad(configuracion)
+    limite_items_por_lote = configuracion.ObtenerAtributo(ATRIBUTO_LIMITE_ITEMS_POR_LOTE)
     contexto_llamante = FabricaContextoLlamante(
         configuracion=configuracion, acceso_encabezados=acceso_encabezados
     ).CrearContexto()
@@ -165,6 +183,7 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
         agregador_lote=AgregadorReporteLotePython(),
         identidad_ejecucion=IDENTIDAD_EJECUCION_BROKER,
         politicas=politicas,
+        limite_items_por_lote=limite_items_por_lote,
         usa_credencial_llamante=_CriterioDeEscritura(transporte_mixto),
     )
 
@@ -188,7 +207,7 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
     )
 
     previsualizacion = ServicioPrevisualizacionGrants(
-        Planificador(),
+        Planificador(limite_items_por_lote=limite_items_por_lote),
         PreFlight(
             consultora=consultora,
             resolutor_privilegios=resolutor,
@@ -198,20 +217,81 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
 
     controlador = ControladorGrantsUi(
         servicio_descubrimiento=descubrimiento,
-        servicio_solicitud=ServicioSolicitudGrantsUi(consultora=consultora),
+        servicio_solicitud=ServicioSolicitudGrantsUi(
+            consultora=consultora, limite_items_por_lote=limite_items_por_lote
+        ),
         servicio_disponibilidad=ServicioDisponibilidadOpciones(
             resolutor, politicas=politicas
         ),
         servicio_previsualizacion=previsualizacion,
         servicio_ejecucion=ServicioEjecucionGrantsUi(pipeline),
-        presentador=PresentadorGrantsUi(),
+        presentador=PresentadorGrantsUi(
+            etiquetador_principales=EtiquetadorPrincipales(
+                cliente_sp=contexto_broker.cliente_sp,
+                tamano_lote=ReglasSeleccion.DesdeConfiguracion(configuracion).tamano_lote_resolucion,
+                registrador_errores=registrador_errores,
+            )
+        ),
         consultora=consultora,
         estado=estado_sesion,
         redactor=RedactorSecretos(),
         registrador_errores=registrador_errores,
     )
+    # Resolución de nombres (change `fronted-mejorado-seleccion`, D4 y D5):
+    # objetos con la credencial OBO del llamante; principals con la App. Los
+    # listados de la resolución se piden sin tope.
+    reglas_seleccion = ReglasSeleccion.DesdeConfiguracion(configuracion)
+    identidad = contexto_llamante.identidad
+    usuario_llamante = identidad.principal.identificador if identidad is not None else None
+    resolucion = ServicioResolucionNombres(
+        resolutor_principales=ResolutorPrincipales(
+            reglas=reglas_seleccion,
+            cliente_sp=contexto_broker.cliente_sp,
+            registrador_errores=registrador_errores,
+            usuario=usuario_llamante,
+        ),
+        resolutor_objetos=ResolutorObjetos(
+            reglas=reglas_seleccion,
+            cliente_obo=contexto_llamante.cliente_workspace,
+            sesion_sql=contexto_llamante.sesion_sql,
+            descubridor_control=DescubridorControl(
+                cliente_sp=contexto_broker.cliente_sp,
+                cliente_obo=contexto_llamante.cliente_workspace,
+                limite=None,
+                identificador_logico_token=identificador_logico_token,
+            ),
+            registrador_errores=registrador_errores,
+            usuario=usuario_llamante,
+        ),
+    )
+    # Búsqueda remota para listados truncados (design.md D6), con el mismo
+    # tope que los listados.
+    busqueda = ServicioBusquedaOpciones(
+        buscador_principales=BuscadorPrincipales(
+            cliente_sp=contexto_broker.cliente_sp,
+            limite=contexto_broker.limite_opciones,
+            registrador_errores=registrador_errores,
+            usuario=usuario_llamante,
+        ),
+        buscador_objetos=BuscadorObjetos(
+            cliente_obo=contexto_llamante.cliente_workspace,
+            sesion_sql=contexto_llamante.sesion_sql,
+            descubridor_control=DescubridorControl(
+                cliente_sp=contexto_broker.cliente_sp,
+                cliente_obo=contexto_llamante.cliente_workspace,
+                limite=None,
+                identificador_logico_token=identificador_logico_token,
+            ),
+            limite=contexto_broker.limite_opciones,
+            registrador_errores=registrador_errores,
+            usuario=usuario_llamante,
+        ),
+    )
     return VerticalUi(
-        controlador=controlador, identidad=contexto_llamante.identidad
+        controlador=controlador,
+        identidad=contexto_llamante.identidad,
+        resolucion=resolucion,
+        busqueda=busqueda,
     )
 
 

@@ -5,13 +5,30 @@
 Motivación y alcance: ver `proposal.md`. Este change parte de lo que entrega `fronted-mejorado-base` (API en `control_accesos/api/`, frontend React en `frontend/`, marca, navegación, caché de descubrimiento, estado de confirmación en memoria y estándar de TypeScript). Estado observado en el código que este change modifica:
 
 - **Tipos de objeto:** `TipoObjeto` declara por separado `TABLA_DELTA`, `STREAMING_TABLE`, `VISTA_MATERIALIZADA` y `VISTA_SQL`. El canal SQL usa la misma palabra clave (`TABLE`) para tabla delta y vista SQL; la matriz declara privilegios distintos por variante. `descubrimiento_uc.py` ya clasifica el `table_type` del workspace a la variante del dominio (`TABLE_TYPE_A_TIPO_OBJETO`, `_TipoTabla`).
-- **Principals:** `DescubridorPrincipales` lista por SCIM con la identidad de la App y ya conserva `nombre_mostrable` y `app_id` de los service principals; el controlador filtra por un `TipoPrincipal` elegido.
+- **Principals:** `DescubridorPrincipales` lista por SCIM con la identidad de la App y ya conserva `nombre_mostrable` y `app_id` de los service principals; la operación de listado exige un `TipoPrincipal` elegido.
 - **Límite de descubrimiento:** `limite_opciones_descubrimiento` (500) trunca los listados; hoy un elemento fuera de ese tope no puede elegirse.
-- **Cardinalidad:** el rechazo de N a M está en tres lugares: `SolicitudLoteGrant.__post_init__` (`dominio/modelos.py`), `pipeline/planificador.py` y `ui/servicio_solicitud.py`.
+- **Cardinalidad:** el rechazo de N a M está en `SolicitudLoteGrant.__post_init__` y `SolicitudGrant.CrearDesdeConjuntos` (`dominio/modelos.py`) y en `ui/servicio_solicitud.py`; `pipeline/planificador.py` lo hereda del dominio (detalle en la revisión de más abajo).
 - **Límite de lote:** `limite_items_por_lote` (200) existe en la configuración pero solo lo usa la agregación del reporte; ninguna entrada lo aplica como tope de la solicitud.
-- **Selección de objetos:** el controlador descarta los objetos elegidos al cambiar de catálogo o esquema; no se pueden reunir objetos de varios esquemas en una selección.
+- **Selección de objetos:** la interfaz (el reductor de `frontend/src/otorgar/seleccion.ts`) descarta los objetos elegidos al cambiar de catálogo o esquema; no se pueden reunir objetos de varios esquemas en una selección.
 
 Decisiones del humano que fijan el alcance (2026-11-30): separadores y conmutador de modos aprobados tras el ejemplo; regla N×M con un único tipo de objeto; opción de un solo selector reutilizable.
+
+### Estado observado tras archivar `fronted-mejorado-base` (revisión del 2026-12-01)
+
+Este diseño se escribió antes de implementar `fronted-mejorado-base`. Contrastado con el código ya fusionado (commit `e7458b2`), las decisiones D1 a D12 siguen vigentes; cambian o se precisan estos puntos de partida, que prevalecen sobre la lista anterior cuando difieran:
+
+- **El estado de la selección vive en el navegador, no en el controlador.** `frontend/src/otorgar/seleccion.ts` guarda `tipoPrincipal`, `catalogo`, `esquema`, `objetos` y `privilegios`; su reductor `reducirSeleccion` es quien descarta los principals al cambiar el tipo de principal y los objetos al cambiar de catálogo o de esquema, y `seleccionParaApi` aplica un único tipo a todos los principals. El controlador de Python se compone por petición y solo despacha listados. Por tanto D8 (selección entre contenedores) y D5 (principal mixto) se implementan sobre todo en `seleccion.ts`, `PantallaOtorgar.tsx` y sus pruebas.
+- **El cuerpo de previsualización ya admite un tipo por principal.** `control_accesos/api/esquemas.py` declara `tipo` en cada principal y en cada objeto; recibir principals de tipos mixtos y objetos con su tipo real no exige cambiar la forma del cuerpo, solo sus validaciones (un único grupo de tipo y el límite de ítems).
+- **El listado de principals exige hoy el tipo.** La operación de principals recibe `tipo_principal` obligatorio y la clave de la caché compartida lo incluye (`rutas_descubrimiento.py`). El listado mixto de D11 cambia ese parámetro y esa clave; la operación de tipos de principal (`ruta_tipos_principal`) deja de usarla la interfaz y se retira junto con su ruta y su consulta del frontend.
+- **Las rutas del API son configuración.** Cada operación toma su ruta de `api.ruta_*` en `config/app_properties.json` y el frontend las refleja en `frontend/src/configuracion/rutasApi.ts`. Las operaciones nuevas de D11 añaden su `ruta_*` en ambos lugares; ninguna ruta se escribe en el código.
+- **Hoy no existe ningún indicador de truncado.** `DescubridorUc` y `DescubridorPrincipales` recortan en silencio al tope `limite_opciones_descubrimiento`. D6 exige que los descubridores informen del recorte y que los esquemas de respuesta de los listados (principals y objetos) lo transporten.
+- **El rechazo de N a M está en cuatro lugares de Python, no en tres:** `SolicitudLoteGrant.__post_init__` y `SolicitudGrant.CrearDesdeConjuntos` (ambos en `dominio/modelos.py`), y `ui/servicio_solicitud.py`; `pipeline/planificador.py` y `pipeline/pipeline_grants.py` no lo comprueban por sí mismos, pero lo documentan y lo heredan del dominio. También lo afirman pruebas del frontend (`seleccion.test.ts`, `PantallaOtorgar.seleccion.test.tsx`, `PantallaOtorgar.revision.test.tsx`, `e2e/otorgar.spec.ts`) y textos de `frontend/src/textos/es.ts`.
+- **Componentes de selección existentes.** `fronted-mejorado-base` entregó `SeleccionMultiple` y `SeleccionUnica` (`frontend/src/componentes/`) sobre Radix y `@tanstack/react-virtual`. `SelectorInteligente` (D7) los sustituye en la pantalla Otorgar accesos reutilizando esas mismas primitivas; no hace falta ninguna biblioteca nueva.
+- **Modo simulado.** Las pruebas de navegador arrancan `control_accesos.api.servidor_local:CrearAplicacionLocalSimulada`, que usa `DescubrimientoSimulado` (`control_accesos/api/simulados.py`). Las operaciones nuevas (resolución, búsqueda, grupos, listado mixto con truncado) necesitan su contraparte simulada o las pruebas de navegador de este change no pueden ejecutarse.
+- **Directorio de informes del frontend.** Vitest y Playwright escriben en `results/<change>/` según la variable de entorno `CHANGE_ACTIVO`, cuyo valor por defecto sigue siendo `fronted-mejorado-base`. Este change la fija a `fronted-mejorado-seleccion` al ejecutar y actualiza el valor por defecto.
+- **Nombre de la clase de la matriz.** La clase real es `ConsultoraMatrizPrivilegios` (`control_accesos/matriz/consultora.py`); donde D10 dice `ConsultoraMatriz` se refiere a ella.
+- **Paridad de Azure.** `tests/unitarias/test_paridad_integrales_azure.py` mantiene la lista `MODULOS_FREE_DEL_CHANGE`; es donde la tarea 8.5 añade los módulos de este change.
+- **Deltas frente a las specs vigentes.** Comprobado que los requisitos que este change modifica conservan en las specs principales el mismo nombre y los mismos escenarios que tenían al redactar los deltas: archivar este change no pierde ningún escenario introducido por `fronted-mejorado-base`.
 
 ## Goals / Non-Goals
 
@@ -86,8 +103,9 @@ Servicio `ResolutorNombres` con una estrategia por familia de tipo, siempre por 
 
 - **Tablas / Vistas:** con la credencial OBO del llamante, una consulta por catálogo a `information_schema.tables` filtrando por los pares (esquema, tabla) pedidos; el `table_type` devuelto se clasifica con `TABLE_TYPE_A_TIPO_OBJETO`. Un catálogo inexistente o invisible hace inexistentes todos sus nombres, sin error.
 - **Esquemas:** `information_schema.schemata` del catálogo. **Catálogos:** listado de catálogos visibles.
-- **Volúmenes:** `information_schema.volumes`. **Modelos de ML, external locations y connections:** comparación contra el listado completo que ya obtiene el descubridor con OBO (los descubridores actuales los listan por SQL o SDK); si el listado está truncado, consulta puntual por nombre.
-- **Plano de control (cómputo, warehouses, Apps, tokens):** comparación contra el listado del descubridor de control, sin tope para esta comprobación.
+- **Volúmenes:** `information_schema.volumes`. **Modelos de ML, external locations y connections:** comparación contra el listado completo con OBO (modelos: un `registered_models.list` por esquema pedido; external locations: `SHOW EXTERNAL LOCATIONS`; connections: `connections.list`).
+- **Plano de control (cómputo, warehouses, Apps, tokens):** comparación por nombre o por id contra el listado del descubridor de control, que la composición construye sin tope para esta comprobación.
+- **Precisión de implementación (2026-12-02):** los listados de la resolución se piden siempre sin tope, de modo que nunca quedan truncados; sustituye a la «consulta puntual cuando el listado está truncado» de la versión anterior de este punto, con el mismo efecto exigido por la spec (la existencia no depende del límite de los listados de la interfaz).
 - **Visibilidad:** como toda consulta de Unity Catalog va con OBO, lo que el llamante no ve resulta inexistente; no se distingue «no existe» de «no visible» (requisito de `name-resolution`).
 - **Fallos:** un error del workspace marca como «no verificable» los nombres del lote afectado y se registra en la bitácora de errores; los demás lotes siguen.
 - Los identificadores se entrecomillan con el mismo mecanismo del descubridor (`_Entrecomillar`) y los valores se pasan como parámetros de la consulta, nunca concatenados, para impedir inyección por un nombre pegado.
@@ -101,6 +119,8 @@ Servicio `ResolutorNombres` con una estrategia por familia de tipo, siempre por 
 ### D6. Búsqueda remota para listados truncados
 
 Las operaciones de listado devuelven, junto a las opciones, si el listado quedó truncado. Cuando lo está, el selector consulta una operación de búsqueda con el texto escrito (con espera breve tras la última pulsación, configurable) que filtra en el workspace: SCIM con filtro de contenido para principals; `LIKE` parametrizado sobre `information_schema` para objetos de Unity Catalog. Cuando el listado no está truncado, el filtrado ocurre en el navegador sin peticiones.
+
+**Precisión de implementación (2026-12-02, tarea 5.3):** la espera tras la última pulsación y la longitud mínima del texto se leen del bloque `busqueda_remota` de `config/app_properties.json` (`milisegundos_espera`, `longitud_minima_texto`); el servidor rechaza un texto más corto. En `LIKE` los comodines del texto se escapan con `!` (cláusula `ESCAPE '!'`) para evitar la ambigüedad de la barra invertida en los literales de Databricks SQL. La búsqueda de modelos de ML, external locations, connections, catálogos y objetos del plano de control filtra su listado completo. El listado de objetos acepta un `grupo` en lugar de `tipo_objeto`, de modo que «Tablas / Vistas» lista sus cuatro variantes con el tipo real de cada objeto. Un listado de principals con fallos parciales no se guarda en la caché. La operación de reglas de selección también sirve esos dos valores (`milisegundos_espera_busqueda`, `longitud_minima_busqueda`) para que el frontend los tome del API (tarea 6.2).
 
 ### D7. Componente de selector
 
@@ -127,7 +147,20 @@ Las operaciones de listado devuelven, junto a las opciones, si el listado quedó
 
 ### D10. Privilegios del grupo
 
-`ConsultoraMatriz` gana una consulta por grupo que devuelve la unión ordenada de los privilegios de sus tipos. La validación por ítem no cambia: se hace contra el tipo real. La previsualización ya bloquea por matriz los ítems incompatibles con su motivo.
+`ConsultoraMatrizPrivilegios` gana una consulta por grupo que devuelve la unión ordenada de los privilegios de sus tipos. La validación por ítem no cambia: se hace contra el tipo real. La previsualización ya bloquea por matriz los ítems incompatibles con su motivo.
+
+### D13. Área de fichas con desplazamiento propio (incremento del 2026-12-03)
+
+Origen: hallazgo de la prueba de uso real (tarea 8.3). Con N a M, las áreas de fichas de principals y de objetos crecen sin límite y obligan a desplazar toda la página. El humano decide limitar a 10 las fichas visibles por área.
+
+- **Configuración:** nueva clave `presentacion_selector.fichas_visibles_sin_desplazamiento` (10) en `config/app_properties.json`. La operación de reglas de selección la sirve como `fichas_visibles_sin_desplazamiento`, igual que ya sirve la espera de la búsqueda remota (D6). El valor se valida como entero positivo al cargar la configuración. El frontend no tiene valor propio.
+- **Alcance:** la regla vive en `SelectorInteligente`, así que aplica a principals y objetos. El selector de privilegios usa `SeleccionMultiple`, no `SelectorInteligente`, y no cambia; su lista es corta.
+- **Medición de la altura, por debajo del umbral de virtualización (menos de 60 fichas):** las fichas se distribuyen en varias filas (`flex-wrap`), así que «10 fichas» no equivale a una altura fija. Cuando hay más fichas que el máximo, el componente mide el borde inferior de la décima ficha respecto al contenedor y fija ese valor como `max-height` del área, con `overflow-y: auto`. Vuelve a medir con `ResizeObserver` cuando cambia el ancho o las fichas. Con el máximo o menos fichas no se fija altura.
+- **Medición de la altura, desde el umbral de virtualización (60 fichas o más):** la lista virtual ya tiene un área desplazable (`.fichasVirtuales`, hoy `max-height: 20rem`). Se sustituye ese valor fijo por la altura de las primeras fichas hasta el máximo, igual que en el caso anterior, para que el área no cambie de tamaño al cruzar el umbral.
+- **Fuera del área desplazable:** el recuento «N válidos · M con error» y «Quitar inválidos» se pintan antes del área, como ya ocurre; no entran en el contenedor que se desplaza.
+- **Teclado y accesibilidad:** las fichas ya son enfocables; al recibir el foco se llama a `scrollIntoView({ block: "nearest" })` para garantizar que quedan visibles dentro del área. El área conserva su rol de lista y su etiqueta accesible. Cuando es desplazable recibe `tabIndex=0`, para poder desplazarla con el teclado, solo si contiene fichas no enfocables. No cambia la navegación decidida por el humano: Tab recorre y las flechas desplazan.
+- **Fichas nuevas:** al pegar o marcar, el área no salta automáticamente a la última ficha. El recuento informa de las fichas con error aunque queden fuera de la parte visible. Es un supuesto de diseño de este incremento.
+- **Estilos:** solo variables del tema. La barra usa el estilo nativo del navegador.
 
 ### D11. Contrato del API (ampliación)
 
@@ -139,7 +172,8 @@ Las operaciones de listado devuelven, junto a las opciones, si el listado quedó
 | Búsqueda de principals / de objetos | GET | Solo cuando el listado está truncado |
 | Resolver nombres de principals | POST | Solo lectura; resultado por nombre |
 | Resolver nombres de objetos | POST | Recibe grupo de tipo y nombres; solo lectura |
-| Reglas de selección (separadores, máximos) | GET | Desde la configuración |
+| Reglas de selección (separadores, máximos, búsqueda remota, fichas visibles) | GET | Desde la configuración |
+| Tipos de principal | — | Se retira: la interfaz deja de elegir tipo de principal |
 
 Las operaciones de resolución usan POST por el tamaño del cuerpo, pero son de solo lectura y no llevan la protección de escritura de permisos.
 
@@ -149,8 +183,8 @@ Las operaciones de resolución usan POST por el tamaño del cuerpo, pero son de 
 |---|---|---|
 | Unitarias (pytest) | Separación, normalización, formato por tipo, grupos, unión de privilegios, N×M en el dominio, límite | `unitarias-funcionales.xml` |
 | Funcionales (pytest, API con canales y descubridores simulados) | Resolución en lote, ambigüedad, visibilidad por llamante, no verificable, flujo N×M completo | `unitarias-funcionales.xml` |
-| Unitarias (Vitest) | Selector: casillas, búsqueda, pegado, estados, edición, modos, teclado | `frontend-unitarias.xml` |
-| Navegador (Playwright) | Pegado real, cambio automático de modo, flujo N×M, accesibilidad por teclado | `frontend-navegador.xml` |
+| Unitarias (Vitest) | Selector: casillas, búsqueda, pegado, estados, edición, modos, teclado, área de fichas desplazable | `frontend-unitarias.xml` |
+| Navegador (Playwright) | Pegado real, cambio automático de modo, flujo N×M, accesibilidad por teclado, altura y barra del área de fichas con más de 10 fichas | `frontend-navegador.xml` |
 | Integrales (`free`; `azure_approval`) | Resolución contra objetos y principals reales (incluido uno fuera del tope de listado), lote N×M real con limpieza | `integrales-free.xml`, `integrales-azure.xml` |
 | Aceptación | 1:1 con los escenarios de las specs de este change | `aceptacion.xml` |
 | Regresión | Suite completa | `regresion.xml` |

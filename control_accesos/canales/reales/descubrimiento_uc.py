@@ -104,6 +104,8 @@ class DescubridorUc:
         self._validar_cliente(cliente)
         self._cliente = cliente
         self._limite = limite
+        # Indica si el último listado se recortó al tope `limite`.
+        self.ultimo_listado_truncado = False
         self._registrador_errores = registrador_errores
         self._sesion_sql = sesion_sql
 
@@ -273,7 +275,10 @@ class DescubridorUc:
             for objeto in (traductor(registro) for registro in registros)
             if objeto is not None
         )
-        if self._limite is not None:
+        # Change `fronted-mejorado-seleccion` (design.md D6): el recorte al
+        # tope se informa en lugar de ocurrir en silencio.
+        self.ultimo_listado_truncado = self._limite is not None and len(resultado) > self._limite
+        if self.ultimo_listado_truncado:
             return resultado[: self._limite]
         return resultado
 

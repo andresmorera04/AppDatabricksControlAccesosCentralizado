@@ -16,7 +16,22 @@ from control_accesos.dominio.modelos import (
 
 
 class Planificador:
-    """Fase que construye la solicitud y la expande en ítems atómicos."""
+    """Fase que construye la solicitud y la expande en ítems atómicos.
+
+    Attributes:
+        limite_items_por_lote (int | None): límite de ítems que aplica a los
+            lotes que construye (`limite_items_por_lote` de la configuración,
+            change `fronted-mejorado-seleccion`); None no aplica límite.
+    """
+
+    def __init__(self, limite_items_por_lote=None):
+        """Inicializa el planificador con el límite de ítems por lote.
+
+        Args:
+            limite_items_por_lote (int | None): límite configurado; None no
+                aplica límite (comportamiento previo).
+        """
+        self._limite_items_por_lote = limite_items_por_lote
 
     def Planificar(self, solicitud):
         """Expande una solicitud de grant en sus ítems atómicos.
@@ -77,10 +92,11 @@ class Planificador:
         """Valida la cardinalidad de los conjuntos recibidos y planifica.
 
         Punto de entrada explícito de validación de cardinalidad antes de
-        cualquier ejecución (spec `grant-domain-model`): la cardinalidad N a M
-        se rechaza con mensaje explícito, y las cardinalidades 1 a N y N a 1
-        se procesarán como varias solicitudes 1 a 1 en el change
-        `grants-batch` (C5).
+        cualquier ejecución (spec `grant-domain-model`): solo admite 1 a 1. Una
+        solicitud N a M que mezcla grupos de tipos se rechaza nombrando los
+        tipos, y las cardinalidades 1 a N, N a 1 y N a M de un mismo grupo se
+        derivan al camino de lote (`PlanificarLoteDesdeEntradas`). La regla
+        vive en el dominio (`SolicitudGrant.CrearDesdeConjuntos`).
 
         Args:
             principales (list[Principal]): principals recibidos.
@@ -110,7 +126,7 @@ class Planificador:
 
         Args:
             solicitud_lote (SolicitudLoteGrant): solicitud de lote validada de
-                cardinalidad 1 a N o N a 1.
+                cardinalidad 1 a N, N a 1 o N a M de un mismo grupo de tipos.
 
         Returns:
             list[ItemGrant]: ítems atómicos del lote en orden determinístico.
@@ -132,9 +148,10 @@ class Planificador:
         Es el punto de entrada del pipeline para las entradas recibidas desde
         la interfaz de usuario (change `web-ui-minimalista`, C9) en el camino
         de lote: la construcción valida la forma del lote (conjuntos vacíos y
-        cardinalidad N a M) antes de generar ítems (spec `batch-grant-operations`
-        - "Validación de la solicitud por lote" y "Rechazo explícito de
-        cardinalidad N a M").
+        un único grupo de tipos en N a M) antes de generar ítems (spec
+        `batch-grant-operations` - "Validación de la solicitud por lote" y
+        "Lote N a M sobre un único tipo de objeto"). La regla vive en el
+        dominio (`SolicitudLoteGrant`); este método no la duplica.
 
         Args:
             principales (list[Principal]): principals del lote.
@@ -146,10 +163,13 @@ class Planificador:
 
         Raises:
             ErrorDominio: si la forma del lote es inválida (conjuntos vacíos o
-                cardinalidad N a M); no se genera ningún ítem ni se ejecuta
+                N a M que mezcla grupos de tipos); no se genera ningún ítem ni se ejecuta
                 fase alguna.
         """
         solicitud_lote = SolicitudLoteGrant(
-            principales=principales, privilegios=privilegios, objetos=objetos
+            principales=principales,
+            privilegios=privilegios,
+            objetos=objetos,
+            limite_items=self._limite_items_por_lote,
         )
         return self.PlanificarLote(solicitud_lote)

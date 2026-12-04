@@ -155,14 +155,17 @@ def TestVariosPrincipalesSobreUnObjeto():
     }
 
 
-def TestNaMSeRechaza():
+def TestNaMDeUnMismoTipoSeAcepta():
+    """Change `fronted-mejorado-seleccion`: N a M de un mismo tipo construye un lote."""
     controlador = _Controlador()
     _Seleccionar(
         controlador, principales=(PRIMERO, SEGUNDO), objetos=(TABLA, OTRA_TABLA)
     )
 
-    with pytest.raises(ErrorSolicitudUi, match="N a M"):
-        controlador.ConstruirSolicitud()
+    solicitud = controlador.ConstruirSolicitud()
+
+    assert isinstance(solicitud, SolicitudLoteGrant)
+    assert len(solicitud.NormalizarAItems()) == 4
 
 
 @pytest.mark.parametrize(

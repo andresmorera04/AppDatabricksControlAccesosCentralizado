@@ -21,7 +21,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from control_accesos.dominio.enumeraciones import TipoObjeto, TipoPrincipal
+from control_accesos.dominio.enumeraciones import GrupoTipoObjeto, TipoObjeto, TipoPrincipal
 from control_accesos.dominio.modelos import ObjetoSecurable, Principal
 
 # Atributo del archivo de propiedades con los límites de entrada.
@@ -29,7 +29,13 @@ ATRIBUTO_LIMITES_ENTRADA = "limites_entrada"
 
 # Tipos admitidos, derivados de las enumeraciones del dominio.
 TipoPrincipalEntrada = Literal[tuple(tipo.value for tipo in TipoPrincipal)]
+# Atributo de configuración del tope de ítems de una solicitud.
+ATRIBUTO_LIMITE_ITEMS_POR_LOTE = "limite_items_por_lote"
+
 TipoObjetoEntrada = Literal[tuple(tipo.value for tipo in TipoObjeto)]
+
+# Grupos de tipo de objeto admitidos (change `fronted-mejorado-seleccion`, D3).
+GrupoTipoObjetoEntrada = Literal[tuple(grupo.value for grupo in GrupoTipoObjeto)]
 
 
 class _Contrato(BaseModel):
@@ -97,6 +103,19 @@ class SeleccionGrant(_Contrato):
         )
 
 
+class SolicitudResolucionPrincipales(_Contrato):
+    """Nombres de principals a resolver (change `fronted-mejorado-seleccion`)."""
+
+    nombres: list[str]
+
+
+class SolicitudResolucionObjetos(_Contrato):
+    """Grupo de tipo y nombres de objetos a resolver (change `fronted-mejorado-seleccion`)."""
+
+    grupo: GrupoTipoObjetoEntrada
+    nombres: list[str]
+
+
 class SolicitudPrevisualizacion(_Contrato):
     """Petición de previsualización."""
 
@@ -127,6 +146,7 @@ class FilaSalida(BaseModel):
     privilegio_faltante: Optional[str] = None
     indicacion: Optional[str] = None
     motivo: Optional[str] = None
+    principal_etiqueta: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -135,14 +155,18 @@ class LimitesEntrada:
 
     longitud_maxima_identificador: int
     maximo_elementos_por_lista: int
+    # Tope de ítems de una solicitud (change `fronted-mejorado-seleccion`, D9);
+    # None no lo aplica en el API.
+    limite_items_por_lote: Optional[int] = None
 
     @classmethod
     def DesdeConfiguracion(cls, configuracion):
-        """Lee los límites del atributo `limites_entrada`."""
+        """Lee los límites de `limites_entrada` y `limite_items_por_lote`."""
         datos = configuracion.ObtenerAtributo(ATRIBUTO_LIMITES_ENTRADA)
         return cls(
             longitud_maxima_identificador=int(datos["longitud_maxima_identificador"]),
             maximo_elementos_por_lista=int(datos["maximo_elementos_por_lista"]),
+            limite_items_por_lote=configuracion.ObtenerAtributo(ATRIBUTO_LIMITE_ITEMS_POR_LOTE),
         )
 
 

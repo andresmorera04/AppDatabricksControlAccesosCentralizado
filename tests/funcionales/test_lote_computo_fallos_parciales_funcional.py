@@ -3,7 +3,8 @@
 
 Usan `PipelineGrants` con `CanalControlComputo` sobre un transporte que imita la
 Permissions API: lotes 1 a N y N a 1 con resultados parciales por ítem, un fallo
-puntual que no aborta el resto, y rechazo explícito de la cardinalidad N a M sin
+puntual que no aborta el resto, y rechazo explícito de la cardinalidad N a M que
+mezcla tipos de objeto (change `fronted-mejorado-seleccion`) sin
 llamada alguna al transporte (design D1: el pipeline y la normalización de C5 se
 reutilizan sin cambios).
 """
@@ -117,15 +118,20 @@ class TestLoteFallosParcialesComputo:
             "Desarrollador",
         }
 
-    def TestCardinalidadN_M_RechazadaSinLlamada(self):
-        """La cardinalidad N a M se rechaza sin ejecutar instrucción alguna."""
+    def TestCardinalidadN_M_DeTiposDistintosRechazadaSinLlamada(self):
+        """N a M que mezcla tipos de cómputo se rechaza sin ejecutar instrucción alguna.
+
+        Change `fronted-mejorado-seleccion` (delta `compute-grants`): N a M de
+        un mismo tipo se acepta; mezclar cómputo clásico y SQL warehouse se
+        rechaza nombrando los tipos.
+        """
         transporte = TransportePermisosControlFalso()
         canal_control = CanalControlComputo(transporte)
         pipeline = PipelineGrants(
             canal_datos=CanalDatosSimulado(), canal_control=canal_control
         )
 
-        with pytest.raises(ErrorDominio):
+        with pytest.raises(ErrorDominio) as error:
             pipeline.ProcesarLoteDesdeEntradas(
                 principales=[
                     CrearPrincipal("u1@example.com"),
@@ -134,8 +140,10 @@ class TestLoteFallosParcialesComputo:
                 privilegios=["CAN_MANAGE"],
                 objetos=[
                     CrearObjeto(TipoObjeto.COMPUTO_CLASICO, "cluster-1"),
-                    CrearObjeto(TipoObjeto.COMPUTO_CLASICO, "cluster-2"),
+                    CrearObjeto(TipoObjeto.SQL_WAREHOUSE, "warehouse-1"),
                 ],
             )
+        assert "computo_clasico" in str(error.value)
+        assert "sql_warehouse" in str(error.value)
 
         assert transporte.escrituras == []

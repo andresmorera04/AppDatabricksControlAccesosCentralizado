@@ -175,3 +175,69 @@ def TestFalloDeListadoEsDistinguibleDeListaVacia():
     assert servicio_vacio.DescubrirGrupos() == ()
     assert servicio_vacio.DescubrirServicePrincipals() == ()
     assert servicio_vacio.DescubrirPrincipales() == ()
+
+
+# --------------------------------------------------------------------------- #
+# Change `fronted-mejorado-seleccion`, tarea 4.4: listado mixto con fallo
+# parcial por tipo y aviso de recorte (design.md D6).
+# --------------------------------------------------------------------------- #
+
+
+def _Descubridor(usuarios=(), grupos=(), service_principals=(), limite=None):
+    servicios = [
+        servicio if isinstance(servicio, ServicioScimFalso) else ServicioScimFalso(servicio)
+        for servicio in (usuarios, grupos, service_principals)
+    ]
+    return DescubridorPrincipales(cliente=ClienteScimFalso(*servicios), limite=limite)
+
+
+def TestListadoMixtoConFalloParcialOfreceLosDemasTipos():
+    """Scenario: Fallo parcial del listado de principals."""
+    descubridor = _Descubridor(
+        usuarios=[_Registro(user_name="ana@example.com", display_name="Ana")],
+        grupos=ServicioScimFalso(excepcion=RuntimeError("SCIM 503")),
+        service_principals=[_Registro(application_id="app-1", display_name="Robot")],
+    )
+
+    listado = descubridor.ListarPrincipalesMixtos()
+
+    assert [p.identificador for p in listado.principales] == ["ana@example.com", "app-1"]
+    assert listado.tipos_fallidos == (TipoPrincipal.GRUPO,)
+    assert listado.truncado is False
+
+
+def TestListadoMixtoSinFallos():
+    listado = _Descubridor(usuarios=[_Registro(user_name="a@x.com")]).ListarPrincipalesMixtos()
+    assert listado.tipos_fallidos == ()
+
+
+def TestListadoMixtoInformaElRecorte():
+    usuarios = [_Registro(user_name=f"u{indice}@x.com") for indice in range(3)]
+    listado = _Descubridor(usuarios=usuarios, limite=2).ListarPrincipalesMixtos()
+    assert listado.truncado is True
+    assert len(listado.principales) == 2
+
+
+def TestElRecorteSeInformaYaNoEsSilencioso():
+    """`DescubridorPrincipales` informa si el último listado se recortó al tope."""
+    usuarios = [_Registro(user_name=f"u{indice}@x.com") for indice in range(3)]
+    descubridor = _Descubridor(usuarios=usuarios, limite=3)
+    descubridor.ListarUsuarios()
+    assert descubridor.ultimo_listado_truncado is False
+    descubridor = _Descubridor(usuarios=usuarios, limite=2)
+    descubridor.ListarUsuarios()
+    assert descubridor.ultimo_listado_truncado is True
+
+
+def TestServicioUiExponeElListadoMixtoConEtiquetas():
+    descubridor = _Descubridor(
+        grupos=ServicioScimFalso(excepcion=RuntimeError("SCIM 503")),
+        service_principals=[_Registro(application_id="app-1", display_name="Robot")],
+    )
+    servicio = ServicioDescubrimientoUi(descubridor_principales=descubridor)
+
+    listado = servicio.DescubrirPrincipalesMixtos()
+
+    assert listado.principales == (Principal(identificador="app-1", tipo=TipoPrincipal.SERVICE_PRINCIPAL),)
+    assert listado.tipos_fallidos == (TipoPrincipal.GRUPO,)
+    assert servicio.EtiquetaDePrincipal(listado.principales[0]) == "app-1 (Robot)"

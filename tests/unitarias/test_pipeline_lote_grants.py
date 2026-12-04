@@ -233,16 +233,18 @@ class TestOrquestacionPorLote:
 class TestValidacionFormaLote:
     """Verifica que ProcesarLoteDesdeEntradas valida la forma antes de generar ítems."""
 
-    def TestLoteNaMRechazadoSinInvocarCanal(self):
-        """Scenario: ProcesarLoteDesdeEntradas valida la forma antes de generar ítems.
+    def TestLoteNaMDeTiposDistintosRechazadoSinInvocarCanal(self):
+        """Scenario: Lote N a M con tipos distintos rechazado sin invocar canal.
 
-        WHEN se invoca con cardinalidad N a M THEN se rechaza con ErrorDominio
-        sin generar ítems ni invocar canal alguno.
+        WHEN se invoca con varios principals y objetos de tipos distintos
+        (tabla delta y cómputo clásico) THEN se rechaza con ErrorDominio que
+        nombra los tipos, sin generar ítems ni invocar canal alguno (change
+        `fronted-mejorado-seleccion`).
         """
         principal1 = _CrearPrincipal("user1@example.com")
         principal2 = _CrearPrincipal("user2@example.com")
         objeto1 = _CrearObjetoTabla("catalogo1.schema1.tabla1")
-        objeto2 = _CrearObjetoTabla("catalogo1.schema1.tabla2")
+        objeto2 = _CrearObjetoControl("cluster-abc123")
         canal_datos = CanalDatosSimulado()
         canal_control = CanalControlSimulado()
         pipeline = PipelineGrants(
@@ -254,10 +256,32 @@ class TestValidacionFormaLote:
                 privilegios=["SELECT"],
                 objetos=[objeto1, objeto2],
             )
-        assert "N a M" in str(excinfo.value)
+        assert "único tipo de objeto" in str(excinfo.value)
         # No se invocó ningún canal.
         assert not canal_datos.operaciones_ejecutadas
         assert not canal_control.operaciones_ejecutadas
+
+    def TestLoteNaMDeUnMismoTipoProcesaCadaCombinacion(self):
+        """Scenario: Lote N a M de un mismo tipo procesado ítem a ítem.
+
+        WHEN se invoca con dos principals y dos tablas delta THEN el lote
+        genera cuatro ítems y el reporte entrega un resultado por ítem.
+        """
+        principales = [
+            _CrearPrincipal("user1@example.com"),
+            _CrearPrincipal("user2@example.com"),
+        ]
+        objetos = [
+            _CrearObjetoTabla("catalogo1.schema1.tabla1"),
+            _CrearObjetoTabla("catalogo1.schema1.tabla2"),
+        ]
+        pipeline = PipelineGrants(
+            canal_datos=CanalDatosSimulado(), canal_control=CanalControlSimulado()
+        )
+        resultado = pipeline.ProcesarLoteDesdeEntradas(
+            principales=principales, privilegios=["SELECT"], objetos=objetos
+        )
+        assert len(resultado.lineas) == 4
 
     def TestLoteSinPrincipalesRechazado(self):
         """Scenario: Lote sin principals rechazado antes de generar ítems.

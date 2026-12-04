@@ -18,6 +18,16 @@ previsualización vive en el servidor, por llamante, con caducidad y de un solo
 uso) y añade la respuesta ágil y los listados reutilizados sin mezclar
 llamantes. Esos escenarios se recorren por el API; los de presentación se
 aceptan con las pruebas del frontend que los cubren (`_soporte_frontend`).
+
+El change `fronted-mejorado-seleccion` (tarea 7.1) modifica el descubrimiento
+(fallo parcial del listado de principals), la selección de privilegios (unión
+de «Tablas / Vistas»), las cardinalidades (N a M de un único tipo aceptado),
+la validación previa a previsualizar (fichas por corregir, validación en curso
+y límite de ítems) y la cascada (objetos de varios contenedores y modo de
+nombres); retira el filtro del principal por tipo y añade la selección de
+principals de tipos mixtos, la etiqueta de los service principals y el tipo
+unificado «Tablas / Vistas». Los escenarios de la cascada y de los principals
+se recorren en `test_aceptacion_ui_uso_real.py` sobre la vertical real.
 """
 
 import sys
@@ -39,6 +49,7 @@ from control_accesos.canales.simulados.canales_simulados import (
 from control_accesos.configuracion.configuracion_app import ConfiguracionApp
 from control_accesos.dominio.enumeraciones import (
     EstadoItem,
+    GrupoTipoObjeto,
     Plano,
     TipoObjeto,
     TipoPrincipal,
@@ -52,6 +63,7 @@ from control_accesos.dominio.modelos import (
     SolicitudLoteGrant,
 )
 from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
+from control_accesos.matriz.matriz_privilegios import MATRIZ_PRIVILEGIOS
 from control_accesos.pipeline.pre_flight import ClasificacionPreFlight
 from control_accesos.pipeline.reportador import (
     LineaReporte,
@@ -61,6 +73,9 @@ from control_accesos.pipeline.reportador import (
 from control_accesos.pipeline.reporte_lote import ReporteLoteGrant
 from control_accesos.resolucion.politicas import CrearPoliticasAutoridad
 from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
+from control_accesos.api.simulados_seleccion import ClienteScimSimulado, SERVICE_PRINCIPALS_SIMULADOS
+from control_accesos.seleccion.busqueda import BuscadorPrincipales
+from control_accesos.seleccion.etiquetas import EtiquetadorPrincipales, EtiquetaServicePrincipal
 from control_accesos.ui.controlador import ControladorGrantsUi
 from control_accesos.ui.presentador import PresentadorGrantsUi
 from control_accesos.ui.redaccion import RedactorSecretos
@@ -440,6 +455,32 @@ def TestEscenarioDescubrimientoDenegadoONoDisponible():
         servicio.DescubrirCatalogos()
 
 
+def TestEscenarioFalloParcialDelListadoDePrincipals():
+    """Scenario: Fallo parcial del listado de principals.
+
+    WHEN el listado de uno de los tipos de principal falla y los otros dos se obtienen
+    THEN la interfaz ofrece los principals obtenidos, informa qué tipo no pudo
+         listarse y permite seguir eligiendo o pegando nombres.
+    """
+
+    class _ClienteScim:
+        def __init__(self):
+            self.users = _ServicioFalso(excepcion=RuntimeError("PERMISSION_DENIED"))
+            self.groups = _ServicioFalso([_Registro(display_name="g1")])
+            self.service_principals = _ServicioFalso([_Registro(application_id="app-1", display_name="Robot")])
+
+    servicio = ServicioDescubrimientoUi(
+        descubridor_principales=DescubridorPrincipales(cliente=_ClienteScim())
+    )
+
+    listado = servicio.DescubrirPrincipalesMixtos()
+
+    assert [p.tipo for p in listado.principales] == [TipoPrincipal.GRUPO, TipoPrincipal.SERVICE_PRINCIPAL]
+    assert [getattr(tipo, "value", tipo) for tipo in listado.tipos_fallidos] == [TipoPrincipal.USUARIO.value]
+    # El aviso del tipo no listado y el campo de nombres siguen disponibles en pantalla.
+    ExigirVitest("un tipo que no se pudo listar se avisa sin ocultar los demás")
+
+
 # ------------------------------------------------------------------- #
 # Selección guiada por la matriz.
 # ------------------------------------------------------------------- #
@@ -461,6 +502,67 @@ def TestEscenarioCambioDeTipoConSeleccionPrevia():
     controlador.SeleccionarTipo(TipoObjeto.TABLA_DELTA)
     with pytest.raises(ErrorSolicitudUi):
         controlador.ConstruirSolicitud()
+
+
+TIPOS_TABLAS_VISTAS = (
+    TipoObjeto.TABLA_DELTA,
+    TipoObjeto.STREAMING_TABLE,
+    TipoObjeto.VISTA_SQL,
+    TipoObjeto.VISTA_MATERIALIZADA,
+)
+
+
+def TestEscenarioPrivilegiosDeTablasVistas():
+    """Scenario: Privilegios de Tablas / Vistas.
+
+    WHEN el usuario elige el tipo «Tablas / Vistas»
+    THEN las opciones de privilegio son la unión de los privilegios válidos de
+         tabla delta, streaming table, vista SQL y vista materializada, sin
+         privilegios de otros tipos.
+    """
+    entorno = MontarApi()
+    union = set().union(*(MATRIZ_PRIVILEGIOS[tipo] for tipo in TIPOS_TABLAS_VISTAS))
+
+    respuesta = entorno.cliente.get(
+        entorno.Ruta("ruta_privilegios_grupo"),
+        params={"grupo": GrupoTipoObjeto.TABLAS_VISTAS.value},
+        headers=entorno.Encabezados(),
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert set(respuesta.json()["privilegios"]) == union
+    assert len(respuesta.json()["privilegios"]) == len(union)
+
+
+def TestEscenarioPrivilegioQueNoAplicaAUnaDeLasVariantes(monkeypatch):
+    """Scenario: Privilegio que no aplica a una de las variantes.
+
+    WHEN el usuario elige un privilegio válido para tablas delta pero no para
+         vistas SQL y selecciona objetos de ambas variantes
+    THEN la previsualización muestra ejecutables los ítems de las tablas delta y
+         bloqueados por la matriz los de las vistas SQL, con su motivo.
+    """
+    (privilegio, *_) = sorted(
+        set(MATRIZ_PRIVILEGIOS[TipoObjeto.TABLA_DELTA]) - set(MATRIZ_PRIVILEGIOS[TipoObjeto.VISTA_SQL])
+    )
+    api = MontarApiReal(monkeypatch, IdentidadVertical("admins"), descubrimiento=DescubrimientoVertical())
+    seleccion = {
+        "principales": [{"tipo": "usuario", "identificador": "segundo@example.com"}],
+        "objetos": [
+            {"tipo": "tabla_delta", "identificador": "ventas.oro.t1"},
+            {"tipo": "vista_sql", "identificador": "ventas.oro.v1"},
+        ],
+        "privilegios": [privilegio],
+    }
+
+    respuesta = api.Previsualizar(seleccion)
+
+    assert respuesta.status_code == 200, respuesta.text
+    por_objeto = {f["objeto_identificador"]: f for f in respuesta.json()["filas"]}
+    assert por_objeto["ventas.oro.t1"]["estado"] == "ejecutable"
+    assert por_objeto["ventas.oro.v1"]["estado"] != "ejecutable"
+    assert privilegio in (por_objeto["ventas.oro.v1"]["motivo"] or "")
+    assert TipoObjeto.VISTA_SQL.value in por_objeto["ventas.oro.v1"]["motivo"]
 
 
 # ------------------------------------------------------------------- #
@@ -518,11 +620,99 @@ def TestEscenarioFlujoNA1():
     )
 
 
+def _Usuarios(cantidad):
+    return [Principal(f"usuario{indice}@example.com", TipoPrincipal.USUARIO) for indice in range(1, cantidad + 1)]
+
+
+def TestEscenarioFlujoNAMSobreTablasYVistas():
+    """Scenario: Flujo N a M sobre tablas y vistas.
+
+    WHEN el usuario selecciona cinco usuarios, el privilegio `SELECT`, cinco
+         tablas delta y dos vistas materializadas
+    THEN la interfaz admite la solicitud y genera treinta y cinco ítems, uno por
+         cada combinación principal-objeto.
+    """
+    objetos = [ObjetoSecurable(f"ventas.core.t{i}", TipoObjeto.TABLA_DELTA) for i in range(1, 6)] + [
+        ObjetoSecurable(f"ventas.core.v{i}", TipoObjeto.VISTA_MATERIALIZADA) for i in (1, 2)
+    ]
+
+    solicitud = ServicioSolicitudGrantsUi().Construir(_Usuarios(5), ["SELECT"], objetos)
+
+    assert isinstance(solicitud, SolicitudLoteGrant)
+    assert len(solicitud.NormalizarAItems()) == 35
+
+
+def TestEscenarioFlujoNAMConPrincipalsDeTiposMixtos():
+    """Scenario: Flujo N a M con principals de tipos mixtos.
+
+    WHEN el usuario selecciona dos grupos y dos usuarios, un privilegio y dos SQL warehouses
+    THEN la interfaz admite la solicitud y genera ocho ítems.
+    """
+    principales = [Principal("analistas", TipoPrincipal.GRUPO), Principal("auditoria", TipoPrincipal.GRUPO)] + _Usuarios(2)
+
+    solicitud = ServicioSolicitudGrantsUi().Construir(principales, ["CAN_USE"], [ALMACEN, OTRO_ALMACEN])
+
+    items = solicitud.NormalizarAItems()
+    assert len(items) == 8
+    assert {i.principal.tipo for i in items} == {TipoPrincipal.GRUPO, TipoPrincipal.USUARIO}
+
+
 def TestEscenarioCardinalidadNAmRechazada():
-    """Cardinalidad N a M rechazada."""
-    otros = [DESTINO, Principal("otro@example.com", TipoPrincipal.USUARIO)]
+    """Scenario: Cardinalidad N a M rechazada.
+
+    WHEN llega una solicitud con varios principals y varios objetos de tipos de
+         objeto distintos
+    THEN la interfaz la rechaza con un mensaje que indica que una acción admite
+         un único tipo de objeto, y no genera previsualización ni ejecuta
+         operación alguna.
+    """
+    entorno = MontarApi()
+    seleccion = {
+        "principales": [
+            {"tipo": "usuario", "identificador": "ana@empresa.com"},
+            {"tipo": "grupo", "identificador": "analistas"},
+        ],
+        "objetos": [
+            {"tipo": "catalogo", "identificador": "ventas"},
+            {"tipo": "tabla_delta", "identificador": "ventas.core.clientes"},
+        ],
+        "privilegios": ["SELECT"],
+    }
+
+    with pytest.raises(ErrorSolicitudUi) as error:
+        ServicioSolicitudGrantsUi().Construir(_Usuarios(2), ["SELECT"], [VENTAS, ObjetoSecurable("ventas.core.t1", TipoObjeto.TABLA_DELTA)])
+    respuesta = entorno.cliente.post(
+        entorno.Ruta("ruta_previsualizacion"),
+        json={"seleccion": seleccion},
+        headers=entorno.Encabezados(escritura=True),
+    )
+
+    assert "único tipo de objeto" in str(error.value)
+    assert respuesta.status_code == 422
+    assert "filas" not in respuesta.json()
+    assert entorno.previsualizacion.solicitudes == []
+    assert entorno.ejecucion.solicitudes == []
+
+
+def TestEscenarioObjetosDeTiposDistintosEnUnaMismaAccion():
+    """Scenario: Objetos de tipos distintos en una misma acción.
+
+    WHEN el usuario intenta combinar en una misma solicitud tablas delta con
+         cómputos clásicos
+    THEN la interfaz no lo permite: al cambiar el tipo de objeto descarta los
+         objetos del tipo anterior y sus privilegios, y nunca envía a
+         previsualizar objetos de dos tipos.
+    """
     with pytest.raises(ErrorSolicitudUi):
-        ServicioSolicitudGrantsUi().Construir(otros, ["SELECT"], [VENTAS, FINANZAS])
+        ServicioSolicitudGrantsUi().Construir(
+            _Usuarios(2),
+            ["CAN_MANAGE"],
+            [ObjetoSecurable("ventas.core.t1", TipoObjeto.TABLA_DELTA), ObjetoSecurable("cluster-1", TipoObjeto.COMPUTO_CLASICO)],
+        )
+    ExigirVitest(
+        "cambiar el grupo de tipo descarta contenedores, objetos, privilegios y vuelve a explorar",
+        "cambiar el grupo descarta objetos y privilegios",
+    )
 
 
 # ------------------------------------------------------------------- #
@@ -540,6 +730,55 @@ def TestEscenarioIdentificadorInvalido():
     """Identificador inválido."""
     with pytest.raises(ErrorSolicitudUi):
         ServicioSolicitudGrantsUi().Construir(["cadena-cruda"], ["SELECT"], [VENTAS])
+
+
+def TestEscenarioNombresConErrorEnLaSeleccion():
+    """Scenario: Nombres con error en la selección.
+
+    WHEN la selección contiene fichas con error o ambiguas y el usuario solicita previsualizar
+    THEN la interfaz no previsualiza, indica cuántas fichas deben corregirse o
+         quitarse y ofrece quitarlas de una vez.
+    """
+    ExigirVitest(
+        "las fichas con error o ambiguas bloquean e informan cuántas",
+        "con fichas con error no previsualiza, indica cuántas y ofrece quitarlas",
+    )
+
+
+def TestEscenarioValidacionEnCurso():
+    """Scenario: Validación en curso.
+
+    WHEN el usuario solicita previsualizar mientras hay fichas todavía en validación
+    THEN la interfaz espera el resultado de la validación antes de decidir si previsualiza.
+    """
+    ExigirVitest(
+        "las fichas en validación piden esperar",
+        "espera a que termine la validación antes de previsualizar",
+    )
+
+
+def TestEscenarioSolicitudPorEncimaDelLimiteDeItems():
+    """Scenario: Solicitud por encima del límite de ítems.
+
+    WHEN la combinación de principals, objetos y privilegios supera el límite de
+         ítems configurado
+    THEN la interfaz lo avisa antes de previsualizar, indicando el límite y la
+         cantidad calculada, y no inicia la previsualización.
+    """
+    limite = ConfiguracionApp.Cargar().ObtenerAtributo("limite_items_por_lote")
+    objetos = [ObjetoSecurable(f"ventas.core.t{i}", TipoObjeto.TABLA_DELTA) for i in range(1, limite // 2 + 2)]
+    cantidad = 2 * len(objetos)
+
+    with pytest.raises(ErrorSolicitudUi) as error:
+        ServicioSolicitudGrantsUi(limite_items_por_lote=limite).Construir(_Usuarios(2), ["SELECT"], objetos)
+
+    assert str(limite) in str(error.value)
+    assert str(cantidad) in str(error.value)
+    # En la pantalla el aviso se calcula en el navegador, antes de previsualizar.
+    ExigirVitest(
+        "superar el límite de ítems bloquea con el límite y la cantidad",
+        "avisa del exceso de ítems con el límite y la cantidad, y no previsualiza",
+    )
 
 
 # ------------------------------------------------------------------- #
@@ -738,7 +977,7 @@ def TestEscenarioConsultaEnCurso():
     ExigirVitest(
         "indica que está listando y no se puede abrir",
         "indica que está listando y queda deshabilitada",
-        "los privilegios del tipo elegido no esperan al listado de objetos e indica que lista",
+        "los privilegios del grupo elegido no esperan al listado de objetos",
     )
 
 
@@ -871,3 +1110,253 @@ def _Registro(**campos):
     from types import SimpleNamespace as _NS
 
     return _NS(**campos)
+
+
+# ===================================================================== #
+# Selección de principals de tipos mixtos (AÑADIDO por
+# `fronted-mejorado-seleccion`). «Lista con los tres tipos», «Selección mixta»,
+# «Principal elegido usado en la solicitud» y «Workspace sin principals
+# listables» se recorren sobre la vertical real en `test_aceptacion_ui_uso_real.py`.
+# ===================================================================== #
+
+
+def _ResolutorPrincipalesSimulado(cliente_scim):
+    from control_accesos.seleccion.reglas import ReglasSeleccion
+    from control_accesos.seleccion.resolucion_principales import ResolutorPrincipales
+
+    return ResolutorPrincipales(
+        reglas=ReglasSeleccion.DesdeConfiguracion(ConfiguracionApp.Cargar()), cliente_sp=cliente_scim
+    )
+
+
+def TestEscenarioPrincipalsPegadosDeTiposDistintos():
+    """Scenario: Principals pegados de tipos distintos.
+
+    WHEN el usuario pega el correo de un usuario, el nombre de un grupo y el
+         Client Id de un service principal
+    THEN las tres fichas se validan por separado y cada una queda con el tipo
+         que le corresponde.
+    """
+    client_id = SERVICE_PRINCIPALS_SIMULADOS[0][0]
+
+    resultados = _ResolutorPrincipalesSimulado(ClienteScimSimulado()).Resolver(
+        ["ana.mora@empresa.com", "analistas", client_id]
+    )
+
+    assert [r.estado.value for r in resultados] == ["valido"] * 3
+    assert [r.elemento.tipo for r in resultados] == [
+        TipoPrincipal.USUARIO,
+        TipoPrincipal.GRUPO,
+        TipoPrincipal.SERVICE_PRINCIPAL,
+    ]
+    ExigirVitest("los principals pegados de tipos distintos se validan en una consulta y quedan con su tipo")
+
+
+def TestEscenarioNombreAmbiguoEntreTipos():
+    """Scenario: Nombre ambiguo entre tipos.
+
+    WHEN el usuario pega un nombre que corresponde a un grupo y a un service principal
+    THEN la ficha queda como ambigua, muestra los candidatos con su tipo y exige
+         elegir uno antes de previsualizar.
+    """
+    from types import SimpleNamespace
+
+    from control_accesos.api.simulados_seleccion import _ServicioScimSimulado
+
+    cliente = SimpleNamespace(
+        users=_ServicioScimSimulado(()),
+        groups=_ServicioScimSimulado([SimpleNamespace(display_name="plataforma")]),
+        service_principals=_ServicioScimSimulado(
+            [SimpleNamespace(application_id="44444444-5555-6666-7777-888888888888", display_name="plataforma")]
+        ),
+    )
+
+    (resultado,) = _ResolutorPrincipalesSimulado(cliente).Resolver(["plataforma"])
+
+    assert resultado.estado.value == "ambiguo"
+    assert {c.elemento.tipo for c in resultado.candidatos} == {TipoPrincipal.GRUPO, TipoPrincipal.SERVICE_PRINCIPAL}
+    ExigirVitest(
+        "en una ficha ambigua se elige el candidato",
+        "las fichas con error o ambiguas bloquean e informan cuántas",
+    )
+
+
+# ===================================================================== #
+# Etiqueta de los service principals (AÑADIDO por `fronted-mejorado-seleccion`).
+# ===================================================================== #
+
+
+def TestEscenarioServicePrincipalConNombreParaMostrar():
+    """Scenario: Service principal con nombre para mostrar.
+
+    WHEN la interfaz presenta un service principal con Client Id
+         `aaaaaa878a67d67ad7uahudha878a687a` y nombre `SP-Databricks-Jobs`
+    THEN lo muestra como `aaaaaa878a67d67ad7uahudha878a687a (SP-Databricks-Jobs)`.
+    """
+    client_id = "aaaaaa878a67d67ad7uahudha878a687a"
+    from types import SimpleNamespace
+
+    from control_accesos.api.simulados_seleccion import _ServicioScimSimulado
+
+    cliente = SimpleNamespace(
+        service_principals=_ServicioScimSimulado([SimpleNamespace(application_id=client_id, display_name="SP-Databricks-Jobs")])
+    )
+    principal = Principal(client_id, TipoPrincipal.SERVICE_PRINCIPAL)
+    item = ItemGrant(principal=principal, privilegio="CAN_USE", objeto=ALMACEN)
+    clasificacion = ClasificacionPreFlight(items_ejecutables=(item,), items_bloqueados=(), mensajes_por_item={})
+
+    (fila,) = PresentadorGrantsUi(etiquetador_principales=EtiquetadorPrincipales(cliente_sp=cliente)).PresentarPrevisualizacion(
+        clasificacion
+    )
+
+    assert EtiquetaServicePrincipal(client_id, "SP-Databricks-Jobs") == f"{client_id} (SP-Databricks-Jobs)"
+    assert fila.principal_etiqueta == f"{client_id} (SP-Databricks-Jobs)"
+    ExigirVitest("la previsualización y el reporte muestran la etiqueta del service principal y la variante del objeto")
+
+
+def TestEscenarioServicePrincipalSinNombreParaMostrar():
+    """Scenario: Service principal sin nombre para mostrar.
+
+    WHEN un service principal no tiene nombre para mostrar
+    THEN la interfaz presenta únicamente su Client Id, sin paréntesis vacíos.
+    """
+    client_id = "bbbbbb878a67d67ad7uahudha878a687a"
+
+    assert EtiquetaServicePrincipal(client_id, None) == client_id
+    assert EtiquetaServicePrincipal(client_id, "  ") == client_id
+
+
+def TestEscenarioBusquedaPorNombreParaMostrar():
+    """Scenario: Búsqueda por nombre para mostrar.
+
+    WHEN el usuario escribe parte del nombre para mostrar de un service principal
+    THEN la lista lo ofrece con su etiqueta completa.
+    """
+    client_id, nombre = SERVICE_PRINCIPALS_SIMULADOS[0]
+
+    resultado = BuscadorPrincipales(cliente_sp=ClienteScimSimulado()).Buscar(nombre[3:12].lower())
+
+    assert {"tipo": "service_principal", "identificador": client_id, "etiqueta": f"{client_id} ({nombre})"} in resultado["opciones"]
+
+
+# ===================================================================== #
+# Tipo de objeto unificado Tablas / Vistas (AÑADIDO por `fronted-mejorado-seleccion`).
+# ===================================================================== #
+
+
+def TestEscenarioOpcionesDeTipoDeObjeto():
+    """Scenario: Opciones de tipo de objeto.
+
+    WHEN el usuario abre la lista de tipos de objeto
+    THEN encuentra «Tablas / Vistas» y no encuentra tabla delta, streaming table,
+         vista SQL ni vista materializada como opciones separadas.
+    """
+    entorno = MontarApi()
+
+    grupos = entorno.cliente.get(entorno.Ruta("ruta_grupos_tipo_objeto"), headers=entorno.Encabezados()).json()["grupos"]
+
+    nombres = [g["grupo"] for g in grupos]
+    assert GrupoTipoObjeto.TABLAS_VISTAS.value in nombres
+    assert not {tipo.value for tipo in TIPOS_TABLAS_VISTAS} & set(nombres)
+    (tablas_vistas,) = [g for g in grupos if g["grupo"] == GrupoTipoObjeto.TABLAS_VISTAS.value]
+    assert set(tablas_vistas["tipos"]) == {tipo.value for tipo in TIPOS_TABLAS_VISTAS}
+    ExigirVitest("ofrece «Tablas / Vistas» y no las cuatro variantes por separado")
+
+
+def TestEscenarioListadoConLasCuatroVariantes():
+    """Scenario: Listado con las cuatro variantes.
+
+    WHEN el usuario elige «Tablas / Vistas», un catálogo y un esquema que
+         contiene tablas y vistas
+    THEN la lista contiene los objetos de las cuatro variantes, cada uno con la
+         indicación de su variante.
+    """
+    from _soporte_api import DescubrimientoFalso
+
+    tablas = tuple(ObjetoSecurable(f"ventas.core.{tipo.value}", tipo) for tipo in TIPOS_TABLAS_VISTAS)
+    entorno = MontarApi(descubrimiento=DescubrimientoFalso(tablas={("ventas", "core"): tablas}))
+
+    respuesta = entorno.cliente.get(
+        entorno.Ruta("ruta_objetos"),
+        params={"grupo": GrupoTipoObjeto.TABLAS_VISTAS.value, "catalogo": "ventas", "esquema": "core"},
+        headers=entorno.Encabezados(),
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert {(o["identificador"], o["tipo"]) for o in respuesta.json()["opciones"]} == {
+        (objeto.identificador, objeto.tipo.value) for objeto in tablas
+    }
+    ExigirVitest("empieza en «Explorar por catálogo» con la cascada y lista las variantes con su indicación")
+
+
+class _DescubrimientoConVariantes(DescubrimientoVertical):
+    """Esquema `ventas.oro` con una tabla de cada variante de «Tablas / Vistas»."""
+
+    VARIANTES = {
+        "t1": TipoObjeto.TABLA_DELTA,
+        "eventos": TipoObjeto.STREAMING_TABLE,
+        "activos": TipoObjeto.VISTA_SQL,
+        "resumen": TipoObjeto.VISTA_MATERIALIZADA,
+    }
+
+    def DescubrirTablas(self, catalogo, esquema):
+        return tuple(ObjetoSecurable(f"{catalogo}.{esquema}.{nombre}", tipo) for nombre, tipo in self.VARIANTES.items())
+
+
+def TestEscenarioSeleccionQueMezclaVariantes(monkeypatch):
+    """Scenario: Selección que mezcla variantes.
+
+    WHEN el usuario selecciona tablas delta y vistas materializadas y previsualiza
+    THEN la interfaz admite la selección y cada ítem se evalúa y se ejecuta según
+         la variante real de su objeto.
+    """
+    api = MontarApiReal(monkeypatch, IdentidadVertical("admins"), descubrimiento=_DescubrimientoConVariantes())
+    seleccion = {
+        "principales": [
+            {"tipo": "usuario", "identificador": "primero@example.com"},
+            {"tipo": "usuario", "identificador": "segundo@example.com"},
+        ],
+        "objetos": [
+            {"tipo": "tabla_delta", "identificador": "ventas.oro.t1"},
+            {"tipo": "vista_materializada", "identificador": "ventas.oro.resumen"},
+        ],
+        "privilegios": ["SELECT"],
+    }
+
+    previsualizacion = api.Previsualizar(seleccion)
+    reporte = api.Confirmar(previsualizacion.json()["id_previsualizacion"], seleccion)
+
+    assert previsualizacion.status_code == 200, previsualizacion.text
+    assert len(previsualizacion.json()["filas"]) == 4
+    assert {(f["objeto_identificador"], f["objeto_tipo"]) for f in reporte.json()["filas"]} == {
+        ("ventas.oro.t1", "tabla_delta"),
+        ("ventas.oro.resumen", "vista_materializada"),
+    }
+    assert {f["estado"] for f in reporte.json()["filas"]} == {"otorgado"}
+
+
+def TestEscenarioReporteConLaVarianteReal(monkeypatch):
+    """Scenario: Reporte con la variante real.
+
+    WHEN termina una ejecución sobre objetos de varias variantes
+    THEN el reporte identifica cada objeto con su nombre completo y su variante.
+    """
+    api = MontarApiReal(monkeypatch, IdentidadVertical("admins"), descubrimiento=_DescubrimientoConVariantes())
+    seleccion = {
+        "principales": [{"tipo": "usuario", "identificador": "segundo@example.com"}],
+        "objetos": [
+            {"tipo": "streaming_table", "identificador": "ventas.oro.eventos"},
+            {"tipo": "vista_sql", "identificador": "ventas.oro.activos"},
+        ],
+        "privilegios": ["SELECT"],
+    }
+
+    identificador = api.Previsualizar(seleccion).json()["id_previsualizacion"]
+    filas = api.Confirmar(identificador, seleccion).json()["filas"]
+
+    assert {(f["objeto_identificador"], f["objeto_tipo"]) for f in filas} == {
+        ("ventas.oro.eventos", "streaming_table"),
+        ("ventas.oro.activos", "vista_sql"),
+    }
+    ExigirVitest("la previsualización y el reporte muestran la etiqueta del service principal y la variante del objeto")
+    ExigirNavegador("flujo N a M con principals mixtos y variantes de tablas hasta el reporte")

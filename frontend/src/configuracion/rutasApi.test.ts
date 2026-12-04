@@ -14,6 +14,16 @@ describe("rutas del API", () => {
     expect(`/${RUTAS_API.logo}`).toBe(`${api.prefijo}${api.ruta_logo}`);
   });
 
+  it("expone las operaciones de selección por nombres desde la configuración (fronted-mejorado-seleccion)", () => {
+    expect(`/${RUTAS_API.gruposTipoObjeto}`).toBe(`${api.prefijo}${api.ruta_grupos_tipo_objeto}`);
+    expect(`/${RUTAS_API.privilegiosGrupo}`).toBe(`${api.prefijo}${api.ruta_privilegios_grupo}`);
+    expect(`/${RUTAS_API.reglasSeleccion}`).toBe(`${api.prefijo}${api.ruta_reglas_seleccion}`);
+    expect(`/${RUTAS_API.resolucionPrincipales}`).toBe(`${api.prefijo}${api.ruta_resolucion_principales}`);
+    expect(`/${RUTAS_API.resolucionObjetos}`).toBe(`${api.prefijo}${api.ruta_resolucion_objetos}`);
+    expect(`/${RUTAS_API.busquedaPrincipales}`).toBe(`${api.prefijo}${api.ruta_busqueda_principales}`);
+    expect(`/${RUTAS_API.busquedaObjetos}`).toBe(`${api.prefijo}${api.ruta_busqueda_objetos}`);
+  });
+
   it("usa rutas relativas para funcionar bajo cualquier prefijo de la App", () => {
     expect(RUTAS_API.marca.startsWith("/")).toBe(false);
     expect(RUTAS_API.logo.startsWith("/")).toBe(false);

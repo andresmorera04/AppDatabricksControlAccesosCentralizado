@@ -2,8 +2,9 @@
 
 Cubren el requirement "Solicitud de grant cardinalidad 1 a 1" del spec
 `grant-domain-model`: solicitud válida con varios privilegios, rechazo de
-lista de privilegios vacía, y rechazo explícito de la cardinalidad N a M
-(fuera de alcance) antes de cualquier ejecución.
+lista de privilegios vacía, y la cardinalidad N a M: derivada al lote cuando
+los objetos son de un mismo tipo y rechazada, nombrando los tipos, cuando los
+mezcla (change `fronted-mejorado-seleccion`).
 """
 
 import pytest
@@ -95,8 +96,14 @@ def TestSolicitudConObjetoInvalidoSeRechaza():
         )
 
 
-def TestSolicitudConCardinalidadNMSeRechaza():
-    """Varios principals y varios objetos a la vez: N a M fuera de alcance."""
+def TestSolicitudNaMDeUnMismoTipoSeDerivaAlLote():
+    """N a M de un mismo tipo no es 1 a 1: se indica procesarla como lote.
+
+    Change `fronted-mejorado-seleccion` (spec `grant-domain-model`): la
+    cardinalidad N a M de un mismo tipo de objeto se acepta como solicitud por
+    lote (`SolicitudLoteGrant`); la fábrica 1 a 1 la deriva a ese camino igual
+    que 1 a N y N a 1, sin declararla fuera de alcance.
+    """
     principales = [
         Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
         Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
@@ -113,8 +120,34 @@ def TestSolicitudConCardinalidadNMSeRechaza():
         )
 
     mensaje = str(error.value)
-    assert "N a M" in mensaje
-    assert "fuera de alcance" in mensaje
+    assert "SolicitudLoteGrant" in mensaje
+    assert "fuera de alcance" not in mensaje
+
+
+def TestSolicitudNaMDeTiposDistintosSeRechazaNombrandoLosTipos():
+    """Scenario: Solicitud con cardinalidad N a M de tipos distintos.
+
+    El mensaje indica que una solicitud N a M admite un único tipo de objeto y
+    nombra los tipos recibidos.
+    """
+    principales = [
+        Principal(identificador="usuario_a", tipo=TipoPrincipal.USUARIO),
+        Principal(identificador="usuario_b", tipo=TipoPrincipal.USUARIO),
+    ]
+    objetos = [
+        ObjetoSecurable(identificador="control", tipo=TipoObjeto.CATALOGO),
+        ObjetoSecurable(identificador="control.ventas.t1", tipo=TipoObjeto.TABLA_DELTA),
+    ]
+    with pytest.raises(ErrorDominio) as error:
+        SolicitudGrant.CrearDesdeConjuntos(
+            principales=principales,
+            privilegios=["SELECT"],
+            objetos=objetos,
+        )
+
+    mensaje = str(error.value)
+    assert "único tipo de objeto" in mensaje
+    assert "catalogo" in mensaje and "tabla_delta" in mensaje
 
 
 def TestSolicitudConCardinalidadUnoANSeRechazaEnEstaVersion():

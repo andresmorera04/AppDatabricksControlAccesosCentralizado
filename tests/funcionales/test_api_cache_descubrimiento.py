@@ -59,8 +59,8 @@ def TestActualizacionManualVuelveAConsultar():
     actualizada = entorno.cliente.get(ruta, params={"actualizar": "true"}, headers=entorno.Encabezados())
     siguiente = entorno.cliente.get(ruta, headers=entorno.Encabezados())
 
-    assert actualizada.json() == {"opciones": ["finanzas"]}
-    assert siguiente.json() == {"opciones": ["finanzas"]}
+    assert actualizada.json() == {"opciones": ["finanzas"], "truncado": False}
+    assert siguiente.json() == {"opciones": ["finanzas"], "truncado": False}
     assert entorno.descubrimiento.llamadas.count("catalogos") == 2
 
 

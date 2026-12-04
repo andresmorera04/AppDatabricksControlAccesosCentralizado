@@ -7,11 +7,12 @@ en su constructor, y todo error se lanza como `ErrorDominio` con mensaje
 explícito en español (ver design.md D2 y el spec `grant-domain-model`).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from control_accesos.dominio.enumeraciones import (
     EstadoItem,
+    GrupoTipoObjeto,
     ListarValoresDeEnumeracion,
     Plano,
     TipoObjeto,
@@ -42,6 +43,169 @@ MAPA_TIPO_OBJETO_A_PLANO = {
     TipoObjeto.DATABRICK_APP: Plano.CONTROL,
     TipoObjeto.USO_TOKEN: Plano.CONTROL,
 }
+
+# Mapa declarativo TipoObjeto -> GrupoTipoObjeto (change
+# `fronted-mejorado-seleccion`, design.md D3): define qué tipos se consideran
+# un mismo tipo para la selección y para la regla de un único tipo por
+# solicitud N a M. Es dato, no lógica: agregar un tipo al grupo tabular o un
+# grupo nuevo se hace aquí. Cubre los 15 tipos.
+MAPA_TIPO_OBJETO_A_GRUPO = {
+    # Grupo «Tablas / Vistas»: las cuatro variantes tabulares.
+    TipoObjeto.TABLA_DELTA: GrupoTipoObjeto.TABLAS_VISTAS,
+    TipoObjeto.STREAMING_TABLE: GrupoTipoObjeto.TABLAS_VISTAS,
+    TipoObjeto.VISTA_SQL: GrupoTipoObjeto.TABLAS_VISTAS,
+    TipoObjeto.VISTA_MATERIALIZADA: GrupoTipoObjeto.TABLAS_VISTAS,
+    # Grupos de un solo tipo (plano de datos).
+    TipoObjeto.CATALOGO: GrupoTipoObjeto.CATALOGO,
+    TipoObjeto.ESQUEMA: GrupoTipoObjeto.ESQUEMA,
+    TipoObjeto.VOLUMEN: GrupoTipoObjeto.VOLUMEN,
+    TipoObjeto.MODELO_ML: GrupoTipoObjeto.MODELO_ML,
+    TipoObjeto.EXTERNAL_LOCATION: GrupoTipoObjeto.EXTERNAL_LOCATION,
+    TipoObjeto.CONNECTION: GrupoTipoObjeto.CONNECTION,
+    # Grupos de un solo tipo (plano de control).
+    TipoObjeto.COMPUTO_CLASICO: GrupoTipoObjeto.COMPUTO_CLASICO,
+    TipoObjeto.COMPUTO_SERVERLESS: GrupoTipoObjeto.COMPUTO_SERVERLESS,
+    TipoObjeto.SQL_WAREHOUSE: GrupoTipoObjeto.SQL_WAREHOUSE,
+    TipoObjeto.DATABRICK_APP: GrupoTipoObjeto.DATABRICK_APP,
+    TipoObjeto.USO_TOKEN: GrupoTipoObjeto.USO_TOKEN,
+}
+
+
+def GrupoDeTipo(tipo):
+    """Devuelve el grupo de tipos al que pertenece un tipo de objeto.
+
+    Args:
+        tipo (TipoObjeto | str): tipo de objeto o su valor en texto.
+
+    Returns:
+        GrupoTipoObjeto: grupo declarado para el tipo.
+
+    Raises:
+        ErrorDominio: si el tipo no pertenece a la enumeración `TipoObjeto`.
+    """
+    try:
+        tipo_normalizado = tipo if isinstance(tipo, TipoObjeto) else TipoObjeto(tipo)
+    except ValueError:
+        valores_validos = ", ".join(ListarValoresDeEnumeracion(TipoObjeto))
+        raise ErrorDominio(
+            f"Tipo de objeto no soportado: se recibió {tipo!r}. "
+            f"Los tipos válidos son: {valores_validos}."
+        ) from None
+    return MAPA_TIPO_OBJETO_A_GRUPO[tipo_normalizado]
+
+
+def TiposDelGrupo(grupo):
+    """Devuelve los tipos de objeto de un grupo, en el orden de `TipoObjeto`.
+
+    Args:
+        grupo (GrupoTipoObjeto | str): grupo o su valor en texto.
+
+    Returns:
+        tuple[TipoObjeto, ...]: tipos que componen el grupo.
+
+    Raises:
+        ErrorDominio: si el grupo no pertenece a la enumeración.
+    """
+    try:
+        grupo_normalizado = (
+            grupo if isinstance(grupo, GrupoTipoObjeto) else GrupoTipoObjeto(grupo)
+        )
+    except ValueError:
+        valores_validos = ", ".join(ListarValoresDeEnumeracion(GrupoTipoObjeto))
+        raise ErrorDominio(
+            f"Grupo de tipos de objeto no soportado: se recibió {grupo!r}. "
+            f"Los grupos válidos son: {valores_validos}."
+        ) from None
+    return tuple(
+        tipo
+        for tipo, grupo_del_tipo in MAPA_TIPO_OBJETO_A_GRUPO.items()
+        if grupo_del_tipo is grupo_normalizado
+    )
+
+
+def MismoGrupoDeTipo(tipos):
+    """Indica si todos los tipos recibidos pertenecen a un mismo grupo.
+
+    Es la comprobación de la regla de un único tipo de objeto por solicitud
+    N a M (spec `batch-grant-operations`): las variantes de «Tablas / Vistas»
+    cuentan como un mismo tipo.
+
+    Args:
+        tipos (Iterable[TipoObjeto | str]): tipos a comparar.
+
+    Returns:
+        bool: True si hay como máximo un grupo entre los tipos recibidos.
+    """
+    return len({GrupoDeTipo(tipo) for tipo in tipos}) <= 1
+
+
+def ValidarUnicoGrupoNaM(principales, objetos):
+    """Aplica la regla de un único tipo de objeto a una solicitud N a M.
+
+    Spec `batch-grant-operations` - «Lote N a M sobre un único tipo de objeto»
+    y spec `grant-domain-model` (change `fronted-mejorado-seleccion`): con
+    varios principals y varios objetos, todos los objetos deben pertenecer a un
+    mismo `GrupoTipoObjeto`. Las cardinalidades 1 a N y N a 1 no se restringen.
+
+    Args:
+        principales (Sequence[Principal]): principals distintos de la solicitud.
+        objetos (Sequence[ObjetoSecurable]): objetos distintos de la solicitud.
+
+    Raises:
+        ErrorDominio: si la solicitud es N a M y mezcla grupos de tipos; el
+            mensaje nombra los tipos recibidos en su orden de aparición.
+    """
+    if len(principales) <= 1 or len(objetos) <= 1:
+        return
+    tipos = [objeto.tipo for objeto in objetos]
+    if MismoGrupoDeTipo(tipos):
+        return
+    # Tipos distintos en orden de primera aparición, sin repetir.
+    tipos_recibidos = ", ".join(dict.fromkeys(tipo.value for tipo in tipos))
+    raise ErrorDominio(
+        "Una solicitud N a M (varios principals y varios objetos) admite un "
+        "único tipo de objeto; las variantes de tablas y vistas cuentan como "
+        f"un mismo tipo. Se recibieron objetos de los tipos: {tipos_recibidos}. "
+        "Separe una solicitud por cada tipo de objeto."
+    )
+
+
+def ValidarLimiteItems(cantidad_items, limite_items):
+    """Rechaza una solicitud cuya normalización supere el límite de ítems.
+
+    Spec `batch-grant-operations` - «Límite de ítems por lote» (change
+    `fronted-mejorado-seleccion`): el límite proviene del archivo de
+    propiedades (`limite_items_por_lote`) y lo entrega quien construye el
+    lote; None significa que el llamador no aplica límite.
+
+    Args:
+        cantidad_items (int): ítems que produciría la normalización.
+        limite_items (int | None): límite configurado.
+
+    Raises:
+        ErrorDominio: si el límite no es un entero positivo, o si la cantidad
+            lo supera; el mensaje indica el límite y la cantidad calculada.
+    """
+    if limite_items is None:
+        return
+    # bool es subclase de int: se excluye para no aceptar True como 1.
+    if isinstance(limite_items, bool) or not isinstance(limite_items, int) or limite_items < 1:
+        raise ErrorDominio(
+            "El límite de ítems por lote debe ser un entero positivo "
+            f"(atributo limite_items_por_lote); se recibió {limite_items!r}."
+        )
+    if cantidad_items > limite_items:
+        raise ErrorDominio(
+            f"La solicitud produciría {cantidad_items} ítems y supera el límite "
+            f"de {limite_items} ítems por solicitud. Reduzca los principals, "
+            "los objetos o los privilegios, o divídala en varias solicitudes."
+        )
+
+
+def _SinRepetidos(elementos):
+    """Devuelve los elementos sin repeticiones, conservando el orden de entrada."""
+    return tuple(dict.fromkeys(elementos))
+
 
 # Política declarativa de normalización de identificadores por plano: los
 # nombres de Unity Catalog (plano de datos) no distinguen mayúsculas y
@@ -345,23 +509,24 @@ class ItemGrant:
 
 @dataclass(frozen=True)
 class SolicitudLoteGrant:
-    """Solicitud de otorgamiento por lote con cardinalidad 1 a N o N a 1.
+    """Solicitud de otorgamiento por lote con cardinalidad 1 a N, N a 1 o N a M.
 
     Esta dataclass acepta lotes con uno o más principals y uno o más objetos,
     validando la forma en el constructor (spec `batch-grant-operations` -
     "Validación de la solicitud por lote"): conjuntos vacíos se rechazan con
-    error explícito por conjunto, y la cardinalidad N a M (varios principals y
-    varios objetos a la vez) se rechaza con mensaje de fuera de alcance
-    (decisión D6 del proyecto).
+    error explícito por conjunto, y una solicitud N a M (varios principals y
+    varios objetos a la vez) se acepta solo si todos los objetos pertenecen a
+    un mismo grupo de tipos (change `fronted-mejorado-seleccion`); si los
+    mezcla, se rechaza nombrando los tipos (`ValidarUnicoGrupoNaM`).
+
+    Las entradas repetidas se descartan conservando el orden de entrada, de
+    modo que cada combinación distinta produce un único ítem.
 
     El método `NormalizarAItems()` produce la lista de ítems atómicos
-    (`ItemGrant`) recorriendo el eje múltiple en orden de entrada
-    (spec - "Normalización de lotes a ítems atómicos"):
-
-    - 1 a N: los objetos en su orden de entrada y, dentro de cada uno, los
-      privilegios en su orden de entrada.
-    - N a 1: los principals en su orden de entrada y, dentro de cada uno, los
-      privilegios en su orden de entrada.
+    (`ItemGrant`) en el orden de la spec "Normalización de lotes a ítems
+    atómicos": los principals en su orden de entrada, dentro de cada uno los
+    objetos y, dentro de cada objeto, los privilegios. Para 1 a N y N a 1 ese
+    recorrido coincide con el del eje múltiple.
 
     La solicitud 1 a 1 (`SolicitudGrant`) no cambia de forma: el lote es
     aditivo y se expresa como una sola solicitud que se normaliza a ítems
@@ -374,26 +539,32 @@ class SolicitudLoteGrant:
             (mayúsculas), en el orden recibido; al menos uno.
         objetos (tuple[ObjetoSecurable, ...]): objetos del lote, en el orden
             recibido; al menos uno.
+        limite_items (int | None): límite de ítems de la normalización,
+            tomado de `limite_items_por_lote` por quien construye el lote;
+            None no aplica límite. No participa en la igualdad.
 
     Raises:
-        ErrorDominio: si los conjuntos están vacíos o si la cardinalidad es N a M.
+        ErrorDominio: si los conjuntos están vacíos o si una solicitud N a M
+            mezcla grupos de tipos de objeto.
     """
 
     principales: tuple
     privilegios: tuple
     objetos: tuple
+    limite_items: Optional[int] = field(default=None, compare=False)
 
     def __post_init__(self):
         """Valida la forma del lote al construirlo.
 
-        Convierte las colecciones recibidas a tuplas inmutables, valida que
-        ningún conjunto esté vacío y rechaza la cardinalidad N a M antes de
-        cualquier normalización o ejecución.
+        Convierte las colecciones recibidas a tuplas inmutables sin
+        repeticiones, valida que ningún conjunto esté vacío y aplica la regla
+        de un único grupo de tipos a la cardinalidad N a M antes de cualquier
+        normalización o ejecución.
 
         Raises:
             ErrorDominio: si la lista de principales, privilegios u objetos
-                está vacía, o si la cardinalidad es N a M (varios principals y
-                varios objetos a la vez).
+                está vacía, si una solicitud N a M mezcla grupos de tipos o si
+                la normalización superaría `limite_items`.
         """
         lista_principales = list(self.principales)
         lista_privilegios = list(self.privilegios)
@@ -416,71 +587,49 @@ class SolicitudLoteGrant:
                 "se recibió una lista de privilegios vacía."
             )
 
-        # Cardinalidad N a M: fuera de alcance en esta versión (decisión D6).
-        varios_principales = len(lista_principales) > 1
-        varios_objetos = len(lista_objetos) > 1
-        if varios_principales and varios_objetos:
-            raise ErrorDominio(
-                "La cardinalidad N a M (varios principals y varios objetos a "
-                "la vez) está fuera de alcance en esta versión. Procese las "
-                "cardinalidades 1 a N y N a 1 por separado "
-                "(change grants-batch, C5)."
-            )
+        # Entradas repetidas: se descartan conservando el orden, antes de
+        # decidir la cardinalidad (un principal repetido no convierte un 1 a N
+        # en un N a M). Principal y ObjetoSecurable ya están normalizados, por
+        # lo que dos escrituras del mismo nombre se consideran iguales.
+        principales_distintos = _SinRepetidos(lista_principales)
+        objetos_distintos = _SinRepetidos(lista_objetos)
+
+        # Cardinalidad N a M: un único grupo de tipos de objeto.
+        ValidarUnicoGrupoNaM(principales_distintos, objetos_distintos)
 
         # Normalizar las colecciones a tuplas inmutables y los privilegios a
-        # su forma canónica (mayúsculas). La dataclass es inmutable (frozen):
-        # se normaliza con object.__setattr__ dentro del constructor.
-        object.__setattr__(self, "principales", tuple(lista_principales))
-        object.__setattr__(self, "objetos", tuple(lista_objetos))
+        # su forma canónica (mayúsculas), sin repetir. La dataclass es
+        # inmutable (frozen): se normaliza con object.__setattr__.
+        object.__setattr__(self, "principales", principales_distintos)
+        object.__setattr__(self, "objetos", objetos_distintos)
         object.__setattr__(
             self,
             "privilegios",
-            tuple(
+            _SinRepetidos(
                 NormalizarPrivilegio(privilegio, posicion)
                 for posicion, privilegio in enumerate(lista_privilegios)
             ),
         )
 
+        # Límite de ítems: sobre las combinaciones distintas, antes de generar
+        # ningún ítem.
+        ValidarLimiteItems(self.CantidadDeItems(), self.limite_items)
+
     def NormalizarAItems(self):
         """Produce los ítems atómicos del lote en orden de entrada determinístico.
 
-        Recorre el eje múltiple (objetos en 1 a N; principals en N a 1) en su
-        orden de entrada y, dentro de cada uno, los privilegios en su orden de
-        entrada (spec `batch-grant-operations` - "Normalización de lotes a
-        ítems atómicos"). El lote degenerado (1 principal, 1 objeto) produce
-        los mismos ítems que la solicitud 1 a 1 equivalente.
+        Recorre los principals en su orden de entrada, dentro de cada uno los
+        objetos y, dentro de cada objeto, los privilegios (spec
+        `batch-grant-operations` - "Normalización de lotes a ítems
+        atómicos"). Para 1 a N el recorrido es objeto → privilegio y para N a 1
+        principal → privilegio, como hasta ahora; el lote degenerado (1
+        principal, 1 objeto) produce los mismos ítems que la solicitud 1 a 1
+        equivalente. Los conjuntos ya no tienen repetidos (constructor), por lo
+        que cada combinación aparece una sola vez.
 
         Returns:
             list[ItemGrant]: ítems atómicos en orden determinístico.
         """
-        if len(self.principales) == 1:
-            # Cardinalidad 1 a N: el eje múltiple son los objetos.
-            return [
-                ItemGrant(
-                    principal=self.principales[0],
-                    privilegio=privilegio,
-                    objeto=objeto,
-                )
-                for objeto in self.objetos
-                for privilegio in self.privilegios
-            ]
-
-        if len(self.objetos) == 1:
-            # Cardinalidad N a 1: el eje múltiple son los principals.
-            return [
-                ItemGrant(
-                    principal=principal,
-                    privilegio=privilegio,
-                    objeto=self.objetos[0],
-                )
-                for principal in self.principales
-                for privilegio in self.privilegios
-            ]
-
-        # El constructor ya rechazó N a M y los conjuntos vacíos; este punto
-        # solo se alcanza con 1 a 1 (un principal y un objeto), que el primer
-        # ramo cubre. Se deja explícito para que la lógica nunca dependa de un
-        # supuesto no validado.
         return [
             ItemGrant(
                 principal=principal,
@@ -492,16 +641,24 @@ class SolicitudLoteGrant:
             for privilegio in self.privilegios
         ]
 
+    def CantidadDeItems(self):
+        """Cantidad de ítems que produce la normalización, sin generarlos.
+
+        Returns:
+            int: principals × objetos × privilegios distintos.
+        """
+        return len(self.principales) * len(self.objetos) * len(self.privilegios)
+
 
 @dataclass(frozen=True)
 class SolicitudGrant:
     """Solicitud de otorgamiento de privilegios con cardinalidad 1 a 1.
 
     Forma aceptada (spec `grant-domain-model`): exactamente un principal, uno
-    o más privilegios y un objeto. La cardinalidad N a M está fuera de alcance
-    en esta versión y se rechaza con mensaje explícito; las cardinalidades
-    1 a N y N a 1 (change `grants-batch`, C5) se expresan como varias
-    solicitudes 1 a 1 independientes.
+    o más privilegios y un objeto. Las cardinalidades 1 a N, N a 1 y N a M de
+    un mismo grupo de tipos se procesan como lote (`SolicitudLoteGrant`); una
+    solicitud N a M que mezcla grupos de tipos se rechaza nombrando los tipos
+    (change `fronted-mejorado-seleccion`).
 
     Attributes:
         principal (Principal): entidad que recibe los privilegios.
@@ -573,11 +730,11 @@ class SolicitudGrant:
         Esta fábrica es el punto de entrada explícito de validación de
         cardinalidad (spec: rechazo antes de cualquier ejecución):
 
-        - N a M (varios principals y varios objetos): fuera de alcance en esta
-          versión; se rechaza con mensaje explícito.
-        - 1 a N o N a 1: no son una solicitud 1 a 1; se rechazan indicando que
-          cada combinación se expresa como una solicitud independiente
-          (change `grants-batch`, C5).
+        - N a M que mezcla grupos de tipos de objeto: se rechaza con un
+          mensaje que nombra los tipos (change `fronted-mejorado-seleccion`).
+        - 1 a N, N a 1 o N a M de un mismo grupo: no son una solicitud 1 a 1;
+          se rechazan indicando que se procesan como lote mediante
+          `SolicitudLoteGrant`.
         - 1 a 1: se acepta y se devuelve la solicitud.
 
         Args:
@@ -609,22 +766,17 @@ class SolicitudGrant:
         varios_principales = len(lista_principales) > 1
         varios_objetos = len(lista_objetos) > 1
 
-        # Cardinalidad N a M: fuera de alcance en esta versión (decisión D6).
-        if varios_principales and varios_objetos:
-            raise ErrorDominio(
-                "La cardinalidad N a M (varios principals y varios objetos a "
-                "la vez) está fuera de alcance en esta versión. Procese cada "
-                "combinación como una solicitud independiente."
-            )
+        # Cardinalidad N a M: un único grupo de tipos de objeto.
+        ValidarUnicoGrupoNaM(lista_principales, lista_objetos)
 
-        # Cardinalidades 1 a N y N a 1: se procesan en C5 (grants-batch) como
-        # un lote normalizado a ítems atómicos, no como varias solicitudes 1 a 1.
+        # Cardinalidades 1 a N, N a 1 y N a M de un mismo grupo: se procesan
+        # como un lote normalizado a ítems atómicos, no como solicitud 1 a 1.
         if varios_principales or varios_objetos:
             raise ErrorDominio(
                 "La cardinalidad de una solicitud de grant es 1 a 1 (un "
                 "principal, uno o más privilegios, un objeto). Las "
-                "cardinalidades 1 a N y N a 1 se procesan como lotes mediante "
-                "SolicitudLoteGrant (change grants-batch, C5)."
+                "cardinalidades 1 a N, N a 1 y N a M de un mismo tipo de "
+                "objeto se procesan como lotes mediante SolicitudLoteGrant."
             )
 
         return cls.Crear(

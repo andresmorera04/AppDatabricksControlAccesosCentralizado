@@ -116,8 +116,8 @@ def TestPlanificarDesdeConjuntosConCardinalidadUnoAUno():
     assert len(items) == 2
 
 
-def TestPlanificarDesdeConjuntosRechazaCardinalidadNM():
-    """Escenario del spec: N a M se rechaza antes de generar ítem alguno."""
+def TestPlanificarDesdeConjuntosRechazaCardinalidadNMDeTiposDistintos():
+    """Escenario del spec: N a M de tipos distintos se rechaza antes de generar ítems."""
     principal, privilegios, objeto = CrearEntradasValidas()
     otro_principal = Principal(
         identificador="grupo_analistas", tipo=TipoPrincipal.GRUPO
@@ -133,5 +133,30 @@ def TestPlanificarDesdeConjuntosRechazaCardinalidadNM():
             objetos=[objeto, otro_objeto],
         )
 
-    assert "N a M" in str(error.value)
-    assert "fuera de alcance" in str(error.value)
+    # Change `fronted-mejorado-seleccion`: N a M solo se rechaza al mezclar
+    # tipos de objeto (aquí tabla delta y catálogo), nombrando los tipos.
+    assert "único tipo de objeto" in str(error.value)
+    assert "tabla_delta" in str(error.value)
+    assert "catalogo" in str(error.value)
+
+
+def TestPlanificarLoteDesdeEntradasAceptaNaMDeUnMismoTipo():
+    """N a M de un mismo grupo (tabla delta y vista SQL) produce el producto completo."""
+    principal, _, objeto = CrearEntradasValidas()
+    otro_principal = Principal(identificador="grupo_analistas", tipo=TipoPrincipal.GRUPO)
+    vista = ObjetoSecurable(
+        identificador="control.produccion.v_ventas", tipo=TipoObjeto.VISTA_SQL
+    )
+
+    items = Planificador().PlanificarLoteDesdeEntradas(
+        principales=[principal, otro_principal],
+        privilegios=["SELECT"],
+        objetos=[objeto, vista],
+    )
+
+    assert [(item.principal, item.objeto) for item in items] == [
+        (principal, objeto),
+        (principal, vista),
+        (otro_principal, objeto),
+        (otro_principal, vista),
+    ]
