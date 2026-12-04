@@ -8,7 +8,7 @@ Otorga privilegios por lote con cardinalidades 1 a N (un principal sobre N objet
 
 ### Requirement: Normalización de lotes a ítems atómicos
 
-El sistema SHALL normalizar toda solicitud por lote a una lista de ítems atómicos (principal, privilegio, objeto): en la cardinalidad 1 a N un ítem por cada combinación privilegio-objeto del único principal; en la cardinalidad N a 1 un ítem por cada combinación principal-privilegio del único objeto. El orden de los ítems SHALL seguir el orden de entrada de los objetos o de los principals y, dentro de cada uno, el orden de entrada de los privilegios.
+El sistema SHALL normalizar toda solicitud por lote a una lista de ítems atómicos (principal, privilegio, objeto): un ítem por cada combinación distinta de principal, objeto y privilegio, sea la cardinalidad 1 a N, N a 1 o N a M. El orden de los ítems SHALL seguir el orden de entrada de los principals, dentro de cada uno el de los objetos y, dentro de cada objeto, el de los privilegios.
 
 #### Scenario: Lote 1 a N normalizado por objeto y privilegio
 
@@ -24,6 +24,16 @@ El sistema SHALL normalizar toda solicitud por lote a una lista de ítems atómi
 
 - **WHEN** se normaliza un lote con un solo principal y un solo objeto
 - **THEN** produce los mismos ítems atómicos que la solicitud 1 a 1 equivalente
+
+#### Scenario: Lote N a M normalizado por principal, objeto y privilegio
+
+- **WHEN** se normaliza un lote N a M con dos principals, dos privilegios y tres objetos
+- **THEN** produce doce ítems atómicos, recorriendo los principals en su orden de entrada, dentro de cada principal los objetos y, dentro de cada objeto, los privilegios
+
+#### Scenario: Entradas repetidas en un lote
+
+- **WHEN** un lote incluye dos veces el mismo principal o el mismo objeto
+- **THEN** la normalización produce un único ítem por cada combinación distinta
 
 ### Requirement: Validación de la solicitud por lote
 
@@ -43,15 +53,6 @@ El sistema SHALL rechazar, antes de cualquier ejecución, toda solicitud por lot
 
 - **WHEN** llega una solicitud por lote cuya lista de privilegios está vacía
 - **THEN** el sistema la rechaza con un error explícito que indica que falta al menos un privilegio, sin generar ítems ni ejecutar fase alguna
-
-### Requirement: Rechazo explícito de cardinalidad N a M
-
-La entrada por lote SHALL rechazar toda solicitud con varios principals y varios objetos a la vez, con un mensaje explícito que declara la cardinalidad N a M fuera de alcance en esta versión, sin generar ítems ni ejecutar fase alguna.
-
-#### Scenario: Solicitud N a M rechazada con mensaje de alcance
-
-- **WHEN** llega a la entrada por lote una solicitud con dos principals y dos objetos
-- **THEN** el sistema la rechaza con un mensaje explícito que declara la cardinalidad N a M fuera de alcance y no se genera ningún ítem
 
 ### Requirement: Orquestación por lote sobre el pipeline
 
@@ -132,3 +133,41 @@ Las pruebas integrales de este change SHALL ejecutar lotes reales únicamente co
 
 - **WHEN** termina la suite integral de este change
 - **THEN** no quedan grants ni objetos residuales en el workspace
+
+### Requirement: Lote N a M sobre un único tipo de objeto
+
+El sistema SHALL aceptar un lote con varios principals y varios objetos únicamente cuando todos los objetos pertenezcan a un mismo tipo de objeto, considerando un mismo tipo a las variantes tabla delta, streaming table, vista SQL y vista materializada. Un lote N a M con objetos de tipos distintos SHALL rechazarse antes de generar ítems, con un mensaje que identifique los tipos encontrados. Los lotes 1 a N y N a 1 SHALL conservar su comportamiento.
+
+#### Scenario: Lote N a M de tablas y vistas
+
+- **WHEN** llega un lote con cinco principals, un privilegio, cinco tablas delta y dos vistas materializadas
+- **THEN** el sistema lo acepta y genera treinta y cinco ítems
+
+#### Scenario: Lote N a M de un tipo del plano de control
+
+- **WHEN** llega un lote con cuatro principals, un privilegio y dos SQL warehouses
+- **THEN** el sistema lo acepta y genera ocho ítems
+
+#### Scenario: Lote N a M con tipos distintos
+
+- **WHEN** llega un lote con tres principals, dos tablas delta y dos cómputos clásicos
+- **THEN** el sistema lo rechaza con un mensaje que nombra los tipos mezclados, sin generar ítems ni ejecutar fase alguna
+
+#### Scenario: Lote 1 a N con tipos distintos
+
+- **WHEN** llega un lote 1 a N con un catálogo y una tabla delta
+- **THEN** el sistema lo acepta como hasta ahora y clasifica cada ítem según su propio tipo
+
+### Requirement: Límite de ítems por lote
+
+El sistema SHALL rechazar, antes de generar ítems, todo lote cuya normalización supere el límite de ítems configurado, con un mensaje que indique el límite y la cantidad que resultaría. El límite SHALL provenir del archivo de propiedades.
+
+#### Scenario: Lote dentro del límite
+
+- **WHEN** llega un lote cuya normalización produce una cantidad de ítems igual o inferior al límite
+- **THEN** el sistema lo acepta y lo procesa
+
+#### Scenario: Lote por encima del límite
+
+- **WHEN** llega un lote cuya normalización produciría más ítems que el límite configurado
+- **THEN** el sistema lo rechaza con un mensaje que indica el límite y la cantidad calculada, sin generar ítems ni ejecutar fase alguna
