@@ -1,10 +1,10 @@
-# Spec Delta
+# revocation-ui Specification
 
 ## Purpose
 
 Define la pantalla Revocar accesos: el usuario busca por principal y por objetos, ve en un grid los privilegios directos vigentes que su alcance le permite ver, y retira uno o varios desmarcando sus casillas y confirmándolo en un único mensaje, con un flujo corto, claro y sin riesgo de revocar por accidente.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Filtro por principal
 
@@ -111,6 +111,25 @@ Cada fila del grid SHALL mostrar, en este orden: una casilla marcada bajo la col
 
 - **WHEN** el resultado tiene cientos de filas
 - **THEN** el grid se desplaza y se ordena con fluidez
+
+### Requirement: Legibilidad del grid en el plano de control y en pantallas estrechas
+
+Los objetos del plano de control SHALL mostrarse por su nombre legible con su identificador debajo, cuando el workspace informa el nombre. Las columnas SHALL quedar alineadas y visibles en pantallas estrechas, con los nombres partidos solo por sus separadores, sin texto cortado, oculto ni superpuesto. En un ancho de teléfono, donde las cinco columnas no caben sin partir palabras, cada privilegio SHALL presentarse como una fila tipo tarjeta con los mismos datos, etiquetados y alineados.
+
+#### Scenario: Objeto del plano de control con nombre
+
+- **WHEN** el objeto es un SQL warehouse cuyo nombre informa el workspace
+- **THEN** la columna de objeto muestra el nombre del warehouse y, debajo, su identificador
+
+#### Scenario: Pantalla estrecha
+
+- **WHEN** la pantalla se usa en un ancho estrecho, como una tablet
+- **THEN** las cinco columnas siguen visibles y alineadas, sin desplazamiento horizontal de la página, y los nombres se parten solo por sus separadores, sin texto cortado ni superpuesto
+
+#### Scenario: Ancho de teléfono
+
+- **WHEN** la pantalla se usa en un ancho de teléfono
+- **THEN** cada privilegio se muestra como una fila tipo tarjeta con la casilla, el principal, el objeto, el privilegio y el origen etiquetados y alineados, sin palabras partidas por dentro ni texto superpuesto
 
 ### Requirement: Filas pendientes de retirar
 
@@ -315,7 +334,7 @@ Cuando el principal de una fila del lote sea el propio llamante, o un grupo del 
 
 ### Requirement: Alcance de lo mostrado explicado al usuario
 
-La pantalla SHALL indicar con qué alcance se muestra el grid en el plano de datos: todos los privilegios directos, cuando el llamante es administrador del metastore; o solo los que él otorgó y los de los objetos que posee o sobre los que tiene `MANAGE`, en otro caso. En el plano de control SHALL indicar que se muestran los objetos que el llamante administra.
+La pantalla SHALL indicar con qué alcance se muestra el grid en el plano de datos: todos los privilegios directos, cuando el llamante es administrador del metastore; o solo los de los objetos que posee, directamente o por su catálogo o esquema, o sobre los que tiene `MANAGE`, en otro caso. En el plano de control SHALL indicar que se muestran los objetos que el llamante administra.
 
 #### Scenario: Administrador del metastore
 
@@ -325,7 +344,7 @@ La pantalla SHALL indicar con qué alcance se muestra el grid en el plano de dat
 #### Scenario: Otro llamante
 
 - **WHEN** un llamante que no es administrador del metastore usa la pantalla
-- **THEN** la pantalla indica que en el plano de datos ve los privilegios que otorgó y los de los objetos que posee o administra
+- **THEN** la pantalla indica que en el plano de datos ve los privilegios de los objetos que posee o administra
 
 #### Scenario: Rol no determinado
 

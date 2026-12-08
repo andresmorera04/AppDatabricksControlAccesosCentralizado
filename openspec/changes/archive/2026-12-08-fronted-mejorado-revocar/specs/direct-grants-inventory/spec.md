@@ -161,17 +161,17 @@ El sistema SHALL ofrecer la lista de objetos sobre los que buscar: con un princi
 
 ### Requirement: Alcance de visibilidad en el plano de datos
 
-En el plano de datos, un llamante que es administrador del metastore SHALL ver todos los privilegios directos. Cualquier otro llamante SHALL ver un privilegio directo solo si cumple al menos una condición: es su otorgante; es propietario del objeto; es propietario del catálogo o del esquema que lo contiene; o tiene `MANAGE` sobre el objeto. Ser administrador del workspace o de la cuenta SHALL NO ampliar este alcance.
+En el plano de datos, un llamante que es administrador del metastore SHALL ver todos los privilegios directos. Cualquier otro llamante SHALL ver los privilegios directos de un objeto solo si cumple al menos una condición: es propietario del objeto; es propietario del catálogo o del esquema que lo contiene; o tiene `MANAGE` sobre el objeto. Haber otorgado un privilegio SHALL NO bastar para verlo. Ser administrador del workspace o de la cuenta SHALL NO ampliar este alcance.
 
 #### Scenario: Administrador del metastore
 
 - **WHEN** un administrador del metastore consulta un principal
 - **THEN** el inventario muestra todos los privilegios directos de ese principal en el plano de datos, los haya otorgado quien los haya otorgado
 
-#### Scenario: Privilegio otorgado por el llamante
+#### Scenario: Privilegio otorgado por el llamante sobre un objeto que ya no administra
 
-- **WHEN** un llamante que no es administrador del metastore consulta un principal al que él mismo otorgó `SELECT` sobre una tabla
-- **THEN** el inventario muestra esa entrada
+- **WHEN** un llamante que no es administrador del metastore consulta un principal al que él mismo otorgó `SELECT` sobre una tabla de la que no es propietario ni tiene `MANAGE`
+- **THEN** el inventario no muestra esa entrada
 
 #### Scenario: Privilegio otorgado por otro usuario sobre un objeto ajeno
 
@@ -196,7 +196,7 @@ En el plano de datos, un llamante que es administrador del metastore SHALL ver t
 #### Scenario: Administrador del workspace sin otra condición
 
 - **WHEN** un administrador del workspace que no es administrador del metastore consulta un principal
-- **THEN** en el plano de datos ve únicamente los privilegios que él otorgó y los de los objetos que posee o sobre los que tiene `MANAGE`
+- **THEN** en el plano de datos ve únicamente los privilegios de los objetos que posee, directamente o por su catálogo o esquema, o sobre los que tiene `MANAGE`
 
 #### Scenario: Administrador de la cuenta que no administra el metastore
 
@@ -205,7 +205,7 @@ En el plano de datos, un llamante que es administrador del metastore SHALL ver t
 
 ### Requirement: Condiciones de alcance obtenidas por grupo o por contenedor
 
-La propiedad de un objeto o de su contenedor, el privilegio `MANAGE` y el rol de administrador del metastore SHALL reconocerse también cuando el llamante los tiene por pertenecer a un grupo, directa o anidadamente. `MANAGE` SHALL contar tanto si está otorgado sobre el objeto como si se hereda de su catálogo o de su esquema. La condición de otorgante SHALL reconocerse solo cuando el otorgante registrado es el propio llamante.
+La propiedad de un objeto o de su contenedor, el privilegio `MANAGE` y el rol de administrador del metastore SHALL reconocerse también cuando el llamante los tiene por pertenecer a un grupo, directa o anidadamente. `MANAGE` SHALL contar tanto si está otorgado sobre el objeto como si se hereda de su catálogo o de su esquema.
 
 #### Scenario: Propietario que es un grupo del llamante
 
@@ -217,10 +217,10 @@ La propiedad de un objeto o de su contenedor, el privilegio `MANAGE` y el rol de
 - **WHEN** el llamante tiene `MANAGE` otorgado en un catálogo
 - **THEN** el inventario muestra los privilegios directos sobre los objetos de ese catálogo
 
-#### Scenario: Otorgante distinto del llamante en su mismo grupo
+#### Scenario: Grupo del llamante sin condición sobre el objeto
 
-- **WHEN** el otorgante de un privilegio es otro usuario que comparte grupo con el llamante, y el llamante no cumple ninguna otra condición sobre el objeto
-- **THEN** el inventario no muestra esa entrada
+- **WHEN** el llamante pertenece a un grupo que no es propietario del objeto ni de su contenedor y no tiene `MANAGE` sobre él
+- **THEN** el inventario no muestra los privilegios directos de ese objeto
 
 ### Requirement: Determinación del administrador del metastore
 
