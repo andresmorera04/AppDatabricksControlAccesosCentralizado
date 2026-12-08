@@ -123,6 +123,11 @@ from control_accesos.seleccion.reglas import ReglasSeleccion  # noqa: E402
 from control_accesos.seleccion.resolucion_objetos import ResolutorObjetos  # noqa: E402
 from control_accesos.seleccion.resolucion_principales import ResolutorPrincipales  # noqa: E402
 from control_accesos.seleccion.servicio_resolucion import ServicioResolucionNombres  # noqa: E402
+from control_accesos.api.simulados_revocacion import (  # noqa: E402
+    CrearPipelineRevocacionSimulado,
+    InventarioSimulado,
+    MundoSimulado,
+)
 
 # Atributo de configuración del tope de los listados (también acota la búsqueda remota).
 ATRIBUTO_LIMITE_OPCIONES = "limite_opciones_descubrimiento"
@@ -218,7 +223,8 @@ class DescubrimientoSimulado:
         return _Objetos(TipoObjeto.EXTERNAL_LOCATION, ("zona_externa_ventas",))
 
     def DescubrirConexiones(self):
-        return _Objetos(TipoObjeto.CONNECTION, ("conexion_sqlserver",))
+        # «finanzas» coincide con un catálogo: caso ambiguo de la resolución sin tipo.
+        return _Objetos(TipoObjeto.CONNECTION, ("conexion_sqlserver", "finanzas"))
 
     def DescubrirClusters(self):
         return _Objetos(TipoObjeto.COMPUTO_CLASICO, ("0123-456789-demo",))
@@ -256,6 +262,10 @@ class FabricaVerticalSimulada:
         # Selección por nombres (change `fronted-mejorado-seleccion`, tarea 5.6).
         self._reglas_seleccion = ReglasSeleccion.DesdeConfiguracion(configuracion)
         self._limite_opciones = configuracion.ObtenerAtributo(ATRIBUTO_LIMITE_OPCIONES)
+        # Revocación e inventario (change `fronted-mejorado-revocar`): un mundo
+        # simulado por aplicación, compartido entre peticiones.
+        self._configuracion = configuracion
+        self._mundo = MundoSimulado()
 
     def __call__(self, acceso_encabezados):
         identidad = self._fabrica_identidad(acceso_encabezados).ObtenerIdentidadLlamante()
@@ -289,6 +299,11 @@ class FabricaVerticalSimulada:
             identidad=identidad,
             resolucion=self._Resolucion(identidad),
             busqueda=self._Busqueda(),
+            inventario=InventarioSimulado(self._mundo),
+            revocacion=CrearPipelineRevocacionSimulado(
+                self._mundo, self._configuracion, self._limite_items_por_lote
+            ),
+            etiquetador=EtiquetadorPrincipales(cliente_sp=ClienteScimSimulado()),
         )
 
     def _Resolucion(self, identidad):
@@ -306,6 +321,7 @@ class FabricaVerticalSimulada:
                 descubridor_control=workspace,
                 usuario=usuario,
             ),
+            reglas=self._reglas_seleccion,
         )
 
     def _Busqueda(self):

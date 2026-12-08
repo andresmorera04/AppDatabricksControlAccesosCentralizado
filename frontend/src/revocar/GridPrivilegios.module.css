@@ -1,0 +1,319 @@
+/*
+ * Grid de privilegios directos (tarea 7.4; ajustes de la prueba de uso real,
+ * design.md D8, H2 y H4). Solo variables del tema.
+ *
+ * - `table-layout: fixed` con el ancho de cada columna declarado una sola vez
+ *   en su `<col>`: encabezado y cuerpo quedan alineados y la tabla nunca es
+ *   más ancha que su contenedor.
+ * - Los nombres se parten por sus separadores (`<wbr>` en el marcado); como
+ *   último recurso, un segmento que no cabe se parte dentro de su celda
+ *   (`overflow-wrap: break-word`) en lugar de desbordarla o superponerse.
+ */
+.grid {
+  display: grid;
+  gap: var(--espacio-3);
+  min-width: 0;
+}
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+/* Mismo estilo que el buscador del selector inteligente. */
+.filtro {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 28rem;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.filtro::placeholder {
+  color: var(--color-texto-secundario);
+}
+
+.desplazamiento {
+  max-height: 32rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: var(--grosor-borde) solid var(--color-borde);
+  border-radius: var(--radio-medio);
+}
+
+.tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--tamano-texto-pequeno);
+}
+
+/* Anchos proporcionales: suman el 100 %. */
+.columnaActivo {
+  width: 15%;
+}
+
+.columnaPrincipal {
+  width: 23%;
+}
+
+.columnaObjeto {
+  width: 27%;
+}
+
+.columnaPrivilegio {
+  width: 17%;
+}
+
+.columnaOrigen {
+  width: 18%;
+}
+
+.tabla th,
+.tabla td {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-bottom: var(--grosor-borde) solid var(--color-borde);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.tabla tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Textos en español (encabezados, estado, motivo, origen): se dividen con guion si no caben. */
+.encabezado,
+.estado,
+.motivo,
+.origen {
+  hyphens: auto;
+}
+
+.encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-fondo);
+  font-weight: var(--peso-destacado);
+}
+
+/* El texto del encabezado puede ocupar dos líneas; la flecha queda junto a su última palabra. */
+.ordenar {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--espacio-1);
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radio-pequeno);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ordenar:hover {
+  color: var(--color-primario-enfocado);
+}
+
+.textoOrden {
+  min-width: 0;
+}
+
+/* Espacio reservado para la flecha: ordenar no desplaza el texto. */
+.indicadorOrden {
+  flex: none;
+  width: var(--espacio-3);
+  color: var(--color-texto-secundario);
+}
+
+.indicadorOrden[data-orden="asc"]::after {
+  content: "▲";
+}
+
+.indicadorOrden[data-orden="desc"]::after {
+  content: "▼";
+}
+
+/* Contenido de la celda de la casilla (la celda sigue siendo una celda de tabla). */
+.casilla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-2);
+  min-width: 0;
+}
+
+.casilla input {
+  flex: none;
+  width: var(--espacio-4);
+  height: var(--espacio-4);
+  margin: 0;
+  accent-color: var(--color-primario);
+}
+
+.estado {
+  min-width: 0;
+  font-weight: var(--peso-destacado);
+}
+
+.motivo {
+  flex-basis: 100%;
+  min-width: 0;
+  color: var(--color-texto-secundario);
+}
+
+.nombreObjeto,
+.identificador {
+  display: block;
+}
+
+.identificador {
+  color: var(--color-texto-secundario);
+}
+
+/* Rótulo de columna de cada valor: solo en las tarjetas de teléfono. */
+.etiquetaMovil {
+  display: none;
+}
+
+.valor {
+  min-width: 0;
+}
+
+.fila[data-estado="pendiente"] {
+  background: color-mix(in srgb, var(--color-advertencia) 14%, var(--color-superficie));
+}
+
+.fila[data-estado="en_curso"] {
+  opacity: 0.7;
+}
+
+.fila[data-estado="revocada"],
+.fila[data-estado="no_vigente"] {
+  color: var(--color-texto-secundario);
+  text-decoration: line-through;
+}
+
+/* Pantallas estrechas: espaciado compacto (los valores de una media query no admiten variables). */
+@media (max-width: 48rem) {
+  .tabla th,
+  .tabla td {
+    padding: var(--espacio-2);
+  }
+}
+
+/*
+ * Teléfono (por debajo de 30rem, spec «Ancho de teléfono»): cada fila es una
+ * tarjeta. Arriba, la casilla con su estado y motivo; debajo, los pares
+ * rótulo-valor en dos columnas. La columna de rótulos mide lo que el rótulo
+ * más largo («Privilegio», presente en todas las tarjetas), así que rótulos y
+ * valores quedan a la misma altura horizontal en todas ellas; el valor usa todo
+ * el ancho restante. Solo cambia la presentación: la tabla y sus roles siguen
+ * ahí para los lectores de pantalla.
+ */
+@media (max-width: 30rem) {
+  .desplazamiento {
+    border: none;
+    border-radius: 0;
+  }
+
+  .tabla,
+  .tabla thead,
+  .tabla tbody {
+    display: block;
+  }
+
+  /* Encabezados: barra compacta de ordenación, cuatro botones iguales en dos filas. */
+  .tabla thead tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-2);
+    padding-bottom: var(--espacio-3);
+  }
+
+  .tabla th {
+    position: static;
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  /* «Privilegio Activo» no ordena: solo para los lectores de pantalla. */
+  .tabla th:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ordenar {
+    justify-content: center;
+    width: 100%;
+    padding: var(--espacio-2) var(--espacio-3);
+    border: var(--grosor-borde) solid var(--color-borde);
+    border-radius: var(--radio-medio);
+    background: var(--color-superficie);
+    white-space: nowrap;
+  }
+
+  /* Contrapeso del espacio de la flecha: el texto queda centrado en el botón. */
+  .ordenar::before {
+    content: "";
+    flex: none;
+    width: var(--espacio-3);
+  }
+
+  .tabla tbody tr {
+    display: grid;
+  }
+
+  .tabla tbody .fila {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--espacio-2) var(--espacio-3);
+    margin-bottom: var(--espacio-3);
+    padding: var(--espacio-3);
+    border: var(--grosor-borde) solid var(--color-borde);
+    border-radius: var(--radio-medio);
+  }
+
+  .tabla tbody .fila td {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    padding: 0;
+    border: none;
+  }
+
+  .tabla tbody .fila td:first-child {
+    display: block;
+  }
+
+  .etiquetaMovil {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-weight: var(--peso-destacado);
+  }
+
+  /* Con todo el ancho, el texto en español no necesita dividirse con guion. */
+  .encabezado,
+  .estado,
+  .motivo,
+  .origen {
+    hyphens: manual;
+  }
+}

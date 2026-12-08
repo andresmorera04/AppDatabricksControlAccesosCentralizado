@@ -479,7 +479,7 @@ def TestEscenarioCanalEjercitadoSinWorkspaceAlguno():
     )
 
     assert resultado_otorgar.estado is EstadoItem.OTORGADO
-    assert resultado_revocar.estado is EstadoItem.OTORGADO
+    assert resultado_revocar.estado is EstadoItem.REVOCADO
     # El doble no abre red alguna: solo registra las dos sentencias recibidas.
     assert len(sesion.sentencias) == 2
 

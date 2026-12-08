@@ -1,0 +1,634 @@
+{
+  "perfil": "andresFree",
+  "notas": [],
+  "vistas_privilegios": {
+    "catalogo": {
+      "vista": "catalog_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "catalog_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "7"
+        ]
+      ]
+    },
+    "esquema": {
+      "vista": "schema_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "catalog_name",
+        "schema_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "75"
+        ]
+      ]
+    },
+    "tablas_vistas": {
+      "vista": "table_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "table_catalog",
+        "table_schema",
+        "table_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "268"
+        ]
+      ]
+    },
+    "volumen": {
+      "vista": "volume_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "volume_catalog",
+        "volume_schema",
+        "volume_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "3"
+        ]
+      ]
+    },
+    "external_location": {
+      "vista": "external_location_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "external_location_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "1"
+        ]
+      ]
+    },
+    "connection": {
+      "vista": "connection_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "connection_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "0"
+        ]
+      ]
+    },
+    "modelo_ml": {
+      "vista": null,
+      "existe": false
+    }
+  },
+  "vistas_privilegios_existentes": [
+    "catalog_privileges",
+    "connection_privileges",
+    "credential_privileges",
+    "external_location_privileges",
+    "metastore_privileges",
+    "routine_privileges",
+    "schema_privileges",
+    "share_recipient_privileges",
+    "storage_credential_privileges",
+    "table_privileges",
+    "volume_privileges"
+  ],
+  "formato_beneficiario": {
+    "usuario_como_otorgante": "andresmorera04@gmail.com",
+    "filas_vista_tabla": [
+      [
+        "andresmorera04@gmail.com",
+        "1738687d-4838-49ef-83fd-521f935a9ec2",
+        "MODIFY",
+        "NONE"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "1738687d-4838-49ef-83fd-521f935a9ec2",
+        "SELECT",
+        "SCHEMA"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "Desarrollador",
+        "SELECT",
+        "NONE"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "APPLY_TAG",
+        "CATALOG"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "MANAGE",
+        "CATALOG"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "MODIFY",
+        "CATALOG"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "REFRESH",
+        "CATALOG"
+      ],
+      [
+        "andresmorera04@gmail.com",
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "SELECT",
+        "CATALOG"
+      ]
+    ],
+    "filas_show_grants": [
+      [
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "MANAGE",
+        "CATALOG",
+        "control"
+      ],
+      [
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "APPLY TAG",
+        "CATALOG",
+        "control"
+      ],
+      [
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "SELECT",
+        "CATALOG",
+        "control"
+      ],
+      [
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "REFRESH",
+        "CATALOG",
+        "control"
+      ],
+      [
+        "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+        "MODIFY",
+        "CATALOG",
+        "control"
+      ],
+      [
+        "1738687d-4838-49ef-83fd-521f935a9ec2",
+        "MODIFY",
+        "TABLE",
+        "control.revocar_spike_4ce6fb78_formato.t_formato"
+      ],
+      [
+        "1738687d-4838-49ef-83fd-521f935a9ec2",
+        "SELECT",
+        "SCHEMA",
+        "control.revocar_spike_4ce6fb78_formato"
+      ],
+      [
+        "Desarrollador",
+        "SELECT",
+        "TABLE",
+        "control.revocar_spike_4ce6fb78_formato.t_formato"
+      ]
+    ],
+    "columnas_show_grants": [
+      "Principal",
+      "ActionType",
+      "ObjectType",
+      "ObjectKey"
+    ]
+  },
+  "criterio_directo": {
+    "vistas_system": "inherited_from = 'NONE'",
+    "show_grants": "objeto_de_la_fila_igual_al_consultado"
+  },
+  "plano_control": {
+    "sql/warehouses": {
+      "segundos_lectura": 0.411,
+      "entradas": [
+        {
+          "principal": "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "nivel": "CAN_USE",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "andresmorera04@gmail.com",
+          "nivel": "IS_OWNER",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/sql/warehouses/"
+          ]
+        }
+      ]
+    },
+    "serverless-compute": {
+      "segundos_lectura": 0.408,
+      "entradas": [
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/serverless-compute"
+          ]
+        }
+      ]
+    },
+    "apps": {
+      "segundos_lectura": 0.555,
+      "entradas": [
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/apps"
+          ]
+        },
+        {
+          "principal": "andresmorera04@gmail.com",
+          "nivel": "CAN_MANAGE",
+          "inherited": false,
+          "inherited_from_object": null
+        }
+      ]
+    },
+    "authorization/tokens": {
+      "segundos_lectura": 0.406,
+      "entradas": [
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": false,
+          "inherited_from_object": null
+        }
+      ]
+    }
+  },
+  "propietario_metastore": {
+    "propietario": "System user",
+    "vias": {
+      "sql_vista_metastores_usuario": [
+        [
+          "System user"
+        ]
+      ],
+      "sql_pertenencia_grupo_usuario": [
+        [
+          "false",
+          "false"
+        ]
+      ],
+      "sdk_resumen_identidad_perfil": {
+        "owner": "System user"
+      },
+      "sql_vista_metastores_sp_restringido": [
+        [
+          "System user"
+        ]
+      ],
+      "sdk_resumen_sp_restringido": {
+        "owner": "System user"
+      }
+    }
+  },
+  "alcance_por_condicion": {
+    "otorgamiento_del_sp_en_a": [],
+    "otorgamiento_del_sp_en_a2": [],
+    "a_solo_otorgante": {
+      "vista_system_administrador": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "Desarrollador",
+          "MODIFY",
+          "NONE"
+        ],
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [],
+      "show_grants_sp": {
+        "error": "PERMISSION_DENIED: Principal 'PruebasGenerales' does not have SELECT on Table 'control.revocar_spike_4ce6fb78_alcance.t_otorgante'."
+      }
+    },
+    "a2_otorgante_con_select": {
+      "vista_system_administrador": [
+        [
+          "andresmorera04@gmail.com",
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "SELECT",
+          "NONE"
+        ],
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "Desarrollador",
+          "MODIFY",
+          "NONE"
+        ],
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "andresmorera04@gmail.com",
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "SELECT",
+          "TABLE",
+          "control.revocar_spike_4ce6fb78_alcance.t_otorgante_select"
+        ]
+      ]
+    },
+    "b_propietario_objeto": {
+      "vista_system_administrador": [
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MANAGE",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "APPLY TAG",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "SELECT",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "REFRESH",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MODIFY",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "Desarrollador",
+          "SELECT",
+          "TABLE",
+          "control.revocar_spike_4ce6fb78_alcance.t_propietario"
+        ]
+      ]
+    },
+    "c_propietario_contenedor": {
+      "vista_system_administrador": [
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MANAGE",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "APPLY TAG",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "SELECT",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "REFRESH",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MODIFY",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "Desarrollador",
+          "SELECT",
+          "TABLE",
+          "control.revocar_spike_4ce6fb78_alcance_contenedor.t_contenedor"
+        ]
+      ]
+    },
+    "d_manage": {
+      "vista_system_administrador": [
+        [
+          "andresmorera04@gmail.com",
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "MANAGE",
+          "NONE"
+        ],
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "andresmorera04@gmail.com",
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "MANAGE",
+          "NONE"
+        ],
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MANAGE",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "APPLY TAG",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "SELECT",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "REFRESH",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "d052a7a6-c3c7-446a-9c51-65e5851a3fff",
+          "MODIFY",
+          "CATALOG",
+          "control"
+        ],
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "MANAGE",
+          "TABLE",
+          "control.revocar_spike_4ce6fb78_alcance.t_manage"
+        ],
+        [
+          "Desarrollador",
+          "SELECT",
+          "TABLE",
+          "control.revocar_spike_4ce6fb78_alcance.t_manage"
+        ]
+      ]
+    },
+    "e_sin_condicion": {
+      "vista_system_administrador": [
+        [
+          "andresmorera04@gmail.com",
+          "Desarrollador",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [],
+      "show_grants_sp": {
+        "error": "PERMISSION_DENIED: Principal 'PruebasGenerales' does not have SELECT on Table 'control.revocar_spike_4ce6fb78_alcance.t_ajena'."
+      }
+    }
+  },
+  "rol_administrador_cuenta": {
+    "roles": null,
+    "entitlements": [
+      "workspace-consume",
+      "allow-cluster-create",
+      "allow-instance-pool-create"
+    ],
+    "grupos": [
+      "users-clone-2026-08-07-0419-UTC (created by Databricks)",
+      "Administrador",
+      "users",
+      "admins"
+    ],
+    "nota": "Informativo: la regla de alcance no depende del rol de administrador de la cuenta."
+  },
+  "costo_consulta_por_objeto": {
+    "objetos": 30,
+    "segundos_total_secuencial": 24.16,
+    "segundos_mediana_por_objeto": 0.801,
+    "segundos_maximo_por_objeto": 1.242,
+    "segundos_una_consulta_vista_system": 0.972,
+    "nota": "Medido por la Statement Execution API desde el CLI (incluye el transporte del CLI)."
+  },
+  "estado_residual": {
+    "esquemas_restantes": []
+  }
+}

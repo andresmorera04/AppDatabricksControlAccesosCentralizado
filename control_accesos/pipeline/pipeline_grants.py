@@ -32,8 +32,14 @@ Identidad del llamante y bitácora (change `auth-caller-obo`, C3):
   D4).
 """
 
+import inspect
 import sys
 
+from control_accesos.bitacora.modelos import (
+    IDENTIDAD_EJECUCION_APP as BITACORA_IDENTIDAD_EJECUCION_APP,
+    IDENTIDAD_EJECUCION_LLAMANTE,
+    OPERACION_OTORGAR,
+)
 from control_accesos.dominio.enumeraciones import EstadoItem, Plano
 from control_accesos.pipeline.ejecutor import Ejecutor
 from control_accesos.pipeline.planificador import Planificador
@@ -72,7 +78,7 @@ RESULTADO_SIN_OTORGADOS = "sin_otorgados"
 # OBO"): cuando la App ejecuta con la identidad del service principal, el evento
 # lo declara en su detalle para distinguirlo de la ejecución OBO del llamante. El
 # campo `usuario` sigue siendo la identidad OBO que provocó el cambio.
-IDENTIDAD_EJECUCION_APP = "app"
+IDENTIDAD_EJECUCION_APP = BITACORA_IDENTIDAD_EJECUCION_APP
 # En ese modo no todo lo escribe el service principal: el detalle declara por
 # cada cambio la identidad real (change `ui-uso-real`, design.md D15).
 PREFIJO_IDENTIDAD_EJECUCION = " | ejecución: "
@@ -486,11 +492,56 @@ class PipelineGrants:
                     usuario=usuario,
                     detalle=self._DetalleEventoPorItem(linea),
                     resultado=linea.estado.value,
+                    **self._CamposEstructuradosDeItem(linea.item),
                 )
             except Exception as excepcion:  # noqa: BLE001
                 # Degradación controlada: el fallo de un evento por ítem no
                 # aborta los demás ni el reporte ya calculado.
                 self._RegistrarFalloDeAuditoria(excepcion, usuario)
+
+    def _CamposEstructuradosDeItem(self, item):
+        """Campos estructurados del evento por ítem (change `fronted-mejorado-revocar`).
+
+        Solo se envían si el registrador inyectado los acepta: los escritores
+        de bitácora los declaran como opcionales, y un registrador con la firma
+        previa sigue recibiendo exactamente los cuatro campos de siempre.
+
+        Args:
+            item (ItemGrant): ítem del evento.
+
+        Returns:
+            dict: campos a añadir al registro; vacío si el registrador no los
+                admite.
+        """
+        if not _AceptaParametro(self._registrador_eventos.Registrar, "operacion"):
+            return {}
+        return {
+            "operacion": OPERACION_OTORGAR,
+            "principal": item.principal.identificador,
+            "tipo_principal": item.principal.tipo.value,
+            "objeto": item.objeto.identificador,
+            "tipo_objeto": item.objeto.tipo.value,
+            "privilegio": item.privilegio,
+            "identidad_ejecucion": self._IdentidadEjecucionDeItem(item),
+        }
+
+    def _IdentidadEjecucionDeItem(self, item):
+        """Identidad con la que se ejecuta el ítem, para el campo estructurado.
+
+        Mismo criterio que el sufijo de texto del detalle: en el modo broker,
+        el plano de control (salvo lo que usa la credencial del llamante, como
+        Unity Catalog y Databricks Apps) lo escribe la App; fuera de ese modo,
+        todo lo escribe el llamante.
+
+        Args:
+            item (ItemGrant): ítem del evento.
+
+        Returns:
+            str: `app` o `llamante`.
+        """
+        if self._identidad_ejecucion == IDENTIDAD_EJECUCION_APP and not self._usa_credencial_llamante(item.objeto):
+            return IDENTIDAD_EJECUCION_APP
+        return IDENTIDAD_EJECUCION_LLAMANTE
 
     def _DetalleEventoPorItem(self, linea):
         """Construye el detalle del evento por ítem.
@@ -656,3 +707,23 @@ class PipelineGrants:
                 f"{excepcion}",
                 file=sys.stderr,
             )
+
+
+def _AceptaParametro(funcion, nombre):
+    """Indica si una función admite un parámetro por nombre (o `**kwargs`).
+
+    Args:
+        funcion (Callable): función a inspeccionar.
+        nombre (str): nombre del parámetro.
+
+    Returns:
+        bool: True si puede recibirlo; False si la firma no lo admite o no se
+            puede inspeccionar.
+    """
+    try:
+        parametros = inspect.signature(funcion).parameters
+    except (TypeError, ValueError):
+        return False
+    return nombre in parametros or any(
+        parametro.kind is inspect.Parameter.VAR_KEYWORD for parametro in parametros.values()
+    )

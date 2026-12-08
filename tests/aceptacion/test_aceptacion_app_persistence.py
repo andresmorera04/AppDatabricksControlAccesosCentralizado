@@ -18,6 +18,12 @@ Trazabilidad 1:1 con los escenarios del spec
   - Llave primaria duplicada contra la tabla destino -> TestEscenarioLlavePrimariaDuplicadaContraLaTablaDestino
   - Referencia foránea inexistente -> TestEscenarioReferenciaForaneaInexistente
   - Lote íntegro -> TestEscenarioLoteIntegro
+- Evolución idempotente de columnas (delta del change `fronted-mejorado-revocar`,
+  `openspec/changes/fronted-mejorado-revocar/specs/app-persistence/spec.md`):
+  - Columna nueva sobre tabla con datos -> TestEscenarioColumnaNuevaSobreTablaConDatos
+  - Re-ejecución con la columna ya presente -> TestEscenarioReEjecucionConLaColumnaYaPresente
+  - Propiedades delta conservadas -> TestEscenarioPropiedadesDeltaConservadas
+  - Fallo al evolucionar la tabla -> TestEscenarioFalloAlEvolucionarLaTabla
 
 Estas pruebas corren contra Spark local con Delta (fixture `sesion_spark`)
 usando el catálogo local `spark_catalog`; la creación real sobre el catálogo
@@ -433,3 +439,154 @@ def TestEscenarioLoteIntegro(sesion_spark, tmp_path):
         f"SELECT COUNT(*) FROM {TABLA_EVENTOS} WHERE id_evento IN ({lista_ids})"
     ).collect()[0][0]
     assert escritos == 2, "El lote íntegro debe escribirse completo"
+
+
+# ===================================================================== #
+# Evolución idempotente de columnas (change fronted-mejorado-revocar)
+# Delta `openspec/changes/fronted-mejorado-revocar/specs/app-persistence/spec.md`
+# (tarea 8.1). Cada prueba parte de una tabla con la forma PREVIA de
+# `bitacora_eventos` (sin las columnas estructuradas del change), con nombre
+# único para no interferir con las demás pruebas de la sesión compartida, y la
+# evoluciona con el `InicializadorPersistencia` real hasta la forma actual.
+# ===================================================================== #
+
+from dataclasses import replace  # noqa: E402
+
+from control_accesos.persistencia.ddl import (  # noqa: E402
+    COLUMNAS_ESTRUCTURADAS_BITACORA_EVENTOS,
+    DEFINICION_BITACORA_EVENTOS,
+    ConstructorDdl,
+)
+
+NOMBRES_COLUMNAS_NUEVAS = [columna.nombre for columna in COLUMNAS_ESTRUCTURADAS_BITACORA_EVENTOS]
+
+
+def _DefinicionesEvolucion():
+    """Par (previa, actual) de una tabla como `bitacora_eventos` con nombre único."""
+    nombre = f"eventos_evolucion_{uuid.uuid4().hex[:8]}"
+    actual = replace(DEFINICION_BITACORA_EVENTOS, nombre=nombre)
+    previa = replace(
+        actual,
+        columnas=tuple(c for c in actual.columnas if c not in COLUMNAS_ESTRUCTURADAS_BITACORA_EVENTOS),
+    )
+    return previa, actual
+
+
+def _TablaPreviaConDatos(sesion_spark, configuracion):
+    """Crea la tabla con la forma previa, le inserta un registro y devuelve (actual, calificado)."""
+    previa, actual = _DefinicionesEvolucion()
+    InicializadorPersistencia(sesion_spark, configuracion, definiciones=(previa,)).Inicializar()
+    calificado = ConstructorDdl(CATALOGO_LOCAL).NombreTablaCalificado(previa)
+    sesion_spark.sql(
+        f"INSERT INTO {calificado} (id_evento, marca_tiempo, usuario, accion, detalle, resultado) "
+        "VALUES ('previo-1', TIMESTAMP'2026-04-01 10:00:00', 'ana@empresa.com', "
+        "'procesar_solicitud_grant', 'Desarrollador - SELECT - control.produccion.ventas - otorgado', 'otorgado')"
+    )
+    return actual, calificado
+
+
+def _Propiedades(sesion_spark, calificado):
+    return {fila.key: fila.value for fila in sesion_spark.sql(f"SHOW TBLPROPERTIES {calificado}").collect()}
+
+
+def TestEscenarioColumnaNuevaSobreTablaConDatos(sesion_spark, tmp_path):
+    """Scenario: Columna nueva sobre tabla con datos.
+
+    WHEN se inicializa la persistencia y una tabla existente con datos no tiene una columna declarada
+    THEN el sistema añade la columna, los registros previos permanecen consultables y la columna nueva aparece sin valor en ellos
+    """
+    configuracion = CrearConfiguracionLocal(tmp_path)
+    actual, calificado = _TablaPreviaConDatos(sesion_spark, configuracion)
+
+    InicializadorPersistencia(sesion_spark, configuracion, definiciones=(actual,)).Inicializar()
+
+    tabla = sesion_spark.table(calificado)
+    assert tabla.columns[-len(NOMBRES_COLUMNAS_NUEVAS):] == NOMBRES_COLUMNAS_NUEVAS
+    assert all(tabla.schema[nombre].nullable for nombre in NOMBRES_COLUMNAS_NUEVAS)
+    (fila,) = tabla.where("id_evento = 'previo-1'").collect()
+    assert fila.usuario == "ana@empresa.com"
+    assert fila.accion == "procesar_solicitud_grant"
+    assert fila.detalle == "Desarrollador - SELECT - control.produccion.ventas - otorgado"
+    assert fila.resultado == "otorgado"
+    assert all(fila[nombre] is None for nombre in NOMBRES_COLUMNAS_NUEVAS)
+
+
+def TestEscenarioReEjecucionConLaColumnaYaPresente(sesion_spark, tmp_path):
+    """Scenario: Re-ejecución con la columna ya presente.
+
+    WHEN se inicializa la persistencia y la columna ya existe
+    THEN la inicialización completa sin error y sin modificar la tabla
+    """
+    configuracion = CrearConfiguracionLocal(tmp_path)
+    actual, calificado = _TablaPreviaConDatos(sesion_spark, configuracion)
+    InicializadorPersistencia(sesion_spark, configuracion, definiciones=(actual,)).Inicializar()
+    versiones_antes = sesion_spark.sql(f"DESCRIBE HISTORY {calificado}").count()
+    columnas_antes = sesion_spark.table(calificado).columns
+
+    # Re-ejecución con todas las columnas ya presentes: sin error.
+    InicializadorPersistencia(sesion_spark, configuracion, definiciones=(actual,)).Inicializar()
+
+    assert sesion_spark.sql(f"DESCRIBE HISTORY {calificado}").count() == versiones_antes, (
+        "La re-ejecución no debe generar ninguna versión nueva de la tabla"
+    )
+    assert sesion_spark.table(calificado).columns == columnas_antes
+    assert sesion_spark.table(calificado).count() == 1
+
+
+def TestEscenarioPropiedadesDeltaConservadas(sesion_spark, tmp_path):
+    """Scenario: Propiedades delta conservadas.
+
+    WHEN se añade una columna a una tabla de la aplicación
+    THEN la tabla conserva liquid clustering, change data feed, optimizeWrite y autoCompact
+    """
+    configuracion = CrearConfiguracionLocal(tmp_path)
+    actual, calificado = _TablaPreviaConDatos(sesion_spark, configuracion)
+    clustering_antes = list(sesion_spark.sql(f"DESCRIBE DETAIL {calificado}").collect()[0].clusteringColumns)
+
+    InicializadorPersistencia(sesion_spark, configuracion, definiciones=(actual,)).Inicializar()
+
+    assert set(NOMBRES_COLUMNAS_NUEVAS) <= set(sesion_spark.table(calificado).columns)
+    propiedades = _Propiedades(sesion_spark, calificado)
+    for nombre, valor in PROPIEDADES_DELTA_OBLIGATORIAS:
+        assert propiedades.get(nombre) == valor, f"'{nombre}' debe conservarse tras añadir columnas"
+    detalle = sesion_spark.sql(f"DESCRIBE DETAIL {calificado}").collect()[0]
+    assert detalle.format == "delta"
+    assert list(detalle.clusteringColumns) == clustering_antes == list(actual.cluster_por)
+
+
+class _SesionSinPrivilegiosDeModificacion:
+    """Sesión Spark real cuyo `ALTER TABLE` responde permiso denegado.
+
+    Simula una identidad que puede crear/leer las tablas pero no modificarlas.
+    """
+
+    def __init__(self, sesion_real):
+        self._sesion_real = sesion_real
+        self.sentencias_rechazadas = []
+
+    def sql(self, sentencia):
+        if sentencia.strip().upper().startswith("ALTER TABLE"):
+            self.sentencias_rechazadas.append(sentencia)
+            raise RuntimeError("PERMISSION_DENIED: User does not have MODIFY on Table")
+        return self._sesion_real.sql(sentencia)
+
+
+def TestEscenarioFalloAlEvolucionarLaTabla(sesion_spark, tmp_path):
+    """Scenario: Fallo al evolucionar la tabla.
+
+    WHEN la identidad no tiene privilegios para modificar la tabla
+    THEN el sistema reporta un error explícito y controlado que indica la tabla y la causa
+    """
+    configuracion = CrearConfiguracionLocal(tmp_path)
+    actual, calificado = _TablaPreviaConDatos(sesion_spark, configuracion)
+    sesion = _SesionSinPrivilegiosDeModificacion(sesion_spark)
+
+    with pytest.raises(ErrorInicializacionPersistencia) as error:
+        InicializadorPersistencia(sesion, configuracion, definiciones=(actual,)).Inicializar()
+
+    assert sesion.sentencias_rechazadas, "Debió intentarse añadir las columnas faltantes"
+    assert calificado in str(error.value)
+    assert "PERMISSION_DENIED" in str(error.value)
+    # La tabla queda como estaba: sin columnas nuevas y con su registro.
+    assert not set(NOMBRES_COLUMNAS_NUEVAS) & set(sesion_spark.table(calificado).columns)
+    assert sesion_spark.table(calificado).count() == 1

@@ -221,6 +221,10 @@ class CanalControlBroker(CanalControl):
         """Permisos vigentes escribibles del objeto."""
         return self._canal_lectura.ListarGrantsVigentes(objeto)
 
+    def ListarGrantsDirectos(self, objeto):
+        """Permisos directos del objeto (change `fronted-mejorado-revocar`)."""
+        return self._canal_lectura.ListarGrantsDirectos(objeto)
+
     def ListarGrantsParaAutoridad(self, objeto):
         """Permisos del objeto para evaluar autoridad."""
         return self._canal_lectura.ListarGrantsParaAutoridad(objeto)

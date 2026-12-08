@@ -103,12 +103,21 @@ class CapaPersistencia:
         try:
             # Resolución de la tabla destino: lanza si no existe (se traduce a
             # error controlado) y aporta el orden canónico de sus columnas.
-            columnas_destino = self.sesion.table(nombre_calificado).columns
+            esquema_destino = self.sesion.table(nombre_calificado).schema
 
             # Se reordena el lote al orden de la tabla para que la inserción
             # posicional de `insertInto` sea exacta (operación masiva, una sola
-            # pasada; sin ciclos por fila).
-            marco_ordenado = marco_datos.select(*columnas_destino)
+            # pasada; sin ciclos por fila). Las columnas anulables que el lote
+            # no trae (añadidas por la evolución de columnas, change
+            # `fronted-mejorado-revocar`) se completan con nulos tipados; una
+            # no anulable ausente sigue fallando en la selección.
+            presentes = set(marco_datos.columns)
+            marco_ordenado = marco_datos.select(*[
+                campo.name
+                if campo.name in presentes or not campo.nullable
+                else _NuloTipado(campo)
+                for campo in esquema_destino.fields
+            ])
 
             # Escritura masiva en append (INSERT INTO sobre la tabla delta).
             marco_ordenado.write.insertInto(nombre_calificado)
@@ -181,3 +190,10 @@ class CapaPersistencia:
 
         # 2) Lote íntegro: escritura masiva en append.
         return self.Escribir(marco_datos, nombre_tabla)
+
+
+def _NuloTipado(campo):
+    """Columna nula con el tipo y el nombre de un campo del esquema destino."""
+    from pyspark.sql import functions as F
+
+    return F.lit(None).cast(campo.dataType).alias(campo.name)

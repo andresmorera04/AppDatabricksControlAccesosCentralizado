@@ -11,7 +11,7 @@
 import { defineConfig, mergeConfig } from "vitest/config";
 import configuracionVite from "./vite.config";
 
-const CHANGE_POR_DEFECTO = "fronted-mejorado-seleccion";
+const CHANGE_POR_DEFECTO = "fronted-mejorado-revocar";
 
 // Variables de entorno del proceso de Node que ejecuta Vitest. Se tipan aquí
 // para no depender de @types/node, que no forma parte de las bibliotecas

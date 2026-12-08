@@ -157,4 +157,9 @@ def TestInicializacionPersistenciaEsIdempotente():
     segunda = list(sesion.sentencias)
 
     assert len(segunda) == 2 * len(primera)
-    assert all("IF NOT EXISTS" in s for s in primera)
+    # Las creaciones son idempotentes; las lecturas `DESCRIBE TABLE` de la
+    # evolución de columnas (change `fronted-mejorado-revocar`) no alteran nada
+    # y, sin columnas descritas, no se emite ningún `ALTER`.
+    creaciones = [s for s in primera if s.startswith("CREATE")]
+    assert creaciones and all("IF NOT EXISTS" in s for s in creaciones)
+    assert all(s.startswith(("CREATE", "DESCRIBE TABLE")) for s in primera)

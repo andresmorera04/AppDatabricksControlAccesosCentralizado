@@ -316,6 +316,107 @@ Las políticas se declaran en `config/app_properties.json`
 `privilegios_confirmacion_autoridad_datos`). La ruta CLI/lote no las usa y
 mantiene la coincidencia exacta del privilegio.
 
+## Revocar accesos
+
+La función **Revocar accesos** (change `fronted-mejorado-revocar`) muestra los
+privilegios directos vigentes y retira los que ya no correspondan, con
+confirmación previa y resultado por fila.
+
+### Quién puede revocar
+
+Revocar se rige por las **mismas reglas de autoridad que otorgar** sobre ese
+objeto (ver «Quién puede otorgar»), y la autoridad se valida en la misma acción:
+
+- **Plano de datos (Unity Catalog).** El `REVOKE` se ejecuta con la credencial
+  del llamante y lo acepta o lo rechaza Unity Catalog.
+- **Plano de control y serverless.** Se ejecuta con la misma identidad con que
+  se otorga sobre ese objeto (credencial del llamante en Databricks Apps,
+  service principal de la App en cómputo, SQL warehouses y uso de tokens), solo
+  después de validar que el llamante tiene nivel de administración sobre el
+  objeto, directo o heredado, o pertenece al grupo `admins` del workspace.
+
+Sin autoridad no se revoca nada. Un privilegio puede revocarse aunque no lo
+haya otorgado la App, con las mismas validaciones, verificación y registro.
+
+### Qué ve cada llamante
+
+El inventario es de solo lectura y **ver una fila no autoriza a revocarla**: la
+autoridad se comprueba al revocar.
+
+| Llamante | Plano de datos | Plano de control |
+|---|---|---|
+| Administrador del metastore | Todos los privilegios directos | Los objetos que administra |
+| Otro llamante | Los de los objetos que posee, directamente o por ser propietario de su catálogo o esquema, o sobre los que tiene `MANAGE` | Los objetos que administra (nivel de administración directo o heredado, o grupo `admins`) |
+
+- Haber otorgado un privilegio **no** basta para verlo, y ser administrador del
+  workspace o de la cuenta no amplía el alcance del plano de datos.
+- En el plano de control se muestran los permisos de **todos** los principals
+  de cada objeto administrado, sin filtrar por quién los otorgó.
+- Si no puede determinarse si el llamante es administrador del metastore, la
+  pantalla lo advierte y aplica el alcance reducido.
+- La pantalla explica sobre el grid con qué alcance se muestra cada plano, y
+  avisa cuando una fuente no pudo consultarse o el resultado puede estar
+  incompleto. Un fallo nunca se presenta como ausencia de privilegios.
+
+### Solo privilegios directos
+
+El grid muestra únicamente privilegios **otorgados directamente** al principal
+sobre el objeto. No muestra ni revoca los heredados de un grupo ni de un
+catálogo o esquema contenedor: se retiran donde se otorgaron. La propiedad de
+un objeto del plano de control (`IS_OWNER`) aparece con la casilla
+deshabilitada y su motivo; la propiedad en Unity Catalog no es un privilegio
+otorgado y no figura en el inventario. `ALL PRIVILEGES` aparece como una única
+entrada, tal como está otorgado.
+
+### Columna Origen
+
+- **Otorgado por la App**: la bitácora (`bitacora_eventos`) registra que la App
+  otorgó ese privilegio a ese principal sobre ese objeto y no registra una
+  revocación posterior.
+- **Externo**: cualquier otro caso (otorgado fuera de la App o antes de su
+  despliegue). La falta de registro no impide verlo ni revocarlo.
+- **No determinado**: la bitácora no pudo consultarse; la pantalla lo advierte.
+
+### Cómo retirar uno o varios privilegios
+
+1. Busque por **principal** (uno solo, de la lista o escrito), por **objetos**
+   (uno o varios, de cualquier tipo, sin elegir antes un tipo) o por ambos. Con
+   un principal elegido, la lista de objetos ofrece solo aquellos sobre los que
+   tiene privilegios directos; sin principal, los registrados por la App que
+   usted ve o administra. Un nombre que corresponde a objetos de tipos
+   distintos queda como ficha ambigua hasta elegir uno.
+2. En el grid (ordenable y filtrable por texto), **desmarque la casilla
+   «Privilegio Activo»** de cada privilegio a retirar. Desmarcar no revoca nada
+   ni llama al servidor: la fila queda «Pendiente de retirar» y se puede volver
+   a marcar. No hay casilla para desmarcar todas a la vez.
+3. Pulse **«Retirar N privilegios»**. La App clasifica el lote (solo lectura) y
+   abre **un único mensaje** con la lista; las filas bloqueadas aparecen aparte
+   con su motivo y no se revocan, y las de un privilegio propio llevan una
+   advertencia. El foco empieza en «No»; escape o pulsar fuera equivalen a «No».
+   Desde `umbral_confirmacion_reforzada_revocacion` filas (10) hay que escribir
+   la cantidad para habilitar «Sí». El máximo por lote es
+   `limite_items_por_lote`.
+4. Con **«Sí»** se revocan exactamente los privilegios listados, revalidando la
+   autoridad. Cada fila refleja su resultado: revocada (no se reactiva desde
+   aquí; se otorga desde Otorgar accesos), restaurada con su motivo si falló o
+   faltó autoridad, o «Ya no estaba vigente». La pantalla muestra los totales.
+
+Cambiar o actualizar la búsqueda, o salir de la pantalla, con filas pendientes
+pide confirmación porque las descarta; ordenar o filtrar por texto no.
+
+### Qué queda en la bitácora
+
+- Un **evento por ítem** en `bitacora_eventos` con `operacion = revocar`,
+  principal, objeto, privilegio, `identidad_ejecucion` y `origen_privilegio`
+  (`app` o `externo`). `usuario` es siempre quien revoca, nunca el service
+  principal de la App.
+- Las revocaciones no completadas se registran con su resultado real
+  (`fallido` o `privilegios_insuficientes`) y su motivo. Un privilegio que ya no
+  estaba vigente no se registra como revocación.
+- Un **evento consolidado** del lote con el usuario, la cantidad de ítems y los
+  totales por resultado, también para un lote de un solo ítem.
+- Un fallo de la bitácora no oculta al usuario el resultado de la revocación.
+
 ## Privilegios del service principal del modo broker
 
 El change `app-broker-identidad-ejecucion` introduce un **modelo broker**: la
@@ -359,6 +460,43 @@ GRANT SELECT, MODIFY ON TABLE <catalogo>.control_acceso_app.bitacora_errores TO 
 
 Verifíquelo con `SHOW GRANTS` sobre cada tabla. Para revertirlo, ejecute las
 mismas sentencias con `REVOKE … FROM`.
+
+El `SELECT` sobre `bitacora_eventos` no es solo para escribir: desde el change
+`fronted-mejorado-revocar` la App **lee** esa tabla para saber qué privilegios
+otorgó ella misma (origen «otorgado por la App» del inventario de revocación).
+Sin ese permiso el inventario no puede distinguir el origen.
+
+### Columnas estructuradas de `bitacora_eventos`
+
+Cada evento por ítem de un otorgamiento o de una revocación registra, además de
+`id_evento`, `marca_tiempo`, `usuario`, `accion`, `detalle` y `resultado`, estas
+columnas anulables (los demás eventos y los registros anteriores las dejan
+vacías):
+
+| Columna | Contenido |
+|---|---|
+| `operacion` | `otorgar` o `revocar` |
+| `principal`, `tipo_principal` | Beneficiario del privilegio: identificador y tipo |
+| `objeto`, `tipo_objeto` | Nombre completo y tipo real del objeto |
+| `privilegio` | Privilegio del ítem |
+| `identidad_ejecucion` | `llamante` o `app` (ver abajo) |
+| `origen_privilegio` | Solo en revocaciones: `app` (lo otorgó la App) o `externo` |
+
+- **`usuario` es el otorgante o quien revoca** en todos los eventos de
+  otorgamiento y de revocación: siempre el usuario llamante, nunca el service
+  principal de la App. En el plano de control es el único registro de quién hizo
+  el cambio, porque el permiso de Databricks no lo guarda.
+- **`identidad_ejecucion`** dice con qué identidad se escribió el cambio: `llamante`
+  para Unity Catalog y Databricks Apps (credencial del usuario) y `app` para
+  cómputo, SQL warehouses y uso de tokens en el modo broker (service principal de
+  la App, tras validar la autoridad del llamante). El sufijo
+  «ejecución: …» del `detalle` se conserva.
+- **Evolución de la tabla.** Al inicializar la persistencia se añaden con
+  `ALTER TABLE … ADD COLUMNS` solo las columnas que falten; si ya están, la tabla
+  no se modifica. Las propiedades delta y el liquid clustering no cambian. La
+  inicialización la ejecuta una identidad con permiso para alterar la tabla (su
+  propietario); el service principal de la App solo necesita los permisos de
+  arriba.
 
 Estos privilegios habilitan la EJECUCIÓN; **no** sustituyen la autorización del
 llamante: toda escritura broker exige validación previa de los privilegios

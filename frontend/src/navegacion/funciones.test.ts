@@ -38,4 +38,9 @@ describe("registro de funciones", () => {
   it("resuelve la ruta de una función por su identificador", () => {
     expect(rutaDeFuncion("otorgar")).toBe("#/otorgar");
   });
+
+  it("ofrece Revocar accesos junto a Otorgar accesos (fronted-mejorado-revocar)", () => {
+    expect(FUNCIONES.map((funcion) => funcion.id)).toEqual(["otorgar", "revocar"]);
+    expect(rutaDeFuncion("revocar")).toBe("#/revocar");
+  });
 });

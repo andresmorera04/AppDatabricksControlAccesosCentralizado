@@ -18,7 +18,11 @@ Fila presentada (modelo de vista):
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from control_accesos.dominio.enumeraciones import EstadoItem
+from control_accesos.dominio.enumeraciones import (
+    ESTADOS_OTORGAMIENTO,
+    ESTADOS_REVOCACION,
+    EstadoItem,
+)
 from control_accesos.pipeline.reportador import (
     TRAZABILIDAD_ITINERARIO_BLOQUEADO,
 )
@@ -190,18 +194,28 @@ class PresentadorGrantsUi:
         )
 
     def PresentarTotales(self, reporte_lote):
-        """Presenta los totales del lote, con los tres estados (ceros incluidos).
+        """Presenta los totales del lote, con los estados de su operación (ceros incluidos).
+
+        Los estados presentados son los de la operación del lote: los de
+        `ESTADOS_REVOCACION` cuando sus totales cuentan `revocado` (aunque sea
+        en cero) y, en otro caso, los del otorgamiento (change
+        `fronted-mejorado-revocar`), en su orden de presentación.
 
         Args:
             reporte_lote (ReporteLoteGrant): reporte consolidado del lote.
 
         Returns:
             dict: `{"total_items": int, "totales_por_estado": {valor_estado:
-                cantidad}}` con los tres estados presentes aunque queden en cero.
+                cantidad}}` con los estados de la operación aunque queden en cero.
         """
+        estados = (
+            ESTADOS_REVOCACION
+            if EstadoItem.REVOCADO in reporte_lote.totales_por_estado
+            else ESTADOS_OTORGAMIENTO
+        )
         totales_por_estado = {
             estado.value: reporte_lote.totales_por_estado.get(estado, 0)
-            for estado in EstadoItem
+            for estado in estados
         }
         return {
             "total_items": reporte_lote.total_items,

@@ -22,7 +22,10 @@ function definirFuncion(id: ClaveFuncion, ruta: string): FuncionAplicacion {
   return { id, ruta, ...TEXTOS.funciones[id] };
 }
 
-export const FUNCIONES: readonly FuncionAplicacion[] = [definirFuncion("otorgar", "#/otorgar")];
+export const FUNCIONES: readonly FuncionAplicacion[] = [
+  definirFuncion("otorgar", "#/otorgar"),
+  definirFuncion("revocar", "#/revocar"),
+];
 
 export function rutaDeFuncion(id: ClaveFuncion): string {
   const funcion = FUNCIONES.find((candidata) => candidata.id === id);

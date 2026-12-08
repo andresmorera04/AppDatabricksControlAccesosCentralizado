@@ -8,6 +8,11 @@ Playwright en Chromium contra el servidor local simulado) existen y pasan; ver
 `_soporte_frontend`. Donde el escenario depende también del servidor (identidad
 on-behalf-of), se comprueba además por el API. Cambiar el delta exige
 actualizar esta suite en el mismo paso.
+
+El change `fronted-mejorado-revocar` (tarea 8.1) añade el requisito «Función
+Revocar accesos en la navegación» (delta
+`openspec/changes/fronted-mejorado-revocar/specs/ui-navigation/spec.md`), con
+sus tres escenarios al final de este archivo.
 """
 
 import json
@@ -197,3 +202,44 @@ def TestEscenarioMenuEnEspanol():
         "al abrirse lista el inicio y las funciones",
     )
     ExigirNavegador("los mensajes de la pantalla están en español")
+
+
+# ===================================================================== #
+# Función Revocar accesos en la navegación (change fronted-mejorado-revocar)
+# ===================================================================== #
+
+
+def TestEscenarioDosFuncionesEnElMenuPrincipal():
+    """Scenario: Dos funciones en el menú principal.
+
+    WHEN un usuario autenticado abre la aplicación
+    THEN el menú principal ofrece Otorgar accesos y Revocar accesos, cada una con su explicación
+    """
+    ExigirVitest(
+        "ofrece Revocar accesos junto a Otorgar accesos (fronted-mejorado-revocar)",
+        "ofrece Otorgar accesos con su explicación",
+        "ofrece Revocar accesos con su explicación (fronted-mejorado-revocar)",
+    )
+
+
+def TestEscenarioAccesoALaPantallaDeRevocacion():
+    """Scenario: Acceso a la pantalla de revocación.
+
+    WHEN el usuario elige Revocar accesos en el menú principal o en el menú de hamburguesa
+    THEN la aplicación muestra la pantalla de revocación
+    """
+    ExigirVitest(
+        "ofrece Revocar accesos con su explicación (fronted-mejorado-revocar)",
+        "la dirección de Revocar accesos muestra la pantalla de revocación (fronted-mejorado-revocar)",
+    )
+    ExigirNavegador("acceso desde el menú principal y desde el de hamburguesa, con la entrada destacada")
+
+
+def TestEscenarioPantallaActualDestacada():
+    """Scenario: Pantalla actual destacada.
+
+    WHEN el usuario abre el menú de hamburguesa desde la pantalla de revocación
+    THEN la entrada Revocar accesos aparece destacada
+    """
+    ExigirVitest("destaca Revocar accesos desde la pantalla de revocación (fronted-mejorado-revocar)")
+    ExigirNavegador("acceso desde el menú principal y desde el de hamburguesa, con la entrada destacada")

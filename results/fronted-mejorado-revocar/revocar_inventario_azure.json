@@ -1,0 +1,239 @@
+{
+  "perfil": "andresAzureDev",
+  "casos": {
+    "herencia": {
+      "del_sp": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "APPLY TAG",
+          "control_dev.revocar_inv_c3acb30d_herencia"
+        ],
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_herencia.t_herencia"
+        ],
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "USE SCHEMA",
+          "control_dev.revocar_inv_c3acb30d_herencia"
+        ]
+      ],
+      "del_grupo_cuenta": [
+        [
+          "account users",
+          "MODIFY",
+          "control_dev.revocar_inv_c3acb30d_herencia.t_herencia"
+        ]
+      ],
+      "de_la_tabla": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_herencia.t_herencia"
+        ],
+        [
+          "account users",
+          "MODIFY",
+          "control_dev.revocar_inv_c3acb30d_herencia.t_herencia"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_herencia.t_herencia"
+        ]
+      ]
+    },
+    "externo": {
+      "entrada": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "desarrollo_regional",
+          "etiqueta": "desarrollo_regional"
+        },
+        "privilegio": "MODIFY",
+        "objeto": {
+          "tipo": "tabla_delta",
+          "identificador": "control_dev.revocar_inv_c3acb30d_externo.t_externo",
+          "nombre": null
+        },
+        "plano": "datos",
+        "origen": "externo",
+        "revocable": true,
+        "motivo_no_revocable": null
+      },
+      "alcance_datos": "todo"
+    },
+    "plano_control": {
+      "entradas": [
+        {
+          "principal": {
+            "tipo": "service_principal",
+            "identificador": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+            "etiqueta": "2044d2f2-305f-4b14-8563-bc0cb097bd24 (SP-PruebasGenerales)"
+          },
+          "privilegio": "CAN_USE",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "20db986a31e1b7a8",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": true,
+          "motivo_no_revocable": null
+        },
+        {
+          "principal": {
+            "tipo": "grupo",
+            "identificador": "desarrollo_regional",
+            "etiqueta": "desarrollo_regional"
+          },
+          "privilegio": "CAN_USE",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "20db986a31e1b7a8",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": true,
+          "motivo_no_revocable": null
+        },
+        {
+          "principal": {
+            "tipo": "usuario",
+            "identificador": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+            "etiqueta": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+          },
+          "privilegio": "IS_OWNER",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "20db986a31e1b7a8",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": false,
+          "motivo_no_revocable": "Es la propiedad del objeto: no se retira por esta vía; debe transferirse desde el propio objeto."
+        }
+      ],
+      "del_grupo": [
+        [
+          "desarrollo_regional",
+          "CAN_USE",
+          "20db986a31e1b7a8"
+        ],
+        [
+          "desarrollo_regional",
+          "CAN_USE",
+          "workspace"
+        ]
+      ],
+      "visto_por_sp": []
+    },
+    "por_objetos": [
+      [
+        "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+        "SELECT",
+        "control_dev.revocar_inv_c3acb30d_objetos.t_dos"
+      ],
+      [
+        "desarrollo_regional",
+        "MODIFY",
+        "control_dev.revocar_inv_c3acb30d_objetos.t_uno"
+      ],
+      [
+        "desarrollo_regional",
+        "SELECT",
+        "control_dev.revocar_inv_c3acb30d_objetos.t_uno"
+      ]
+    ],
+    "alcance": {
+      "propietario_metastore": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+      "usuario_perfil_es_admin_metastore": true,
+      "nota": "El usuario del perfil administra el metastore: alcance 'todo'.",
+      "sp_por_objetos": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "MANAGE",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_propietario"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "sp_por_principal_en_la_prueba": [
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_propietario"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "perfil_por_objetos": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "MANAGE",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "MODIFY",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_otorgante"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_ajena"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_otorgante"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance.t_propietario"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "control_dev.revocar_inv_c3acb30d_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "alcance_sp": "posee_o_administra",
+      "alcance_perfil": "todo"
+    }
+  },
+  "estado_residual": {
+    "esquemas_restantes": []
+  }
+}

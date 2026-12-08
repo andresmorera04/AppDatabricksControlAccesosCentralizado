@@ -34,7 +34,10 @@ from control_accesos.canales.reales.transporte_permisos_mixto import (
 )
 from control_accesos.dominio.enumeraciones import Plano
 from control_accesos.matriz.consultora import ConsultoraMatrizPrivilegios
+from control_accesos.inventario.indice_bitacora import IndiceBitacora, OrigenDeItem
 from control_accesos.pipeline.pipeline_grants import PipelineGrants
+from control_accesos.pipeline.pipeline_revocacion import PipelineRevocacion
+from control_accesos.pipeline.pre_flight_revocacion import PreFlightRevocacion
 from control_accesos.pipeline.planificador import Planificador
 from control_accesos.pipeline.pre_flight import PreFlight
 from control_accesos.pipeline.reporte_lote import AgregadorReporteLotePython
@@ -42,6 +45,7 @@ from control_accesos.resolucion.autorizador_broker import (
     AutorizadorBroker,
     CanalControlBroker,
 )
+from control_accesos.inventario.composicion import CrearServicioInventario, InventarioDiferido
 from control_accesos.resolucion.politicas import CrearPoliticasAutoridad
 from control_accesos.resolucion.resolutor import ResolutorPrivilegiosEfectivos
 from control_accesos.ui.controlador import ControladorGrantsUi
@@ -92,6 +96,12 @@ class VerticalUi:
     resolucion: object = None
     # Búsqueda remota de opciones para listados truncados (design.md D6).
     busqueda: object = None
+    # Inventario de privilegios directos (change `fronted-mejorado-revocar`, D4).
+    inventario: object = None
+    # Clasificación y ejecución de lotes de revocación (D1 y D6).
+    revocacion: object = None
+    # Etiquetas de los principals (service principals por su nombre, D8).
+    etiquetador: object = None
 
 
 # Atributo del archivo de propiedades con el límite de ítems de una solicitud
@@ -215,6 +225,11 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
         ),
     )
 
+    etiquetador = EtiquetadorPrincipales(
+        cliente_sp=contexto_broker.cliente_sp,
+        tamano_lote=ReglasSeleccion.DesdeConfiguracion(configuracion).tamano_lote_resolucion,
+        registrador_errores=registrador_errores,
+    )
     controlador = ControladorGrantsUi(
         servicio_descubrimiento=descubrimiento,
         servicio_solicitud=ServicioSolicitudGrantsUi(
@@ -225,13 +240,7 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
         ),
         servicio_previsualizacion=previsualizacion,
         servicio_ejecucion=ServicioEjecucionGrantsUi(pipeline),
-        presentador=PresentadorGrantsUi(
-            etiquetador_principales=EtiquetadorPrincipales(
-                cliente_sp=contexto_broker.cliente_sp,
-                tamano_lote=ReglasSeleccion.DesdeConfiguracion(configuracion).tamano_lote_resolucion,
-                registrador_errores=registrador_errores,
-            )
-        ),
+        presentador=PresentadorGrantsUi(etiquetador_principales=etiquetador),
         consultora=consultora,
         estado=estado_sesion,
         redactor=RedactorSecretos(),
@@ -243,6 +252,19 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
     reglas_seleccion = ReglasSeleccion.DesdeConfiguracion(configuracion)
     identidad = contexto_llamante.identidad
     usuario_llamante = identidad.principal.identificador if identidad is not None else None
+    resolutor_objetos = ResolutorObjetos(
+        reglas=reglas_seleccion,
+        cliente_obo=contexto_llamante.cliente_workspace,
+        sesion_sql=contexto_llamante.sesion_sql,
+        descubridor_control=DescubridorControl(
+            cliente_sp=contexto_broker.cliente_sp,
+            cliente_obo=contexto_llamante.cliente_workspace,
+            limite=None,
+            identificador_logico_token=identificador_logico_token,
+        ),
+        registrador_errores=registrador_errores,
+        usuario=usuario_llamante,
+    )
     resolucion = ServicioResolucionNombres(
         resolutor_principales=ResolutorPrincipales(
             reglas=reglas_seleccion,
@@ -250,19 +272,8 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
             registrador_errores=registrador_errores,
             usuario=usuario_llamante,
         ),
-        resolutor_objetos=ResolutorObjetos(
-            reglas=reglas_seleccion,
-            cliente_obo=contexto_llamante.cliente_workspace,
-            sesion_sql=contexto_llamante.sesion_sql,
-            descubridor_control=DescubridorControl(
-                cliente_sp=contexto_broker.cliente_sp,
-                cliente_obo=contexto_llamante.cliente_workspace,
-                limite=None,
-                identificador_logico_token=identificador_logico_token,
-            ),
-            registrador_errores=registrador_errores,
-            usuario=usuario_llamante,
-        ),
+        resolutor_objetos=resolutor_objetos,
+        reglas=reglas_seleccion,
     )
     # Búsqueda remota para listados truncados (design.md D6), con el mismo
     # tope que los listados.
@@ -287,11 +298,50 @@ def CrearVerticalUi(configuracion, estado_sesion=None, acceso_encabezados=None):
             usuario=usuario_llamante,
         ),
     )
+    # Revocación (change `fronted-mejorado-revocar`, D1 y D6): misma política y
+    # mismo canal broker que el otorgamiento; el pre-flight lee con la App.
+    revocacion = PipelineRevocacion(
+        canal_datos=contexto_llamante.canal_datos,
+        canal_control=canal_control_broker,
+        pre_flight=PreFlightRevocacion(
+            canal_datos=contexto_llamante.canal_datos,
+            canal_control=contexto_broker.canal_control,
+            resolutor_privilegios=resolutor,
+            politicas=politicas,
+        ),
+        registrador_eventos=registrador_eventos,
+        registrador_errores=registrador_errores,
+        identidad_ejecucion=IDENTIDAD_EJECUCION_BROKER,
+        usa_credencial_llamante=_CriterioDeEscritura(transporte_mixto),
+        origen_de=OrigenDeItem(IndiceBitacora(sesion=sesion_auditoria, catalogo=configuracion.catalogo)),
+        limite_items_por_lote=limite_items_por_lote,
+    )
+    # Inventario de privilegios directos (change `fronted-mejorado-revocar`, D4).
+    inventario = InventarioDiferido(lambda: CrearServicioInventario(
+        configuracion,
+        sesion_sql_llamante=contexto_llamante.sesion_sql,
+        canal_datos_llamante=contexto_llamante.canal_datos,
+        canal_control_app=contexto_broker.canal_control,
+        descubridor_control=DescubridorControl(
+            cliente_sp=contexto_broker.cliente_sp,
+            cliente_obo=contexto_llamante.cliente_workspace,
+            limite=None,
+            identificador_logico_token=identificador_logico_token,
+        ),
+        sesion_sql_app=sesion_auditoria,
+        politicas=politicas,
+        resolutor_objetos=resolutor_objetos,
+        cliente_app=contexto_broker.cliente_sp,
+        registrador_errores=registrador_errores,
+    ))
     return VerticalUi(
         controlador=controlador,
         identidad=contexto_llamante.identidad,
         resolucion=resolucion,
         busqueda=busqueda,
+        inventario=inventario,
+        revocacion=revocacion,
+        etiquetador=etiquetador,
     )
 
 

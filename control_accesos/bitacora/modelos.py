@@ -17,8 +17,49 @@ Modelos (se agregan a lo largo del change):
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
+
+
+def AhoraUtc():
+    """Instante actual en UTC, sin zona, para la marca de tiempo de las bitácoras.
+
+    La App desplegada corre en UTC y las ejecuciones locales en la zona del
+    equipo: sellar siempre en UTC mantiene ordenados los eventos de ambas en la
+    misma tabla. Va sin zona porque el warehouse interpreta el literal en UTC.
+
+    Returns:
+        datetime: hora UTC actual, sin `tzinfo`.
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+# Valores de los campos estructurados de los eventos de otorgamiento y
+# revocación (change `fronted-mejorado-revocar`, design.md D5).
+OPERACION_OTORGAR = "otorgar"
+OPERACION_REVOCAR = "revocar"
+OPERACIONES_EVENTO = (OPERACION_OTORGAR, OPERACION_REVOCAR)
+
+# Identidad con la que se escribió el cambio en el sistema externo. El campo
+# `usuario` es siempre el llamante; este campo dice si se ejecutó con su
+# credencial o con la identidad de la App (modo broker).
+IDENTIDAD_EJECUCION_LLAMANTE = "llamante"
+IDENTIDAD_EJECUCION_APP = "app"
+IDENTIDADES_EJECUCION = (IDENTIDAD_EJECUCION_LLAMANTE, IDENTIDAD_EJECUCION_APP)
+
+# Origen del privilegio revocado: otorgado por la App o externo.
+ORIGEN_PRIVILEGIO_APP = "app"
+ORIGEN_PRIVILEGIO_EXTERNO = "externo"
+ORIGENES_PRIVILEGIO = (ORIGEN_PRIVILEGIO_APP, ORIGEN_PRIVILEGIO_EXTERNO)
+
+
+def _ValidarOpcional(valor, permitidos, campo):
+    """Valida que un campo opcional, si viene, tenga uno de los valores declarados."""
+    if valor is not None and valor not in permitidos:
+        raise ValueError(
+            f"Valor no admitido en el campo '{campo}' del evento de bitácora: "
+            f"{valor!r}. Valores válidos: {', '.join(permitidos)}."
+        )
 
 
 def GenerarIdentificadorUnico():
@@ -49,7 +90,12 @@ class EventoBitacora:
         resultado (str | None): resultado observable del evento (por ejemplo,
             `ok`, `otorgado`, `fallido`).
         id_evento (str): llave primaria; UUID generado por defecto.
-        marca_tiempo (datetime): momento del evento; por defecto, ahora.
+        marca_tiempo (datetime): momento del evento; por defecto, ahora en UTC.
+        operacion, principal, tipo_principal, objeto, tipo_objeto,
+        privilegio, identidad_ejecucion, origen_privilegio (str | None):
+            campos estructurados de un ítem de otorgamiento o de revocación
+            (change `fronted-mejorado-revocar`); opcionales para los demás
+            eventos. `origen_privilegio` solo aplica a las revocaciones.
 
     Raises:
         ValueError: si la acción está vacía o es nula (un evento sin acción
@@ -61,7 +107,15 @@ class EventoBitacora:
     detalle: Optional[str] = None
     resultado: Optional[str] = None
     id_evento: str = field(default_factory=GenerarIdentificadorUnico)
-    marca_tiempo: datetime = field(default_factory=datetime.now)
+    marca_tiempo: datetime = field(default_factory=AhoraUtc)
+    operacion: Optional[str] = None
+    principal: Optional[str] = None
+    tipo_principal: Optional[str] = None
+    objeto: Optional[str] = None
+    tipo_objeto: Optional[str] = None
+    privilegio: Optional[str] = None
+    identidad_ejecucion: Optional[str] = None
+    origen_privilegio: Optional[str] = None
 
     def __post_init__(self):
         """Valida la forma del evento al construirlo (fail-fast, en español)."""
@@ -69,6 +123,13 @@ class EventoBitacora:
             raise ValueError(
                 "La acción del evento de bitácora no puede estar vacía: "
                 "todo evento debe describir la actividad realizada."
+            )
+        _ValidarOpcional(self.operacion, OPERACIONES_EVENTO, "operacion")
+        _ValidarOpcional(self.identidad_ejecucion, IDENTIDADES_EJECUCION, "identidad_ejecucion")
+        _ValidarOpcional(self.origen_privilegio, ORIGENES_PRIVILEGIO, "origen_privilegio")
+        if self.origen_privilegio is not None and self.operacion != OPERACION_REVOCAR:
+            raise ValueError(
+                "El origen del privilegio solo se registra en los eventos de revocación."
             )
 
 
@@ -108,7 +169,7 @@ class RegistroError:
         usuario (str | None): usuario que provocaba la operación fallida;
             nulo cuando no hay identidad disponible (igual que en eventos).
         id_error (str): llave primaria; UUID generado por defecto.
-        marca_tiempo (datetime): momento de la captura; por defecto, ahora.
+        marca_tiempo (datetime): momento de la captura; por defecto, ahora en UTC.
 
     Raises:
         ValueError: si el módulo está vacío o el detalle no es un
@@ -119,7 +180,7 @@ class RegistroError:
     detalle: DetalleError
     usuario: Optional[str] = None
     id_error: str = field(default_factory=GenerarIdentificadorUnico)
-    marca_tiempo: datetime = field(default_factory=datetime.now)
+    marca_tiempo: datetime = field(default_factory=AhoraUtc)
 
     def __post_init__(self):
         """Valida la forma del registro al construirlo (fail-fast)."""

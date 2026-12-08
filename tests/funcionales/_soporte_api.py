@@ -210,7 +210,7 @@ class EntornoApi:
         return encabezados
 
 
-def MontarApi(descubrimiento=None, fabrica_resolucion=None, fabrica_busqueda=None, **opciones):
+def MontarApi(descubrimiento=None, fabrica_resolucion=None, fabrica_busqueda=None, fabrica_inventario=None, fabrica_revocacion=None, **opciones):
     """Construye la App con una vertical simulada por petición.
 
     Args:
@@ -220,6 +220,10 @@ def MontarApi(descubrimiento=None, fabrica_resolucion=None, fabrica_busqueda=Non
             cada llamante.
         fabrica_busqueda (callable | None): token OBO -> servicio de búsqueda
             remota de opciones de esa petición.
+        fabrica_inventario (callable | None): token OBO -> servicio de
+            inventario de esa petición (change `fronted-mejorado-revocar`).
+        fabrica_revocacion (callable | None): token OBO -> pipeline de
+            revocación de esa petición.
     """
     configuracion = ConfiguracionApp.Cargar()
     descubrimiento = descubrimiento or DescubrimientoFalso()
@@ -241,7 +245,16 @@ def MontarApi(descubrimiento=None, fabrica_resolucion=None, fabrica_busqueda=Non
         token = acceso_encabezados().get(configuracion.ObtenerAtributo("nombre_encabezado_token_obo"))
         resolucion = fabrica_resolucion(token) if fabrica_resolucion is not None else None
         busqueda = fabrica_busqueda(token) if fabrica_busqueda is not None else None
-        return VerticalUi(controlador=controlador, identidad=None, resolucion=resolucion, busqueda=busqueda)
+        inventario = fabrica_inventario(token) if fabrica_inventario is not None else None
+        revocacion = fabrica_revocacion(token) if fabrica_revocacion is not None else None
+        return VerticalUi(
+            controlador=controlador,
+            identidad=None,
+            resolucion=resolucion,
+            busqueda=busqueda,
+            inventario=inventario,
+            revocacion=revocacion,
+        )
 
     aplicacion = CrearAplicacion(
         configuracion,

@@ -189,3 +189,107 @@ def TestListadoPorGrupoTablasVistasSimulado(SinRed):
         Ruta("ruta_objetos"), params={"grupo": "tablas_vistas", "catalogo": "ventas", "esquema": "core"}, headers=lectura
     ).json()["opciones"]
     assert {o["tipo"] for o in opciones} == {"tabla_delta", "streaming_table", "vista_materializada", "vista_sql"}
+
+
+# ---------------------------------------------------------------------------
+# Change `fronted-mejorado-revocar` (tarea 6.6): inventario, candidatos,
+# resolución sin tipo y revocación en el modo simulado.
+# ---------------------------------------------------------------------------
+
+ANA = {"tipo": "usuario", "identificador": "ana.mora@empresa.com"}
+
+
+def _Inventario(cliente, Ruta, lectura, cuerpo):
+    respuesta = cliente.post(Ruta("ruta_inventario"), json=cuerpo, headers=lectura)
+    assert respuesta.status_code == 200, respuesta.text
+    return respuesta.json()
+
+
+def TestInventarioSimuladoConAmbosPlanosYOrigenes(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    cuerpo = _Inventario(cliente, Ruta, lectura, {"principal": ANA})
+    assert {e["plano"] for e in cuerpo["entradas"]} == {"datos", "control"}
+    assert {e["origen"] for e in cuerpo["entradas"]} == {"app", "externo"}
+    assert cuerpo["fuentes_fallidas"] and cuerpo["avisos_incompleto"] and cuerpo["posiblemente_incompleto"]
+    datos = _Inventario(cliente, Ruta, lectura, {"principal": ANA, "planos": ["datos"]})
+    assert {e["plano"] for e in datos["entradas"]} == {"datos"}
+
+
+def TestInventarioSimuladoPorObjetosConServicePrincipalEtiquetado(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    cuerpo = _Inventario(cliente, Ruta, lectura, {"objetos": [{"tipo": "sql_warehouse", "identificador": "abc123def456"}]})
+    principales = {e["principal"]["tipo"] for e in cuerpo["entradas"]}
+    assert {"usuario", "service_principal"} <= principales
+    sp = next(e for e in cuerpo["entradas"] if e["principal"]["tipo"] == "service_principal")
+    assert "(" in sp["principal"]["etiqueta"]
+
+
+def TestObjetosCandidatosSimuladosConYSinPrincipal(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    con = cliente.get(
+        Ruta("ruta_objetos_candidatos"),
+        params={"principal_tipo": "usuario", "principal_identificador": "ana.mora@empresa.com"},
+        headers=lectura,
+    ).json()["objetos"]
+    sin = cliente.get(Ruta("ruta_objetos_candidatos"), headers=lectura).json()["objetos"]
+    assert con and sin
+    assert {"tipo": "tabla_delta", "identificador": "ventas.core.clientes", "nombre": None} in con
+    assert {"tipo": "sql_warehouse", "identificador": "abc123def456", "nombre": "Warehouse de ventas"} in sin
+
+
+def TestInventarioSimuladoConNombresDelPlanoDeControl(SinRed):
+    """Tarea 7.11: los objetos del plano de control llevan su nombre legible; los de datos, null."""
+    cliente, Ruta, lectura, _ = _Api()
+    cuerpo = _Inventario(cliente, Ruta, lectura, {"principal": ANA})
+    objetos = {e["objeto"]["identificador"]: e["objeto"] for e in cuerpo["entradas"]}
+    assert objetos["abc123def456"] == {"tipo": "sql_warehouse", "identificador": "abc123def456", "nombre": "Warehouse de ventas"}
+    assert objetos["ventas.core.clientes"]["nombre"] is None
+    beto = {"tipo": "usuario", "identificador": "beto.solis@empresa.com"}
+    cluster = _Inventario(cliente, Ruta, lectura, {"principal": beto, "planos": ["control"]})["entradas"][0]["objeto"]
+    assert cluster == {"tipo": "computo_clasico", "identificador": "0123-456789-demo", "nombre": "Cluster de análisis"}
+
+
+def TestResolucionSinTipoConAmbiguo(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    resultados = cliente.post(
+        Ruta("ruta_resolucion_objetos_sin_tipo"),
+        json={"nombres": ["ventas.core.clientes", "finanzas", "ventas.core.nada"]},
+        headers=lectura,
+    ).json()["resultados"]
+    assert [r["estado"] for r in resultados] == ["valido", "ambiguo", "inexistente"]
+    assert {c["tipo"] for c in resultados[1]["candidatos"]} == {"catalogo", "connection"}
+
+
+def _Item(principal, privilegio, tipo, identificador):
+    return {"principal": principal, "privilegio": privilegio, "objeto": {"tipo": tipo, "identificador": identificador}}
+
+
+def TestRevocacionSimuladaConBloqueadoPropioYResultadoMixto(SinRed):
+    cliente, Ruta, lectura, escritura = _Api()
+    demo = {"tipo": "usuario", "identificador": "usuario_demo@example.com"}
+    items = [
+        _Item(ANA, "SELECT", "tabla_delta", "ventas.core.clientes"),
+        _Item(ANA, "MODIFY", "tabla_delta", "ventas.core.clientes"),
+        _Item(demo, "CAN_MANAGE", "sql_warehouse", "abc123def456"),
+        _Item(demo, "IS_OWNER", "databricks_app", "securitymanager"),
+    ]
+    clasificacion = cliente.post(Ruta("ruta_clasificacion_revocacion"), json={"items": items}, headers=lectura).json()
+    filas = {(f["privilegio"], f["objeto"]["identificador"]): f for f in clasificacion["items"]}
+    assert filas[("IS_OWNER", "securitymanager")]["ejecutable"] is False
+    assert filas[("CAN_MANAGE", "abc123def456")]["es_propio"] is True
+    ejecutables = [{k: f[k] for k in ("principal", "privilegio", "objeto")} for f in clasificacion["items"] if f["ejecutable"]]
+    reporte = cliente.post(
+        Ruta("ruta_confirmacion_revocacion"),
+        json={"id_confirmacion": clasificacion["id_confirmacion"], "items": ejecutables},
+        headers=escritura,
+    ).json()
+    estados = {l["estado"] for l in reporte["lineas"]}
+    assert "revocado" in estados and len(estados) > 1, "Resultado mixto."
+    despues = _Inventario(cliente, Ruta, lectura, {"principal": ANA, "planos": ["datos"]})
+    assert ("SELECT", "ventas.core.clientes") not in {(e["privilegio"], e["objeto"]["identificador"]) for e in despues["entradas"]}
+
+
+def TestReglasDeRevocacionSimuladas(SinRed):
+    cliente, Ruta, lectura, _ = _Api()
+    reglas = cliente.get(Ruta("ruta_reglas_revocacion"), headers=lectura).json()
+    assert reglas["umbral_confirmacion_reforzada"] > 0 and reglas["maximo_items_por_lote"] > 0

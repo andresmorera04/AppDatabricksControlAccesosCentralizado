@@ -23,10 +23,17 @@ Trazabilidad 1:1 con los escenarios del spec
   - Tipos de un mismo grupo -> TestEscenarioTiposDeUnMismoGrupo
   - Tipos de grupos distintos -> TestEscenarioTiposDeGruposDistintos
   - Tipo real conservado -> TestEscenarioTipoRealConservado
-- Resultado por ítem:
+- Resultado por ítem (requisito MODIFICADO por el delta del change
+  `fronted-mejorado-revocar`,
+  `openspec/changes/fronted-mejorado-revocar/specs/grant-domain-model/spec.md`:
+  añade el estado `revocado`, exclusivo de las revocaciones, y `otorgado`
+  queda solo para los otorgamientos):
   - Ítem otorgado -> TestEscenarioItemOtorgado
   - Ítem fallido -> TestEscenarioItemFallido
   - Ítem con privilegios insuficientes -> TestEscenarioItemConPrivilegiosInsuficientes
+  - Ítem revocado -> TestEscenarioItemRevocado
+  - Revocación que nunca se reporta como otorgado -> TestEscenarioRevocacionQueNuncaSeReportaComoOtorgado
+  - Estado no soportado -> TestEscenarioEstadoNoSoportado
 - Normalización de identificadores de objetos:
   - Dos referencias al mismo catálogo -> TestEscenarioDosReferenciasAlMismoCatalogo
 """
@@ -39,6 +46,8 @@ from control_accesos.canales.simulados.canales_simulados import (
     EscenarioSimulacion,
 )
 from control_accesos.dominio.enumeraciones import (
+    ESTADOS_OTORGAMIENTO,
+    ESTADOS_REVOCACION,
     EstadoItem,
     Plano,
     TipoObjeto,
@@ -268,6 +277,9 @@ def TestEscenarioItemOtorgado():
 
     linea = reporte.lineas[0]
     assert linea.estado is EstadoItem.OTORGADO
+    # `revocado` nunca aparece en una operación de otorgamiento (requisito
+    # modificado por `fronted-mejorado-revocar`).
+    assert linea.estado in ESTADOS_OTORGAMIENTO
     # Referencia completa al ítem procesado.
     assert linea.item.principal.identificador == "usuario_demo"
     assert linea.item.privilegio == "SELECT"
@@ -476,3 +488,97 @@ def TestEscenarioTipoRealConservado():
         assert linea.item.objeto.tipo is TipoObjeto.VISTA_SQL
         assert linea.item.objeto.plano is Plano.DATOS
         assert linea.estado is EstadoItem.OTORGADO
+
+
+# ===================================================================== #
+# Resultado por ítem: estado `revocado` (change fronted-mejorado-revocar)
+# Requisito MODIFICADO por el delta
+# `openspec/changes/fronted-mejorado-revocar/specs/grant-domain-model/spec.md`
+# (tarea 8.1). Recorre el pipeline real de revocación con canales simulados.
+# ===================================================================== #
+
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parents[2]
+if str(RAIZ / "tests" / "unitarias") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "tests" / "unitarias"))
+
+from _soporte_revocacion import LUIS, TABLA, Canales, CrearPreFlight, Identidad, Item  # noqa: E402
+
+from control_accesos.dominio.modelos import ItemGrant, ResultadoItem  # noqa: E402
+from control_accesos.pipeline.pipeline_revocacion import PipelineRevocacion  # noqa: E402
+
+
+def _PipelineRevocacion(canal_datos, canal_control):
+    """Pipeline real de revocación con pre-flight y canales simulados."""
+    return PipelineRevocacion(
+        canal_datos=canal_datos,
+        canal_control=canal_control,
+        pre_flight=CrearPreFlight(canal_datos, canal_control),
+    )
+
+
+def TestEscenarioItemRevocado():
+    """Scenario: Ítem revocado.
+
+    WHEN un ítem de revocación se procesa y se verifica que el privilegio dejó de estar vigente
+    THEN el resultado del ítem registra el estado `revocado` con la referencia completa al principal, privilegio y objeto
+    """
+    item = Item(LUIS, "SELECT", TABLA)
+    canal_datos, canal_control = Canales(datos={TABLA: [item]})
+
+    reporte = _PipelineRevocacion(canal_datos, canal_control).ProcesarLote([item], Identidad(grupos=["admins"]))
+
+    (linea,) = reporte.lineas
+    # Verificación: el privilegio ya no figura entre los directos del objeto.
+    assert item not in canal_datos.ListarGrantsDirectos(TABLA)
+    assert linea.estado is EstadoItem.REVOCADO
+    assert linea.item.principal.identificador == "luis@empresa.com"
+    assert linea.item.privilegio == "SELECT"
+    assert linea.item.objeto.identificador == "control.produccion.ventas"
+
+
+def TestEscenarioRevocacionQueNuncaSeReportaComoOtorgado():
+    """Scenario: Revocación que nunca se reporta como otorgado.
+
+    WHEN una operación de revocación termina sin error
+    THEN el estado del resultado es `revocado` y no `otorgado`
+    """
+    item_datos = Item(LUIS, "SELECT", TABLA)
+    item_control = ItemGrant(
+        principal=Principal(identificador="Desarrollador", tipo=TipoPrincipal.GRUPO),
+        privilegio="CAN_USE",
+        objeto=ObjetoSecurable(identificador="wh-1", tipo=TipoObjeto.SQL_WAREHOUSE),
+    )
+
+    # Contrato del canal, en ambos planos.
+    for canal, item in ((CanalDatosSimulado(), item_datos), (CanalControlSimulado(), item_control)):
+        canal.ConfigurarGrantsVigentes(item.objeto, [item])
+        resultado = canal.Revocar(item)
+        assert resultado.estado is EstadoItem.REVOCADO
+        assert resultado.estado is not EstadoItem.OTORGADO
+
+    # Pipeline de revocación de punta a punta.
+    canal_datos, canal_control = Canales(datos={TABLA: [item_datos]})
+    reporte = _PipelineRevocacion(canal_datos, canal_control).ProcesarLote([item_datos], Identidad(grupos=["admins"]))
+    assert [linea.estado for linea in reporte.lineas] == [EstadoItem.REVOCADO]
+    assert EstadoItem.OTORGADO not in ESTADOS_REVOCACION
+    assert reporte.totales_por_estado.get(EstadoItem.OTORGADO, 0) == 0
+
+
+def TestEscenarioEstadoNoSoportado():
+    """Scenario: Estado no soportado.
+
+    WHEN se intenta registrar un resultado con un estado fuera de la enumeración
+    THEN el sistema lo rechaza con un error explícito que indica el estado recibido y los estados válidos
+    """
+    item = Item(LUIS, "SELECT", TABLA)
+
+    with pytest.raises(ErrorDominio) as error:
+        ResultadoItem(item=item, estado="retirado", detalle=None)
+
+    mensaje = str(error.value)
+    assert "retirado" in mensaje
+    for estado in EstadoItem:
+        assert estado.value in mensaje

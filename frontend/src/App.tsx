@@ -13,6 +13,7 @@ import { EstadoSinIdentidad } from "./componentes/EstadoSinIdentidad";
 import { MenuPrincipal } from "./componentes/MenuPrincipal";
 import { PantallaNoEncontrada } from "./componentes/PantallaNoEncontrada";
 import { PantallaOtorgar } from "./otorgar/PantallaOtorgar";
+import { PantallaRevocar } from "./revocar/PantallaRevocar";
 import { RUTAS_API } from "./configuracion/rutasApi";
 import { CrearClienteConsultas, useSesion, useTema } from "./datos/consultas";
 import type { EstadoIdentidad } from "./datos/tipos";
@@ -58,6 +59,8 @@ function Armazon() {
     );
   } else if (rutaActual === rutaDeFuncion("otorgar")) {
     contenido = <PantallaOtorgar />;
+  } else if (rutaActual === rutaDeFuncion("revocar")) {
+    contenido = <PantallaRevocar />;
   } else {
     contenido = <PantallaNoEncontrada onNavegar={navegar} />;
   }

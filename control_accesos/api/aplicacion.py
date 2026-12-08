@@ -31,6 +31,8 @@ from control_accesos.api.errores import RegistrarManejadoresDeErrores
 from control_accesos.api.rutas_catalogos import RegistrarRutasCatalogos
 from control_accesos.api.rutas_descubrimiento import RegistrarRutasDescubrimiento
 from control_accesos.api.rutas_busqueda import RegistrarRutasBusqueda
+from control_accesos.api.rutas_inventario import RegistrarRutasInventario
+from control_accesos.api.rutas_revocacion import RegistrarRutasRevocacion
 from control_accesos.api.rutas_resolucion import RegistrarRutasResolucion
 from control_accesos.api.proteccion import (
     CrearDependenciaProteccionEscritura,
@@ -171,12 +173,13 @@ def CrearAplicacion(
     )
     RegistrarRutasResolucion(aplicacion, rutas_api)
     RegistrarRutasBusqueda(aplicacion, rutas_api, configuracion)
-    RegistrarRutasOtorgamiento(
-        aplicacion,
-        rutas_api,
-        almacen_previsualizaciones or AlmacenPrevisualizaciones.DesdeConfiguracion(configuracion),
-        LimitesEntrada.DesdeConfiguracion(configuracion),
-    )
+    limites = LimitesEntrada.DesdeConfiguracion(configuracion)
+    almacen = almacen_previsualizaciones or AlmacenPrevisualizaciones.DesdeConfiguracion(configuracion)
+    RegistrarRutasOtorgamiento(aplicacion, rutas_api, almacen, limites)
+    # Change `fronted-mejorado-revocar` (design.md D7): inventario de solo lectura.
+    RegistrarRutasInventario(aplicacion, rutas_api, limites)
+    # Revocación sobre el mismo almacén de confirmaciones (design.md D6).
+    RegistrarRutasRevocacion(aplicacion, rutas_api, almacen, limites, configuracion)
 
     @aplicacion.get(f"{prefijo}{rutas_api['ruta_salud']}")
     def Salud():

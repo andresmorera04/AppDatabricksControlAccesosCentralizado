@@ -791,7 +791,7 @@ class ResultadoItem:
     """Resultado del procesamiento de un ítem de grant (spec `grant-domain-model`).
 
     Cada ítem procesado produce exactamente un resultado con su estado final
-    (otorgado, fallido o privilegios insuficientes) y, cuando aplica, el
+    (otorgado, revocado, fallido o privilegios insuficientes) y, cuando aplica, el
     detalle del error o la causa que lo provocó. Es la unidad del reporte del
     pipeline (ver spec `grant-pipeline`).
 
@@ -894,6 +894,20 @@ class ResultadoItem:
             ResultadoItem: resultado con estado OTORGADO.
         """
         return cls(item=item, estado=EstadoItem.OTORGADO, detalle=detalle)
+
+    @classmethod
+    def Revocado(cls, item, detalle=None):
+        """Fábrica de un resultado de ítem revocado (change `fronted-mejorado-revocar`).
+
+        Args:
+            item (ItemGrant): ítem cuyo privilegio se retiró.
+            detalle (str | None): detalle opcional (por ejemplo, la
+                confirmación de la verificación posterior).
+
+        Returns:
+            ResultadoItem: resultado con estado REVOCADO.
+        """
+        return cls(item=item, estado=EstadoItem.REVOCADO, detalle=detalle)
 
     @classmethod
     def Fallido(cls, item, detalle):

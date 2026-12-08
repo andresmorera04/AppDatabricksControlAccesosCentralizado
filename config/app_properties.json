@@ -74,13 +74,19 @@
     "ruta_busqueda_objetos": "/busquedas/objetos",
     "ruta_resolucion_principales": "/resoluciones/principales",
     "ruta_resolucion_objetos": "/resoluciones/objetos",
+    "ruta_resolucion_objetos_sin_tipo": "/resoluciones/objetos-sin-tipo",
     "ruta_previsualizacion": "/previsualizaciones",
-    "ruta_confirmacion": "/confirmaciones"
+    "ruta_confirmacion": "/confirmaciones",
+    "ruta_inventario": "/inventarios",
+    "ruta_objetos_candidatos": "/inventarios/objetos-candidatos",
+    "ruta_clasificacion_revocacion": "/revocaciones/clasificaciones",
+    "ruta_confirmacion_revocacion": "/revocaciones/confirmaciones",
+    "ruta_reglas_revocacion": "/revocaciones/reglas"
   },
   "modo_canales_simulados": false,
   "marca_visual": {
     "nombre_aplicacion": "SecurityManager",
-    "descripcion_aplicacion": "Centraliza en un solo lugar el otorgamiento de accesos en Databricks: eliges a quién, sobre qué objetos y con qué privilegios, revisas el resultado antes de aplicarlo y queda registrado.",
+    "descripcion_aplicacion": "Centraliza en un solo lugar el otorgamiento y la revocación de accesos en Databricks: eliges a quién, sobre qué objetos y con qué privilegios, revisas el resultado antes de aplicarlo y queda registrado.",
     "paleta_colores": [
       {
         "rol": "primario",
@@ -127,6 +133,10 @@
   },
   "minutos_vigencia_previsualizacion": 15,
   "maximo_previsualizaciones_por_llamante": 5,
+  "maximo_objetos_consulta_por_objeto": 100,
+  "maximo_lecturas_concurrentes_inventario": 8,
+  "segundos_vigencia_cache_permisos_control": 60,
+  "umbral_confirmacion_reforzada_revocacion": 10,
   "marca_peticion_interfaz": {
     "encabezado": "X-SecurityManager-Interfaz",
     "valor": "1"

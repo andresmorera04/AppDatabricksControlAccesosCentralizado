@@ -161,7 +161,7 @@ def TestRevocacionSigueElMismoContrato():
     canal_exitoso = CanalDatosDePrueba()
     item = CrearItemDeDatos()
     resultado_exitoso = canal_exitoso.Revocar(item)
-    assert resultado_exitoso.estado is EstadoItem.OTORGADO
+    assert resultado_exitoso.estado is EstadoItem.REVOCADO
     assert canal_exitoso.items_revocados == [item]
 
     canal_fallido = CanalDatosDePrueba(

@@ -77,7 +77,7 @@ def TestOtorgarVerificarRevocarWarehouse():
     with f.ACLRestaurada(canal, recurso, item.objeto.identificador):
         assert canal.Otorgar(item).estado is EstadoItem.OTORGADO
         assert item in canal.ListarGrantsVigentes(item.objeto)
-        assert canal.Revocar(item).estado is EstadoItem.OTORGADO
+        assert canal.Revocar(item).estado is EstadoItem.REVOCADO
         assert item not in canal.ListarGrantsVigentes(item.objeto)
 
 
@@ -90,7 +90,7 @@ def TestServerlessOtorgarVerificarRevocar():
     with f.ACLRestaurada(canal, recurso, item.objeto.identificador):
         assert canal.Otorgar(item).estado is EstadoItem.OTORGADO
         assert item in canal.ListarGrantsVigentes(item.objeto)
-        assert canal.Revocar(item).estado is EstadoItem.OTORGADO
+        assert canal.Revocar(item).estado is EstadoItem.REVOCADO
         assert item not in canal.ListarGrantsVigentes(item.objeto)
 
 

@@ -34,6 +34,16 @@ describe("MenuPrincipal", () => {
     expect(entrada).toHaveAttribute("href", "#/otorgar");
   });
 
+  it("ofrece Revocar accesos con su explicación (fronted-mejorado-revocar)", async () => {
+    const onNavegar = vi.fn();
+    render(<MenuPrincipal {...PROPIEDADES} onNavegar={onNavegar} />);
+
+    const entrada = screen.getByRole("link", { name: new RegExp(TEXTOS.funciones.revocar.nombre) });
+    expect(within(entrada).getByText(TEXTOS.funciones.revocar.descripcion)).toBeInTheDocument();
+    await userEvent.click(entrada);
+    expect(onNavegar).toHaveBeenCalledWith("#/revocar");
+  });
+
   it("al elegir una función, navega a su pantalla", async () => {
     const onNavegar = vi.fn();
     render(<MenuPrincipal {...PROPIEDADES} onNavegar={onNavegar} />);

@@ -270,7 +270,7 @@ def TestOtorgaVerificaYRevocaConnection(entorno):
     fixtures.RegistrarGrant(item)
 
     resultado_revocar = canal.Revocar(item)
-    assert resultado_revocar.estado is EstadoItem.OTORGADO, (
+    assert resultado_revocar.estado is EstadoItem.REVOCADO, (
         f"La revocación falló: {resultado_revocar.detalle}"
     )
     assert not TieneGrant(canal, connection, beneficiario), (
@@ -394,7 +394,7 @@ def TestVerticalSliceConnectionDePuntaAPunta(entorno):
     assert TieneGrant(canal, connection, destinatario)
 
     # 4) Sin estado residual: se revoca la concesión del slice.
-    assert canal.Revocar(item_llamante).estado is EstadoItem.OTORGADO
+    assert canal.Revocar(item_llamante).estado is EstadoItem.REVOCADO
     assert not TieneGrant(canal, connection, destinatario)
 
 

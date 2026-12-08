@@ -308,7 +308,7 @@ def TestEscenarioCanalEjercitadoSinWorkspace():
     canal = CanalSqlDatos(sesion)
 
     assert canal.Otorgar(CrearItem("SELECT")).estado is EstadoItem.OTORGADO
-    assert canal.Revocar(CrearItem("SELECT")).estado is EstadoItem.OTORGADO
+    assert canal.Revocar(CrearItem("SELECT")).estado is EstadoItem.REVOCADO
     assert len(sesion.sentencias) == 2, "Solo interactúa con la sesión simulada"
 
 

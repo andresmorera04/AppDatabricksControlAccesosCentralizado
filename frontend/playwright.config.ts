@@ -16,7 +16,7 @@
  */
 import { defineConfig, devices } from "@playwright/test";
 
-const CHANGE_POR_DEFECTO = "fronted-mejorado-seleccion";
+const CHANGE_POR_DEFECTO = "fronted-mejorado-revocar";
 const ANFITRION_LOCAL = "127.0.0.1";
 const PUERTO_API_POR_DEFECTO = "8001";
 const PUERTO_FRONTEND_POR_DEFECTO = "5174";

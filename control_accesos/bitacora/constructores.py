@@ -14,9 +14,8 @@ desde `control_accesos.ui.composicion` debe importar `pyspark` a nivel de módul
 """
 
 import traceback
-from datetime import datetime
 
-from control_accesos.bitacora.modelos import DetalleError, RegistroError
+from control_accesos.bitacora.modelos import AhoraUtc, DetalleError, EventoBitacora, RegistroError
 
 # Marca explícita del campo traza cuando la excepción capturada nunca se lanzó
 # (no tiene traceback real). Constante compartida por ambos escritores.
@@ -61,5 +60,52 @@ def ConstruirRegistroError(excepcion, modulo, usuario=None, contexto="",
         modulo=modulo,
         detalle=detalle,
         usuario=usuario,
-        marca_tiempo=marca_tiempo or datetime.now(),
+        marca_tiempo=marca_tiempo or AhoraUtc(),
+    )
+
+
+def ConstruirEventoItem(
+    accion,
+    identidad_llamante,
+    item,
+    resultado,
+    operacion,
+    identidad_ejecucion,
+    detalle=None,
+    origen_privilegio=None,
+):
+    """Construye el evento estructurado de un ítem de otorgamiento o revocación.
+
+    Change `fronted-mejorado-revocar` (delta de `audit-logging`, design.md D5):
+    el campo `usuario` sale siempre de la identidad del llamante (el otorgante
+    o quien revoca), nunca de la identidad con que se ejecutó, de modo que el
+    service principal de la App no puede quedar registrado como usuario.
+
+    Args:
+        accion (str): acción canónica del evento.
+        identidad_llamante (IdentidadLlamante | None): llamante que provocó la
+            operación; sin identidad, el usuario queda explícitamente nulo.
+        item (ItemGrant): ítem procesado.
+        resultado (str): estado final del ítem.
+        operacion (str): `otorgar` o `revocar`.
+        identidad_ejecucion (str): `llamante` o `app`.
+        detalle (str | None): detalle legible del evento.
+        origen_privilegio (str | None): en revocaciones, `app` o `externo`.
+
+    Returns:
+        EventoBitacora: evento listo para registrar.
+    """
+    return EventoBitacora(
+        accion=accion,
+        usuario=identidad_llamante.usuario_bitacora if identidad_llamante is not None else None,
+        detalle=detalle,
+        resultado=resultado,
+        operacion=operacion,
+        principal=item.principal.identificador,
+        tipo_principal=item.principal.tipo.value,
+        objeto=item.objeto.identificador,
+        tipo_objeto=item.objeto.tipo.value,
+        privilegio=item.privilegio,
+        identidad_ejecucion=identidad_ejecucion,
+        origen_privilegio=origen_privilegio,
     )

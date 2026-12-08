@@ -20,7 +20,7 @@ El camino 1 a 1 no requiere agregación: solo se invoca en el camino de lote.
 from dataclasses import dataclass
 from typing import Optional
 
-from control_accesos.dominio.enumeraciones import EstadoItem
+from control_accesos.dominio.enumeraciones import ESTADOS_OTORGAMIENTO, EstadoItem
 from control_accesos.pipeline.reportador import ReporteGrant
 
 
@@ -123,18 +123,20 @@ class AgregadorReporteLote:
         )
 
 
-def _TotalesIniciales():
-    """Devuelve el mapa de totales con los tres estados finales en cero.
+def _TotalesIniciales(estados=ESTADOS_OTORGAMIENTO):
+    """Devuelve el mapa de totales con los estados de la operación en cero.
+
+    Args:
+        estados (tuple[EstadoItem, ...]): estados finales de la operación; por
+            defecto los del otorgamiento (otorgado, fallido,
+            privilegios_insuficientes). La revocación pasa
+            `ESTADOS_REVOCACION` (change `fronted-mejorado-revocar`).
 
     Returns:
-        dict[EstadoItem, int]: mapa estado → cantidad, con los tres estados
-            presentes (otorgado, fallido, privilegios_insuficientes) en cero.
+        dict[EstadoItem, int]: mapa estado → cantidad, con todos los estados
+            de la operación presentes en cero y en su orden de presentación.
     """
-    return {
-        EstadoItem.OTORGADO: 0,
-        EstadoItem.FALLIDO: 0,
-        EstadoItem.PRIVILEGIOS_INSUFICIENTES: 0,
-    }
+    return {estado: 0 for estado in estados}
 
 
 class AgregadorReporteLotePython:
@@ -153,8 +155,14 @@ class AgregadorReporteLotePython:
     con los tres estados presentes aunque queden en cero.
     """
 
-    def __init__(self):
-        """Inicializa el agregador: no requiere sesión ni dependencia alguna."""
+    def __init__(self, estados=ESTADOS_OTORGAMIENTO):
+        """Inicializa el agregador: no requiere sesión ni dependencia alguna.
+
+        Args:
+            estados (tuple[EstadoItem, ...]): estados finales de la operación
+                cuyos totales se presentan (por defecto, los del otorgamiento).
+        """
+        self._estados = tuple(estados)
 
     def Agregar(self, reporte):
         """Agrega los totales del reporte de lote contando estados en Python.
@@ -166,7 +174,7 @@ class AgregadorReporteLotePython:
             ReporteLoteGrant: reporte de lote con `lineas`, `total_items` y
                 `totales_por_estado`.
         """
-        totales_por_estado = _TotalesIniciales()
+        totales_por_estado = _TotalesIniciales(self._estados)
         for linea in reporte.lineas:
             if linea.estado in totales_por_estado:
                 totales_por_estado[linea.estado] += 1

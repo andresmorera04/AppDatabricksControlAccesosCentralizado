@@ -213,6 +213,8 @@ class MensajePrivilegiosInsuficientes:
             en su forma canónica.
         explicacion (str | None): descripción de la comprobación fallida,
             cuando no basta con nombrar un privilegio.
+        operacion (str): operación bloqueada, en infinitivo (`otorgar` o
+            `revocar`; change `fronted-mejorado-revocar`).
     """
 
     objeto: ObjetoSecurable
@@ -220,6 +222,7 @@ class MensajePrivilegiosInsuficientes:
     privilegio_requerido: str
     privilegio_faltante: str
     explicacion: Optional[str] = None
+    operacion: str = "otorgar"
 
     def __post_init__(self):
         """Valida los cuatro elementos obligatorios del bloqueo.
@@ -256,7 +259,7 @@ class MensajePrivilegiosInsuficientes:
             f"le falta el privilegio {self.privilegio_faltante}"
         )
         return (
-            f"Privilegios insuficientes: el llamante no puede otorgar "
+            f"Privilegios insuficientes: el llamante no puede {self.operacion} "
             f"{self.privilegio_requerido} sobre "
             f"{self.objeto.tipo.value} '{self.objeto.identificador}' "
             f"(plano {self.plano.value}) porque {causa}."

@@ -1,0 +1,25 @@
+{
+  "tarea": "3.8",
+  "entorno": "andresFree",
+  "tabla": "control.control_acceso_app.bitacora_eventos",
+  "aprobacion": "humano, 2026-11-30 (tasks.md, tabla de aprobaciones)",
+  "ejecutado_en": "2026-12-04T09:13:57+00:00",
+  "antes": {
+    "filas": 214,
+    "marca_tiempo_minima": "2026-11-23T23:09:04.392Z",
+    "marca_tiempo_maxima": "2026-12-03T23:39:05.825Z",
+    "version_delta": 215
+  },
+  "sentencia": "DELETE FROM control.control_acceso_app.bitacora_eventos",
+  "despues": {
+    "filas": 0,
+    "version_delta": 216,
+    "operacion_delta": "DELETE"
+  },
+  "vacuum_ejecutado": false,
+  "recuperacion": "RESTORE TABLE control.control_acceso_app.bitacora_eventos TO VERSION AS OF 215 (mientras dure la retención del historial de Delta)",
+  "bitacora_errores_sin_cambios": {
+    "filas_antes": 16,
+    "filas_despues": 16
+  }
+}
