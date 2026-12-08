@@ -1,0 +1,111 @@
+/* Pantalla Revocar accesos (change fronted-mejorado-revocar, design.md D8). Solo variables del tema. */
+.pantalla {
+  display: grid;
+  gap: var(--espacio-6);
+}
+
+.titulo {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.titulo p {
+  max-width: 48rem;
+  color: var(--color-texto-secundario);
+}
+
+/* Igual que los pasos de Otorgar accesos: la leyenda arriba y los campos debajo. */
+.filtros {
+  display: grid;
+  gap: var(--espacio-4);
+  margin: 0;
+  min-width: 0;
+}
+
+.campos {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--espacio-5);
+  align-items: start;
+  min-width: 0;
+}
+
+.leyenda {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--espacio-2);
+  padding: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-titulo-3);
+  font-weight: var(--peso-titulo);
+}
+
+.indicacion {
+  color: var(--color-texto-secundario);
+}
+
+.resultado {
+  display: grid;
+  gap: var(--espacio-4);
+  min-width: 0;
+}
+
+.alcance {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: var(--espacio-1) solid var(--color-primario);
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-primario) 8%, var(--color-fondo));
+  list-style: none;
+}
+
+.advertencia {
+  display: grid;
+  gap: var(--espacio-1);
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: var(--espacio-1) solid var(--color-advertencia);
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-advertencia) 10%, var(--color-fondo));
+}
+
+.alerta {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: var(--espacio-1) solid var(--color-error);
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-error) 8%, var(--color-fondo));
+}
+
+.destacado {
+  font-weight: var(--peso-titulo);
+}
+
+.recuento {
+  color: var(--color-texto-secundario);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+}
+
+.resumen {
+  display: grid;
+  gap: var(--espacio-1);
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: var(--espacio-1) solid var(--color-exito);
+  border-radius: var(--radio-pequeno);
+  background: color-mix(in srgb, var(--color-exito) 8%, var(--color-fondo));
+}
+
+/* Teléfono: tarjetas con menos relleno para dar a las columnas del grid el ancho disponible. */
+@media (max-width: 30rem) {
+  .filtros,
+  .resultado {
+    padding: var(--espacio-4);
+  }
+}

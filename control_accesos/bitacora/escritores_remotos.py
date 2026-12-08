@@ -21,7 +21,7 @@ from dataclasses import asdict
 from datetime import datetime
 
 from control_accesos.bitacora.constructores import ConstruirRegistroError
-from control_accesos.bitacora.modelos import EventoBitacora
+from control_accesos.bitacora.modelos import AhoraUtc, EventoBitacora
 from control_accesos.persistencia.ddl import (
     DEFINICION_BITACORA_ERRORES,
     DEFINICION_BITACORA_EVENTOS,
@@ -50,7 +50,10 @@ def _LiteralSql(valor):
         return "TRUE" if valor else "FALSE"
     if isinstance(valor, (int, float)):
         return str(valor)
-    return "'" + str(valor).replace("'", "''") + "'"
+    # Databricks SQL interpreta la barra invertida como escape dentro de los
+    # literales: se duplica antes de duplicar las comillas simples.
+    texto = str(valor).replace("\\", "\\\\").replace("'", "''")
+    return "'" + texto + "'"
 
 
 class EscritorBitacoraSqlRemoto:
@@ -195,6 +198,14 @@ class BitacoraEventosRemota(EscritorBitacoraSqlRemoto):
         detalle=None,
         resultado=None,
         marca_tiempo=None,
+        operacion=None,
+        principal=None,
+        tipo_principal=None,
+        objeto=None,
+        tipo_objeto=None,
+        privilegio=None,
+        identidad_ejecucion=None,
+        origen_privilegio=None,
     ):
         """Construye y registra un evento por la Statement Execution API."""
         evento = EventoBitacora(
@@ -202,7 +213,15 @@ class BitacoraEventosRemota(EscritorBitacoraSqlRemoto):
             usuario=usuario,
             detalle=detalle,
             resultado=resultado,
-            marca_tiempo=marca_tiempo or datetime.now(),
+            marca_tiempo=marca_tiempo or AhoraUtc(),
+            operacion=operacion,
+            principal=principal,
+            tipo_principal=tipo_principal,
+            objeto=objeto,
+            tipo_objeto=tipo_objeto,
+            privilegio=privilegio,
+            identidad_ejecucion=identidad_ejecucion,
+            origen_privilegio=origen_privilegio,
         )
         self.RegistrarLote((evento,))
         return evento

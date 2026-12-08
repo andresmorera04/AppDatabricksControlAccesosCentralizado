@@ -52,7 +52,7 @@ class TestRevocacionAditiva:
 
         resultado = canal.Revocar(_Item("a-revocar@correo.com"))
 
-        assert resultado.estado is EstadoItem.OTORGADO
+        assert resultado.estado is EstadoItem.REVOCADO
         (_, _, entradas_escritas) = transporte.escrituras[0]
         assert all(e.principal != objetivo for e in entradas_escritas)
         assert OTRO_NIVEL in entradas_escritas
@@ -63,6 +63,6 @@ class TestRevocacionAditiva:
 
         resultado = canal.Revocar(_Item("ausente@correo.com"))
 
-        assert resultado.estado is EstadoItem.OTORGADO
+        assert resultado.estado is EstadoItem.REVOCADO
         (_, _, entradas_escritas) = transporte.escrituras[0]
         assert entradas_escritas == [OTRO_NIVEL]

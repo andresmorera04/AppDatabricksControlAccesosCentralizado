@@ -30,6 +30,11 @@ MODULOS_FREE_DEL_CHANGE = (
     # (decisión del humano del 2026-12-03).
     "test_ui_resolucion_nombres_andresfree.py",
     "test_ui_lote_n_a_m_andresfree.py",
+    # Change `fronted-mejorado-revocar` (tarea 9.6): sus gemelos de Azure se
+    # crean en la tarea 10.4; hasta entonces su caso queda en rojo a propósito.
+    "test_revocar_spike_fuentes_andresfree.py",
+    "test_revocar_inventario_andresfree.py",
+    "test_revocar_ejecucion_andresfree.py",
 )
 
 

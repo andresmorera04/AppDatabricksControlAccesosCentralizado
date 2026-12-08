@@ -1,0 +1,234 @@
+{
+  "perfil": "andresFree",
+  "casos": {
+    "herencia": {
+      "del_sp": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "APPLY TAG",
+          "control.revocar_inv_398f8390_herencia"
+        ],
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "SELECT",
+          "control.revocar_inv_398f8390_herencia.t_herencia"
+        ],
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "USE SCHEMA",
+          "control.revocar_inv_398f8390_herencia"
+        ]
+      ],
+      "del_grupo_cuenta": [
+        [
+          "account users",
+          "MODIFY",
+          "control.revocar_inv_398f8390_herencia.t_herencia"
+        ]
+      ],
+      "de_la_tabla": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "SELECT",
+          "control.revocar_inv_398f8390_herencia.t_herencia"
+        ],
+        [
+          "account users",
+          "MODIFY",
+          "control.revocar_inv_398f8390_herencia.t_herencia"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_herencia.t_herencia"
+        ]
+      ]
+    },
+    "externo": {
+      "entrada": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "Desarrollador",
+          "etiqueta": "Desarrollador"
+        },
+        "privilegio": "MODIFY",
+        "objeto": {
+          "tipo": "tabla_delta",
+          "identificador": "control.revocar_inv_398f8390_externo.t_externo",
+          "nombre": null
+        },
+        "plano": "datos",
+        "origen": "externo",
+        "revocable": true,
+        "motivo_no_revocable": null
+      },
+      "alcance_datos": "posee_o_administra"
+    },
+    "plano_control": {
+      "entradas": [
+        {
+          "principal": {
+            "tipo": "service_principal",
+            "identificador": "1738687d-4838-49ef-83fd-521f935a9ec2",
+            "etiqueta": "1738687d-4838-49ef-83fd-521f935a9ec2 (PruebasGenerales)"
+          },
+          "privilegio": "CAN_USE",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "c7db457bb4259e70",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": true,
+          "motivo_no_revocable": null
+        },
+        {
+          "principal": {
+            "tipo": "grupo",
+            "identificador": "Desarrollador",
+            "etiqueta": "Desarrollador"
+          },
+          "privilegio": "CAN_USE",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "c7db457bb4259e70",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": true,
+          "motivo_no_revocable": null
+        },
+        {
+          "principal": {
+            "tipo": "usuario",
+            "identificador": "andresmorera04@gmail.com",
+            "etiqueta": "andresmorera04@gmail.com"
+          },
+          "privilegio": "IS_OWNER",
+          "objeto": {
+            "tipo": "sql_warehouse",
+            "identificador": "c7db457bb4259e70",
+            "nombre": "Serverless Starter Warehouse"
+          },
+          "plano": "control",
+          "origen": "externo",
+          "revocable": false,
+          "motivo_no_revocable": "Es la propiedad del objeto: no se retira por esta vía; debe transferirse desde el propio objeto."
+        }
+      ],
+      "del_grupo": [
+        [
+          "desarrollador",
+          "CAN_USE",
+          "c7db457bb4259e70"
+        ]
+      ],
+      "visto_por_sp": []
+    },
+    "por_objetos": [
+      [
+        "1738687d-4838-49ef-83fd-521f935a9ec2",
+        "SELECT",
+        "control.revocar_inv_398f8390_objetos.t_dos"
+      ],
+      [
+        "desarrollador",
+        "MODIFY",
+        "control.revocar_inv_398f8390_objetos.t_uno"
+      ],
+      [
+        "desarrollador",
+        "SELECT",
+        "control.revocar_inv_398f8390_objetos.t_uno"
+      ]
+    ],
+    "alcance": {
+      "propietario_metastore": "System user",
+      "usuario_perfil_es_admin_metastore": false,
+      "nota": "El usuario del perfil no es administrador del metastore en andresFree: su alcance es 'posee_o_administra' y ve todo lo de la prueba por ser propietario del catálogo y de los esquemas.",
+      "sp_por_objetos": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "MANAGE",
+          "control.revocar_inv_398f8390_alcance.t_manage"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_manage"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_propietario"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "sp_por_principal_en_la_prueba": [
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_manage"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_propietario"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "perfil_por_objetos": [
+        [
+          "1738687d-4838-49ef-83fd-521f935a9ec2",
+          "MANAGE",
+          "control.revocar_inv_398f8390_alcance.t_manage"
+        ],
+        [
+          "desarrollador",
+          "MODIFY",
+          "control.revocar_inv_398f8390_alcance.t_otorgante"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_ajena"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_manage"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_otorgante"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance.t_propietario"
+        ],
+        [
+          "desarrollador",
+          "SELECT",
+          "control.revocar_inv_398f8390_alcance_contenedor.t_contenedor"
+        ]
+      ],
+      "alcance_sp": "posee_o_administra",
+      "alcance_perfil": "posee_o_administra"
+    }
+  },
+  "estado_residual": {
+    "esquemas_restantes": []
+  }
+}

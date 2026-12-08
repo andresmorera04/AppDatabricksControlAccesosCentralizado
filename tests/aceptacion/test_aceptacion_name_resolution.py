@@ -6,6 +6,11 @@ resolución (`ResolutorObjetos`, `ResolutorPrincipales`,
 workspace sin conexión: el cliente de Unity Catalog y la sesión SQL OBO del
 llamante, el cliente SCIM de la App y el descubridor del plano de control.
 Los dobles compartidos viven en `tests/unitarias/_soporte_resolucion.py`.
+
+Incluye además los escenarios del delta del change `fronted-mejorado-revocar`
+(`openspec/changes/fronted-mejorado-revocar/specs/name-resolution/spec.md`,
+tarea 8.1): resolución de objetos sin tipo indicado y sus reglas comunes,
+sobre `ResolutorObjetosSinTipo` con el `ResolutorObjetos` real.
 """
 
 import sys
@@ -644,3 +649,162 @@ def TestEscenarioFalloDeLaConsultaDeExistencia():
         assert error["usuario"] == USUARIO_LLAMANTE
         assert TOKEN_OBO not in error["contexto"]
     assert all(TOKEN_OBO not in resultado.motivo for resultado in resultados)
+
+
+# ===================================================================== #
+# Resolución de objetos sin tipo indicado (change fronted-mejorado-revocar)
+# Delta `openspec/changes/fronted-mejorado-revocar/specs/name-resolution/spec.md`
+# (tarea 8.1). Ejercitan `ResolutorObjetosSinTipo` sobre el `ResolutorObjetos`
+# real y los mismos dobles del workspace.
+# ===================================================================== #
+
+from control_accesos.seleccion.resolucion_sin_tipo import ResolutorObjetosSinTipo  # noqa: E402
+
+# Un SQL warehouse cuyo nombre para mostrar coincide con el catálogo `ventas`.
+OBJETOS_CONTROL_SIN_TIPO = OBJETOS_CONTROL + (
+    ObjetoControlDescubierto(TipoObjeto.SQL_WAREHOUSE, "w-ventas", "ventas"),
+)
+
+
+def _ResolutorSinTipo(sesion=None, cliente=None, registrador=None, objetos_control=OBJETOS_CONTROL, **reglas):
+    """`ResolutorObjetosSinTipo` sobre el `ResolutorObjetos` real con los dobles del workspace."""
+    base = ResolutorObjetos(
+        reglas=Reglas(**reglas),
+        cliente_obo=cliente or ClienteUcFalso(catalogos=CATALOGOS, modelos=MODELOS, conexiones=("conexion_sqlserver",)),
+        sesion_sql=sesion or _Sesion(),
+        descubridor_control=_DescubridorControlFalso(objetos_control),
+        registrador_errores=registrador,
+        usuario=USUARIO_LLAMANTE,
+    )
+    return ResolutorObjetosSinTipo(resolutor_objetos=base, reglas=Reglas(**reglas))
+
+
+def TestEscenarioNombreDeTresPartesQueEsUnaTabla():
+    """Scenario: Nombre de tres partes que es una tabla.
+
+    WHEN se resuelve `ventas.core.clientes` sin indicar tipo y existe una tabla con ese nombre, pero no un volumen ni un modelo de ML
+    THEN el resultado es válido, con el objeto y su tipo real de tabla
+    """
+    (resultado,) = _ResolutorSinTipo().Resolver(["ventas.core.clientes"])
+
+    assert resultado.estado is EstadoResolucion.VALIDO
+    assert resultado.elemento.identificador == "ventas.core.clientes"
+    assert resultado.elemento.tipo is TipoObjeto.TABLA_DELTA
+
+
+def TestEscenarioNombreDeDosPartes():
+    """Scenario: Nombre de dos partes.
+
+    WHEN se resuelve `ventas.core` sin indicar tipo y existe ese esquema
+    THEN el resultado es válido, con el esquema
+    """
+    (resultado,) = _ResolutorSinTipo().Resolver(["ventas.core"])
+
+    assert resultado.estado is EstadoResolucion.VALIDO
+    assert resultado.elemento.identificador == "ventas.core"
+    assert resultado.elemento.tipo is TipoObjeto.ESQUEMA
+
+
+def TestEscenarioNombreSimpleQueCoincideConObjetosDeTiposDistintos():
+    """Scenario: Nombre simple que coincide con objetos de tipos distintos.
+
+    WHEN se resuelve un nombre simple que corresponde a un catálogo y a un SQL warehouse
+    THEN el resultado es ambiguo y lista los dos candidatos, cada uno con su tipo
+    """
+    (resultado,) = _ResolutorSinTipo(objetos_control=OBJETOS_CONTROL_SIN_TIPO).Resolver(["ventas"])
+
+    assert resultado.estado is EstadoResolucion.AMBIGUO
+    assert {(c.elemento.tipo, c.elemento.identificador) for c in resultado.candidatos} == {
+        (TipoObjeto.CATALOGO, "ventas"),
+        (TipoObjeto.SQL_WAREHOUSE, "w-ventas"),
+    }
+    assert len(resultado.candidatos) == 2
+
+
+def TestEscenarioNombreQueNoCoincideConNingunTipo():
+    """Scenario: Nombre que no coincide con ningún tipo.
+
+    WHEN se resuelve sin indicar tipo un nombre bien formado que no corresponde a ningún objeto visible
+    THEN el resultado es inexistente
+    """
+    resultados = _ResolutorSinTipo().Resolver(["ventas.core.no_existe", "ventas.nada", "inexistente"])
+
+    assert _Estados(resultados) == [EstadoResolucion.INEXISTENTE] * 3
+    assert all(resultado.motivo for resultado in resultados)
+
+
+def TestEscenarioCantidadDePartesQueNoCorrespondeANingunTipo():
+    """Scenario: Cantidad de partes que no corresponde a ningún tipo.
+
+    WHEN se resuelve sin indicar tipo un nombre de cuatro partes
+    THEN el resultado es formato inválido e indica los formatos admitidos
+    """
+    sesion = _Sesion()
+
+    (resultado,) = _ResolutorSinTipo(sesion=sesion).Resolver(["ventas.core.clientes.extra"])
+
+    assert resultado.estado is EstadoResolucion.FORMATO_INVALIDO
+    for forma in ("catalogo.esquema.objeto", "catalogo.esquema", "nombre"):
+        assert forma in resultado.motivo
+    assert sesion.consultas == []
+
+
+def TestEscenarioObjetoQueElLlamanteNoPuedeVer():
+    """Scenario: Objeto que el llamante no puede ver.
+
+    WHEN se resuelve sin indicar tipo el nombre de una tabla existente que el llamante no puede ver
+    THEN el resultado es inexistente y no revela que la tabla existe
+    """
+    # La sesión OBO del llamante no ve `finanzas.oro.balances` (sí existe en el workspace).
+    visibles = {clave: tipo for clave, tipo in TABLAS.items() if clave[0] != "finanzas"}
+    sesion = SesionSqlFalsa(tablas=visibles, esquemas=ESQUEMAS, volumenes=VOLUMENES)
+
+    no_visible, inexistente = _ResolutorSinTipo(sesion=sesion).Resolver(["finanzas.oro.balances", "finanzas.oro.nada"])
+
+    assert no_visible.estado is inexistente.estado is EstadoResolucion.INEXISTENTE
+    assert no_visible.motivo.replace("balances", "X") == inexistente.motivo.replace("nada", "X")
+
+
+def TestEscenarioFalloAlComprobarUnoDeLosTipos():
+    """Scenario: Fallo al comprobar uno de los tipos.
+
+    WHEN la comprobación de uno de los tipos compatibles falla por un error del workspace y los demás no encuentran el nombre
+    THEN el resultado es no verificable con su motivo, y los demás nombres de la lista conservan su propio resultado
+    """
+    # Solo falla la comprobación de los modelos de ML; tablas y volúmenes responden.
+    cliente = ClienteUcFalso(
+        catalogos=CATALOGOS,
+        modelos=MODELOS,
+        error_modelos=RuntimeError("TEMPORARILY_UNAVAILABLE: registered_models no respondió"),
+    )
+
+    resultados = _ResolutorSinTipo(cliente=cliente, registrador=RegistradorErroresFalso()).Resolver(
+        ["ventas.core.nada", "ventas.core", "ventas.core.clientes.extra"]
+    )
+
+    assert _Estados(resultados) == [
+        EstadoResolucion.NO_VERIFICABLE,
+        EstadoResolucion.VALIDO,
+        EstadoResolucion.FORMATO_INVALIDO,
+    ]
+    assert resultados[0].motivo
+    assert resultados[0].estado is not EstadoResolucion.INEXISTENTE
+
+
+def TestEscenarioListaPorEncimaDelMaximoSinTipo():
+    """Scenario: Lista por encima del máximo.
+
+    WHEN se solicita resolver sin tipo más nombres que el máximo configurado por operación
+    THEN el sistema rechaza la solicitud indicando el máximo y la cantidad recibida, sin consultar el workspace
+    """
+    sesion = _Sesion()
+    cliente = ClienteUcFalso(catalogos=CATALOGOS)
+    nombres = [f"ventas.core.tabla_{indice}" for indice in range(5)]
+
+    with pytest.raises(ErrorSeleccionNombres) as error:
+        _ResolutorSinTipo(sesion=sesion, cliente=cliente, maximo_nombres_por_pegado=4).Resolver(nombres)
+
+    assert "4" in str(error.value) and "5" in str(error.value)
+    assert sesion.consultas == []
+    assert cliente.catalogs.llamadas == []
+    assert cliente.registered_models.llamadas == []

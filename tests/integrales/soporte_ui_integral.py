@@ -148,6 +148,9 @@ def Componer(monkeypatch, entorno, cliente_llamante=None):
     encabezado = configuracion.ObtenerAtributo("nombre_encabezado_token_obo")
     variable_host = configuracion.ObtenerAtributo("variable_entorno_host_workspace")
     llamante = cliente_llamante or Cliente(entorno)
+    # Como en la App desplegada: el host del workspace en el entorno resuelve el
+    # catálogo de la bitácora (`catalogo_por_sufijo_host`, `control_dev` en Azure).
+    monkeypatch.setenv(variable_host, host)
     bitacora = Bitacora()
     monkeypatch.setattr(
         composicion,
@@ -232,6 +235,24 @@ class _ApiBase:
             json={"id_previsualizacion": id_previsualizacion, "seleccion": seleccion},
             headers=self._marca,
         )
+
+    def Revocar(self, items):
+        """Clasifica y confirma la revocación de `items` (change `fronted-mejorado-revocar`).
+
+        Returns:
+            dict: respuesta de la confirmación, con una línea por ítem.
+        """
+        clasificacion = self._cliente.post(self.Ruta("ruta_clasificacion_revocacion"), json={"items": items})
+        assert clasificacion.status_code == 200, clasificacion.text
+        id_confirmacion = clasificacion.json()["id_confirmacion"]
+        assert id_confirmacion, clasificacion.text
+        respuesta = self._cliente.post(
+            self.Ruta("ruta_confirmacion_revocacion"),
+            json={"id_confirmacion": id_confirmacion, "items": items},
+            headers=self._marca,
+        )
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()
 
 
 class ApiDesplegada(_ApiBase):
@@ -563,6 +584,15 @@ def CasoOtorgarSobreControl(monkeypatch, entorno, tipo, recurso, identificador, 
         detalles = [e["detalle"] for e in api.Eventos()]
         assert any("autoridad:" in d for d in detalles), detalles
         assert any("ejecución: identidad de la App" in d for d in detalles), detalles
+        # Se retira por la App y no solo restaurando la ACL: así la bitácora no
+        # conserva un otorgamiento de la App ya retirado, que haría ver como
+        # «Otorgado por la App» el mismo privilegio asignado luego por fuera.
+        retiro = api.Revocar([{
+            "principal": {"tipo": "grupo", "identificador": entorno.grupo},
+            "privilegio": privilegio,
+            "objeto": {"tipo": tipo, "identificador": identificador},
+        }])
+        assert Estados(retiro["lineas"]) == ["revocado"], retiro
 
     assert InstantaneaAcl(canal, recurso, identificador) == antes, "La ACL quedó distinta."
 

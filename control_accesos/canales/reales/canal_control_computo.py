@@ -295,6 +295,23 @@ class CanalControlComputo(CanalControl):
             for entrada in entradas
         ]
 
+    def ListarGrantsDirectos(self, objeto):
+        """Lista los permisos directos del objeto (change `fronted-mejorado-revocar`).
+
+        La lectura de la ACL de `ListarGrantsVigentes` ya descarta los niveles
+        heredados (`LeerAcl`, design D5), y cada entrada se refiere al objeto
+        consultado: los directos son exactamente los vigentes. Se declara
+        aparte para fijar ese significado en el contrato del canal.
+
+        Args:
+            objeto (ObjetoSecurable): objeto del plano de control.
+
+        Returns:
+            list[ItemGrant]: permisos directos, incluida la propiedad
+                (`IS_OWNER`), que el inventario marca como no revocable.
+        """
+        return self.ListarGrantsVigentes(objeto)
+
     def ListarGrantsParaAutoridad(self, objeto):
         """Lista los permisos del objeto, directos y heredados, para autoridad.
 

@@ -61,10 +61,17 @@ class PrincipalEntrada(_Contrato):
 
 
 class ObjetoEntrada(_Contrato):
-    """Objeto elegido por el usuario, con su tipo real."""
+    """Objeto elegido por el usuario, con su tipo real.
+
+    `nombre` es el nombre legible que la API devuelve para los objetos del
+    plano de control (tarea 7.11): se acepta para que el cliente pueda
+    reenviar el objeto tal como lo recibió, pero se ignora; la identidad del
+    objeto es su tipo y su identificador.
+    """
 
     tipo: TipoObjetoEntrada
     identificador: str
+    nombre: Optional[str] = None
 
     _validar_identificador = field_validator("identificador")(_TextoNoVacio)
 
@@ -113,6 +120,12 @@ class SolicitudResolucionObjetos(_Contrato):
     """Grupo de tipo y nombres de objetos a resolver (change `fronted-mejorado-seleccion`)."""
 
     grupo: GrupoTipoObjetoEntrada
+    nombres: list[str]
+
+
+class SolicitudResolucionObjetosSinTipo(_Contrato):
+    """Nombres de objetos a resolver sin indicar su tipo (change `fronted-mejorado-revocar`)."""
+
     nombres: list[str]
 
 
@@ -215,4 +228,121 @@ def ValidarLimites(seleccion, limites):
                     ),
                 }
             )
+    return errores
+
+
+# ----------------------------------------------------------------------
+# Inventario y revocación (change `fronted-mejorado-revocar`, design.md D7)
+# ----------------------------------------------------------------------
+
+# Planos que pueden pedirse por separado para la carga incremental.
+PlanoEntrada = Literal["datos", "control"]
+
+
+class SolicitudInventario(_Contrato):
+    """Consulta del inventario: un principal, objetos, o ambos."""
+
+    principal: Optional[PrincipalEntrada] = None
+    objetos: list[ObjetoEntrada] = Field(default_factory=list)
+    planos: list[PlanoEntrada] = Field(default_factory=lambda: ["datos", "control"], min_length=1)
+
+    def ADominio(self):
+        """Devuelve (principal | None, objetos) como modelos del dominio."""
+        principal = None
+        if self.principal is not None:
+            principal = Principal(identificador=self.principal.identificador, tipo=TipoPrincipal(self.principal.tipo))
+        objetos = tuple(ObjetoSecurable(identificador=o.identificador, tipo=TipoObjeto(o.tipo)) for o in self.objetos)
+        return principal, objetos
+
+
+def ValidarLimitesListas(listas, limites):
+    """Comprueba cantidad e identificadores de listas de principals u objetos.
+
+    Args:
+        listas (dict[str, list]): nombre del campo -> elementos con `identificador`.
+        limites (LimitesEntrada): límites de la configuración.
+
+    Returns:
+        list[dict]: errores `{campo, motivo}`; vacía si cumple.
+    """
+    errores = []
+    for nombre, elementos in listas.items():
+        if len(elementos) > limites.maximo_elementos_por_lista:
+            errores.append(
+                {
+                    "campo": nombre,
+                    "motivo": (
+                        f"debe tener como máximo {limites.maximo_elementos_por_lista} elementos"
+                        f" y se recibieron {len(elementos)}"
+                    ),
+                }
+            )
+        for indice, elemento in enumerate(elementos):
+            if len(elemento.identificador) > limites.longitud_maxima_identificador:
+                errores.append(
+                    {
+                        "campo": f"{nombre}.{indice}.identificador",
+                        "motivo": f"debe tener como máximo {limites.longitud_maxima_identificador} caracteres",
+                    }
+                )
+    return errores
+
+
+class ItemRevocacionEntrada(_Contrato):
+    """Privilegio directo a revocar: principal, privilegio y objeto."""
+
+    principal: PrincipalEntrada
+    privilegio: str
+    objeto: ObjetoEntrada
+
+    _validar_privilegio = field_validator("privilegio")(_TextoNoVacio)
+
+    def ADominio(self):
+        from control_accesos.dominio.modelos import ItemGrant
+
+        return ItemGrant(
+            principal=Principal(identificador=self.principal.identificador, tipo=TipoPrincipal(self.principal.tipo)),
+            privilegio=self.privilegio,
+            objeto=ObjetoSecurable(identificador=self.objeto.identificador, tipo=TipoObjeto(self.objeto.tipo)),
+        )
+
+
+class SolicitudClasificacionRevocacion(_Contrato):
+    """Lote de revocación a clasificar."""
+
+    items: list[ItemRevocacionEntrada] = Field(min_length=1)
+
+
+class SolicitudConfirmacionRevocacion(_Contrato):
+    """Confirmación de un lote de revocación clasificado."""
+
+    id_confirmacion: str
+    items: list[ItemRevocacionEntrada] = Field(min_length=1)
+
+    _validar_identificador = field_validator("id_confirmacion")(_TextoNoVacio)
+
+
+def ValidarLimitesItems(items, limites):
+    """Longitud de los identificadores y privilegios de un lote de revocación.
+
+    La cantidad de ítems la limita `limite_items_por_lote` en el pipeline.
+
+    Args:
+        items (list[ItemRevocacionEntrada]): ítems recibidos.
+        limites (LimitesEntrada): límites de la configuración.
+
+    Returns:
+        list[dict]: errores `{campo, motivo}`; vacía si cumple.
+    """
+    maximo = limites.longitud_maxima_identificador
+    motivo = f"debe tener como máximo {maximo} caracteres"
+    errores = []
+    for indice, item in enumerate(items):
+        for campo, valor in (
+            ("principal.identificador", item.principal.identificador),
+            ("objeto.identificador", item.objeto.identificador),
+            ("privilegio", item.privilegio),
+        ):
+            if len(valor) > maximo:
+                errores.append({"campo": f"items.{indice}.{campo}", "motivo": motivo})
     return errores

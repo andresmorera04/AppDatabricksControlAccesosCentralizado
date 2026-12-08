@@ -258,7 +258,7 @@ def TestOtorgaVerificaYRevocaExternalLocation(entorno):
     fixtures.RegistrarGrant(item)
 
     resultado_revocar = canal.Revocar(item)
-    assert resultado_revocar.estado is EstadoItem.OTORGADO, (
+    assert resultado_revocar.estado is EstadoItem.REVOCADO, (
         f"La revocación falló: {resultado_revocar.detalle}"
     )
     assert not TieneGrant(canal, location, beneficiario), (
@@ -382,7 +382,7 @@ def TestVerticalSliceExternalLocationDePuntaAPunta(entorno):
     assert TieneGrant(canal, location, destinatario)
 
     # 4) Sin estado residual: se revoca la concesión del slice.
-    assert canal.Revocar(item_llamante).estado is EstadoItem.OTORGADO
+    assert canal.Revocar(item_llamante).estado is EstadoItem.REVOCADO
     assert not TieneGrant(canal, location, destinatario)
 
 
@@ -447,7 +447,7 @@ def TestLote1aNSobreExternalLocationsReales(entorno):
 
     # Sin estado residual del lote: se revoca lo otorgado por ítem.
     for linea in reporte.lineas:
-        assert canal.Revocar(linea.item).estado is EstadoItem.OTORGADO
+        assert canal.Revocar(linea.item).estado is EstadoItem.REVOCADO
 
 
 def TestItemIncompatibleSobreExternalLocationBloqueadoAntesDeEjecutar(entorno):

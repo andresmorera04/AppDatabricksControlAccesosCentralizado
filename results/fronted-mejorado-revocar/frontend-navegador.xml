@@ -1,0 +1,96 @@
+<testsuites id="" name="" tests="40" failures="0" skipped="0" errors="0" time="6.960899">
+<testsuite name="fichas.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="1" failures="0" skipped="0" time="2.123" errors="0">
+<testcase name="Selector inteligente › ficha elegida: la × queda a la derecha sin cambiar de línea" classname="fichas.spec.ts" time="2.123">
+</testcase>
+</testsuite>
+<testsuite name="humo.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="1" failures="0" skipped="0" time="0.124" errors="0">
+<testcase name="la salud del API responde a través del servidor del frontend" classname="humo.spec.ts" time="0.124">
+</testcase>
+</testsuite>
+<testsuite name="navegacion.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="9" failures="0" skipped="0" time="4.972" errors="0">
+<testcase name="navegación en escritorio › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.599">
+</testcase>
+<testcase name="navegación en escritorio › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.856">
+</testcase>
+<testcase name="navegación en portátil › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.596">
+</testcase>
+<testcase name="navegación en portátil › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.712">
+</testcase>
+<testcase name="navegación en tableta › menú principal sin desborde y con las funciones alcanzables" classname="navegacion.spec.ts" time="0.307">
+</testcase>
+<testcase name="navegación en tableta › el menú de hamburguesa lleva a la función y vuelve al inicio" classname="navegacion.spec.ts" time="0.581">
+</testcase>
+<testcase name="el contenido queda centrado con márgenes simétricos en escritorio" classname="navegacion.spec.ts" time="0.352">
+</testcase>
+<testcase name="recargar en la pantalla de otorgamiento la vuelve a mostrar sin error" classname="navegacion.spec.ts" time="0.565">
+</testcase>
+<testcase name="el menú de hamburguesa se usa con el teclado y escape devuelve el foco" classname="navegacion.spec.ts" time="0.404">
+</testcase>
+</testsuite>
+<testsuite name="otorgar.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="7" failures="0" skipped="0" time="6.083" errors="0">
+<testcase name="Otorgar accesos › flujo completo: selección, previsualización, confirmación y reporte" classname="otorgar.spec.ts" time="0.929">
+</testcase>
+<testcase name="Otorgar accesos › en un teléfono cada fila es una tarjeta legible sin desplazamiento horizontal" classname="otorgar.spec.ts" time="1.095">
+</testcase>
+<testcase name="Otorgar accesos › la confirmación repetida ejecuta una sola vez" classname="otorgar.spec.ts" time="0.907">
+</testcase>
+<testcase name="Otorgar accesos › cambiar la selección tras previsualizar exige una nueva revisión" classname="otorgar.spec.ts" time="0.995">
+</testcase>
+<testcase name="Otorgar accesos › salir con una selección en curso pide confirmar el descarte" classname="otorgar.spec.ts" time="1.005">
+</testcase>
+<testcase name="Otorgar accesos › los mensajes de la pantalla están en español" classname="otorgar.spec.ts" time="0.354">
+</testcase>
+<testcase name="Otorgar accesos › un listado de cientos de opciones se virtualiza y se filtra sin bloquear" classname="otorgar.spec.ts" time="0.798">
+</testcase>
+</testsuite>
+<testsuite name="revocar.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="11" failures="0" skipped="0" time="10.115" errors="0">
+<testcase name="Revocar accesos › acceso desde el menú principal y desde el de hamburguesa, con la entrada destacada" classname="revocar.spec.ts" time="0.603">
+</testcase>
+<testcase name="Revocar accesos › revocación de una fila" classname="revocar.spec.ts" time="0.631">
+</testcase>
+<testcase name="Revocar accesos › revocación de un lote con resultado mixto" classname="revocar.spec.ts" time="0.767">
+</testcase>
+<testcase name="Revocar accesos › cancelación con «No» y con escape" classname="revocar.spec.ts" time="0.77">
+</testcase>
+<testcase name="Revocar accesos › confirmación reforzada" classname="revocar.spec.ts" time="0.786">
+</testcase>
+<testcase name="Revocar accesos › descarte de pendientes al cambiar la búsqueda" classname="revocar.spec.ts" time="0.854">
+</testcase>
+<testcase name="Revocar accesos › recorrido solo con teclado con retorno de foco" classname="revocar.spec.ts" time="0.958">
+</testcase>
+<testcase name="Revocar accesos › carga conjunta de ambos planos" classname="revocar.spec.ts" time="2.358">
+</testcase>
+<testcase name="Revocar accesos › objeto del plano de control con nombre: nombre con el identificador debajo, también en el mensaje" classname="revocar.spec.ts" time="0.585">
+</testcase>
+<testcase name="Revocar accesos › pantalla estrecha: columnas visibles, alineadas y sin texto cortado" classname="revocar.spec.ts" time="0.899">
+</testcase>
+<testcase name="Revocar accesos › ancho de teléfono: filas tipo tarjeta alineadas y sin palabras partidas" classname="revocar.spec.ts" time="0.904">
+</testcase>
+</testsuite>
+<testsuite name="seleccion.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="7" failures="0" skipped="0" time="3.846" errors="0">
+<testcase name="Selección por nombres › pegar desde el portapapeles con el atajo valida cada nombre con su tipo" classname="seleccion.spec.ts" time="0.318">
+</testcase>
+<testcase name="Selección por nombres › pegar por el menú contextual crea fichas con su estado" classname="seleccion.spec.ts" time="0.354">
+</testcase>
+<testcase name="Selección por nombres › pegar nombres completos explorando cambia de modo, lo avisa y combina lo elegido" classname="seleccion.spec.ts" time="0.649">
+</testcase>
+<testcase name="Selección por nombres › una ficha con error se corrige en línea" classname="seleccion.spec.ts" time="0.497">
+</testcase>
+<testcase name="Selección por nombres › flujo N a M con principals mixtos y variantes de tablas hasta el reporte" classname="seleccion.spec.ts" time="0.922">
+</testcase>
+<testcase name="Selección por nombres › recorrido solo con teclado: elegir con casillas y quitar una ficha" classname="seleccion.spec.ts" time="0.383">
+</testcase>
+<testcase name="Selección por nombres › con más de 10 fichas cada área muestra 10 y se desplaza sin alargar la página" classname="seleccion.spec.ts" time="0.723">
+</testcase>
+</testsuite>
+<testsuite name="tema.spec.ts" timestamp="2026-12-08T02:45:41.066Z" hostname="chromium" tests="4" failures="0" skipped="0" time="1.028" errors="0">
+<testcase name="aplica el color primario del archivo de propiedades" classname="tema.spec.ts" time="0.254">
+</testcase>
+<testcase name="el encabezado muestra el logo o, en su defecto, el nombre de la aplicación" classname="tema.spec.ts" time="0.263">
+</testcase>
+<testcase name="las variables tipográficas incluyen el respaldo genérico" classname="tema.spec.ts" time="0.269">
+</testcase>
+<testcase name="el encabezado es opaco y no transparenta el contenido al desplazar" classname="tema.spec.ts" time="0.242">
+</testcase>
+</testsuite>
+</testsuites>

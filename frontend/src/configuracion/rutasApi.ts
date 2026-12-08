@@ -33,4 +33,11 @@ export const RUTAS_API = {
   busquedaObjetos: rutaRelativa(api.prefijo, api.ruta_busqueda_objetos),
   previsualizacion: rutaRelativa(api.prefijo, api.ruta_previsualizacion),
   confirmacion: rutaRelativa(api.prefijo, api.ruta_confirmacion),
+  // Revocar accesos (change fronted-mejorado-revocar).
+  inventario: rutaRelativa(api.prefijo, api.ruta_inventario),
+  objetosCandidatos: rutaRelativa(api.prefijo, api.ruta_objetos_candidatos),
+  resolucionObjetosSinTipo: rutaRelativa(api.prefijo, api.ruta_resolucion_objetos_sin_tipo),
+  clasificacionRevocacion: rutaRelativa(api.prefijo, api.ruta_clasificacion_revocacion),
+  confirmacionRevocacion: rutaRelativa(api.prefijo, api.ruta_confirmacion_revocacion),
+  reglasRevocacion: rutaRelativa(api.prefijo, api.ruta_reglas_revocacion),
 } as const;

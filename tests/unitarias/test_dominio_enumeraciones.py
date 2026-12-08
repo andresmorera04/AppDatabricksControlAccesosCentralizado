@@ -61,12 +61,17 @@ def TestMiembrosDePlano():
 
 
 def TestMiembrosDeEstadoItem():
-    """EstadoItem debe tener los tres estados del resultado por ítem (spec)."""
+    """EstadoItem debe tener los cuatro estados del resultado por ítem (spec).
+
+    `REVOCADO` lo añade el change `fronted-mejorado-revocar` (design.md D2).
+    """
     assert {miembro.name for miembro in EstadoItem} == {
         "OTORGADO",
+        "REVOCADO",
         "FALLIDO",
         "PRIVILEGIOS_INSUFICIENTES",
     }
     assert EstadoItem.OTORGADO.value == "otorgado"
+    assert EstadoItem.REVOCADO.value == "revocado"
     assert EstadoItem.FALLIDO.value == "fallido"
     assert EstadoItem.PRIVILEGIOS_INSUFICIENTES.value == "privilegios_insuficientes"

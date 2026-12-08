@@ -45,6 +45,8 @@ import {
   IconoValidando,
   IconoValido,
 } from "../componentes/Iconos";
+import { NombrePartible } from "../componentes/NombrePartible";
+import { SEPARADORES } from "../componentes/nombresPartibles";
 import { TEXTOS } from "../textos/es";
 import {
   agregarNombres,
@@ -166,7 +168,10 @@ export function SelectorInteligente({
 
   const visibles = useMemo(() => {
     const texto = textoBusqueda.toLowerCase();
-    const locales = texto ? opciones.filter((opcion) => opcion.etiqueta.toLowerCase().includes(texto)) : [...opciones];
+    // Coincide por la etiqueta o por el identificador (un objeto con nombre legible se busca por ambos).
+    const coincide = (opcion: ElementoSeleccionable) =>
+      opcion.etiqueta.toLowerCase().includes(texto) || opcion.identificador.toLowerCase().includes(texto);
+    const locales = texto ? opciones.filter(coincide) : [...opciones];
     if (!remotas || remotas.texto !== textoBusqueda) return locales;
     const presentes = new Set(locales.map(claveElemento));
     return [...locales, ...remotas.opciones.filter((opcion) => !presentes.has(claveElemento(opcion)))];
@@ -665,47 +670,56 @@ function FichaSeleccion({
       onFocus={alEnfocar}
       style={estilo}
     >
-      <span className={estilos.iconoEstado}>
-        <Icono />
+      {/* Texto a la izquierda (puede ocupar varias líneas); la × fija a la derecha. */}
+      <span className={estilos.contenidoFicha}>
+        <span className={estilos.iconoEstado}>
+          <Icono />
+        </span>
+        <span className={estilos.textoEstado}>{T.estados[ficha.estado]}</span>
+        {editando === ficha.id ? (
+          <input
+            type="text"
+            className={estilos.edicion}
+            defaultValue={ficha.texto}
+            aria-label={T.editarNombre(ficha.texto)}
+            onKeyDown={alPulsarEnEdicion}
+            autoFocus
+          />
+        ) : (
+          <span className={estilos.textoFicha}>
+            <NombrePartible texto={texto} separadores={SEPARADORES.ficha} />
+          </span>
+        )}
+        {detalle ? <span className={estilos.detalle}>{detalle}</span> : null}
+        {ficha.motivo && ficha.estado !== "valida" ? (
+          <span className={estilos.motivo}>
+            <NombrePartible texto={ficha.motivo} separadores={SEPARADORES.ficha} />
+          </span>
+        ) : null}
+        {ficha.estado === "error" && editando !== ficha.id ? (
+          <button type="button" className={estilos.icono} onClick={() => onEditar(ficha.id)} aria-label={T.editarNombre(ficha.texto)}>
+            <IconoEditar />
+          </button>
+        ) : null}
+        {ficha.estado === "no_verificable" ? (
+          <button type="button" className="boton-secundario" onClick={() => onReintentar(ficha.id)} aria-label={T.reintentarNombre(ficha.texto)}>
+            {T.reintentar}
+          </button>
+        ) : null}
+        {ficha.estado === "ambigua"
+          ? ficha.candidatos.map((candidato) => (
+              <button
+                key={claveElemento(candidato)}
+                type="button"
+                className="boton-secundario"
+                onClick={() => onElegir(ficha.id, candidato)}
+                aria-label={T.elegirCandidato(candidato.etiqueta)}
+              >
+                {candidato.etiqueta}
+              </button>
+            ))
+          : null}
       </span>
-      <span className={estilos.textoEstado}>{T.estados[ficha.estado]}</span>
-      {editando === ficha.id ? (
-        <input
-          type="text"
-          className={estilos.edicion}
-          defaultValue={ficha.texto}
-          aria-label={T.editarNombre(ficha.texto)}
-          onKeyDown={alPulsarEnEdicion}
-          autoFocus
-        />
-      ) : (
-        <span className={estilos.textoFicha}>{texto}</span>
-      )}
-      {detalle ? <span className={estilos.detalle}>{detalle}</span> : null}
-      {ficha.motivo && ficha.estado !== "valida" ? <span className={estilos.motivo}>{ficha.motivo}</span> : null}
-      {ficha.estado === "error" && editando !== ficha.id ? (
-        <button type="button" className={estilos.icono} onClick={() => onEditar(ficha.id)} aria-label={T.editarNombre(ficha.texto)}>
-          <IconoEditar />
-        </button>
-      ) : null}
-      {ficha.estado === "no_verificable" ? (
-        <button type="button" className="boton-secundario" onClick={() => onReintentar(ficha.id)} aria-label={T.reintentarNombre(ficha.texto)}>
-          {T.reintentar}
-        </button>
-      ) : null}
-      {ficha.estado === "ambigua"
-        ? ficha.candidatos.map((candidato) => (
-            <button
-              key={claveElemento(candidato)}
-              type="button"
-              className="boton-secundario"
-              onClick={() => onElegir(ficha.id, candidato)}
-              aria-label={T.elegirCandidato(candidato.etiqueta)}
-            >
-              {candidato.etiqueta}
-            </button>
-          ))
-        : null}
       <button type="button" className={estilos.icono} onClick={() => onQuitar(ficha.id)} aria-label={`${TEXTOS.seleccion.quitar} ${texto}`}>
         <IconoCerrar />
       </button>

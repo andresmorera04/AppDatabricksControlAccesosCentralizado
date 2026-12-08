@@ -1,0 +1,424 @@
+{
+  "perfil": "andresAzureDev",
+  "casos": {
+    "item_datos_externo": {
+      "linea": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "desarrollo_regional"
+        },
+        "privilegio": "SELECT",
+        "objeto": {
+          "tipo": "tabla_delta",
+          "identificador": "control_dev.revocar_ejec_da4ff53d_item_datos.t_item"
+        },
+        "estado": "revocado",
+        "detalle": null,
+        "motivo": null,
+        "es_propio": false,
+        "origen": "externo",
+        "identidad_ejecucion": "llamante",
+        "ya_no_vigente": false
+      },
+      "evento": {
+        "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "accion": "procesar_lote_revocacion",
+        "operacion": "revocar",
+        "principal": "desarrollo_regional",
+        "tipo_principal": "grupo",
+        "objeto": "control_dev.revocar_ejec_da4ff53d_item_datos.t_item",
+        "tipo_objeto": "tabla_delta",
+        "privilegio": "SELECT",
+        "identidad_ejecucion": "llamante",
+        "origen_privilegio": "externo",
+        "resultado": "revocado",
+        "detalle": "desarrollo_regional - SELECT - control_dev.revocar_ejec_da4ff53d_item_datos.t_item - revocado"
+      }
+    },
+    "item_control_externo": {
+      "linea": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "desarrollo_regional"
+        },
+        "privilegio": "CAN_USE",
+        "objeto": {
+          "tipo": "sql_warehouse",
+          "identificador": "20db986a31e1b7a8"
+        },
+        "estado": "revocado",
+        "detalle": null,
+        "motivo": null,
+        "es_propio": false,
+        "origen": "externo",
+        "identidad_ejecucion": "app",
+        "ya_no_vigente": false
+      },
+      "evento": {
+        "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "accion": "procesar_lote_revocacion",
+        "operacion": "revocar",
+        "principal": "desarrollo_regional",
+        "tipo_principal": "grupo",
+        "objeto": "20db986a31e1b7a8",
+        "tipo_objeto": "sql_warehouse",
+        "privilegio": "CAN_USE",
+        "identidad_ejecucion": "app",
+        "origen_privilegio": "externo",
+        "resultado": "revocado",
+        "detalle": "desarrollo_regional - CAN_USE - 20db986a31e1b7a8 - revocado"
+      }
+    },
+    "lote_datos_control": {
+      "confirmacion": {
+        "lineas": [
+          {
+            "principal": {
+              "tipo": "grupo",
+              "identificador": "desarrollo_regional"
+            },
+            "privilegio": "SELECT",
+            "objeto": {
+              "tipo": "tabla_delta",
+              "identificador": "control_dev.revocar_ejec_da4ff53d_lote.t_uno"
+            },
+            "estado": "revocado",
+            "detalle": null,
+            "motivo": null,
+            "es_propio": false,
+            "origen": "externo",
+            "identidad_ejecucion": "llamante",
+            "ya_no_vigente": false
+          },
+          {
+            "principal": {
+              "tipo": "service_principal",
+              "identificador": "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+            },
+            "privilegio": "MODIFY",
+            "objeto": {
+              "tipo": "tabla_delta",
+              "identificador": "control_dev.revocar_ejec_da4ff53d_lote.t_dos"
+            },
+            "estado": "revocado",
+            "detalle": null,
+            "motivo": null,
+            "es_propio": false,
+            "origen": "externo",
+            "identidad_ejecucion": "llamante",
+            "ya_no_vigente": false
+          },
+          {
+            "principal": {
+              "tipo": "grupo",
+              "identificador": "desarrollo_regional"
+            },
+            "privilegio": "CAN_USE",
+            "objeto": {
+              "tipo": "sql_warehouse",
+              "identificador": "20db986a31e1b7a8"
+            },
+            "estado": "revocado",
+            "detalle": null,
+            "motivo": null,
+            "es_propio": false,
+            "origen": "externo",
+            "identidad_ejecucion": "app",
+            "ya_no_vigente": false
+          }
+        ],
+        "totales": {
+          "revocado": 3,
+          "fallido": 0,
+          "privilegios_insuficientes": 0
+        },
+        "ya_no_vigentes": 0
+      },
+      "eventos": [
+        {
+          "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "accion": "procesar_lote_revocacion",
+          "operacion": "revocar",
+          "principal": "desarrollo_regional",
+          "tipo_principal": "grupo",
+          "objeto": "control_dev.revocar_ejec_da4ff53d_lote.t_uno",
+          "tipo_objeto": "tabla_delta",
+          "privilegio": "SELECT",
+          "identidad_ejecucion": "llamante",
+          "origen_privilegio": "externo",
+          "resultado": "revocado",
+          "detalle": "desarrollo_regional - SELECT - control_dev.revocar_ejec_da4ff53d_lote.t_uno - revocado"
+        },
+        {
+          "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "accion": "procesar_lote_revocacion",
+          "operacion": "revocar",
+          "principal": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "tipo_principal": "service_principal",
+          "objeto": "control_dev.revocar_ejec_da4ff53d_lote.t_dos",
+          "tipo_objeto": "tabla_delta",
+          "privilegio": "MODIFY",
+          "identidad_ejecucion": "llamante",
+          "origen_privilegio": "externo",
+          "resultado": "revocado",
+          "detalle": "2044d2f2-305f-4b14-8563-bc0cb097bd24 - MODIFY - control_dev.revocar_ejec_da4ff53d_lote.t_dos - revocado"
+        },
+        {
+          "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "accion": "procesar_lote_revocacion",
+          "operacion": "revocar",
+          "principal": "desarrollo_regional",
+          "tipo_principal": "grupo",
+          "objeto": "20db986a31e1b7a8",
+          "tipo_objeto": "sql_warehouse",
+          "privilegio": "CAN_USE",
+          "identidad_ejecucion": "app",
+          "origen_privilegio": "externo",
+          "resultado": "revocado",
+          "detalle": "desarrollo_regional - CAN_USE - 20db986a31e1b7a8 - revocado"
+        }
+      ],
+      "consolidados": [
+        {
+          "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "accion": "procesar_lote_revocacion",
+          "operacion": "revocar",
+          "principal": null,
+          "tipo_principal": null,
+          "objeto": null,
+          "tipo_objeto": null,
+          "privilegio": null,
+          "identidad_ejecucion": null,
+          "origen_privilegio": null,
+          "resultado": "revocado",
+          "detalle": "3 ítem(s) procesado(s): revocado=3, fallido=0, privilegios_insuficientes=0"
+        }
+      ]
+    },
+    "otorgado_por_la_app": {
+      "evento_otorgar": {
+        "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "accion": "procesar_solicitud_grant",
+        "operacion": "otorgar",
+        "principal": "desarrollo_regional",
+        "tipo_principal": "grupo",
+        "objeto": "control_dev.revocar_ejec_da4ff53d_app.t_app",
+        "tipo_objeto": "tabla_delta",
+        "privilegio": "SELECT",
+        "identidad_ejecucion": "llamante",
+        "origen_privilegio": null,
+        "resultado": "otorgado",
+        "detalle": "desarrollo_regional - SELECT - control_dev.revocar_ejec_da4ff53d_app.t_app - otorgado | ejecución: credencial del llamante"
+      },
+      "linea": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "desarrollo_regional"
+        },
+        "privilegio": "SELECT",
+        "objeto": {
+          "tipo": "tabla_delta",
+          "identificador": "control_dev.revocar_ejec_da4ff53d_app.t_app"
+        },
+        "estado": "revocado",
+        "detalle": null,
+        "motivo": null,
+        "es_propio": false,
+        "origen": "app",
+        "identidad_ejecucion": "llamante",
+        "ya_no_vigente": false
+      },
+      "evento": {
+        "usuario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "accion": "procesar_lote_revocacion",
+        "operacion": "revocar",
+        "principal": "desarrollo_regional",
+        "tipo_principal": "grupo",
+        "objeto": "control_dev.revocar_ejec_da4ff53d_app.t_app",
+        "tipo_objeto": "tabla_delta",
+        "privilegio": "SELECT",
+        "identidad_ejecucion": "llamante",
+        "origen_privilegio": "app",
+        "resultado": "revocado",
+        "detalle": "desarrollo_regional - SELECT - control_dev.revocar_ejec_da4ff53d_app.t_app - revocado"
+      }
+    },
+    "propietario_revoca": {
+      "linea": {
+        "principal": {
+          "tipo": "grupo",
+          "identificador": "desarrollo_regional"
+        },
+        "privilegio": "SELECT",
+        "objeto": {
+          "tipo": "tabla_delta",
+          "identificador": "control_dev.revocar_ejec_da4ff53d_propietario.t_del_sp"
+        },
+        "estado": "revocado",
+        "detalle": null,
+        "motivo": null,
+        "es_propio": false,
+        "origen": "externo",
+        "identidad_ejecucion": "llamante",
+        "ya_no_vigente": false
+      },
+      "evento": {
+        "usuario": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+        "accion": "procesar_lote_revocacion",
+        "operacion": "revocar",
+        "principal": "desarrollo_regional",
+        "tipo_principal": "grupo",
+        "objeto": "control_dev.revocar_ejec_da4ff53d_propietario.t_del_sp",
+        "tipo_objeto": "tabla_delta",
+        "privilegio": "SELECT",
+        "identidad_ejecucion": "llamante",
+        "origen_privilegio": "externo",
+        "resultado": "revocado",
+        "detalle": "desarrollo_regional - SELECT - control_dev.revocar_ejec_da4ff53d_propietario.t_del_sp - revocado"
+      }
+    },
+    "sin_autoridad_control": {
+      "clasificacion": {
+        "id_confirmacion": null,
+        "items": [
+          {
+            "principal": {
+              "tipo": "grupo",
+              "identificador": "desarrollo_regional"
+            },
+            "privilegio": "CAN_USE",
+            "objeto": {
+              "tipo": "sql_warehouse",
+              "identificador": "20db986a31e1b7a8"
+            },
+            "ejecutable": false,
+            "motivo": "sin_autoridad",
+            "detalle": "Privilegios insuficientes: el llamante no puede revocar CAN_USE sobre sql_warehouse '20db986a31e1b7a8' (plano control) porque no tiene nivel de administración (CAN_MANAGE o IS_OWNER) sobre el objeto, ni directo ni heredado, y no es miembro del grupo de administradores del workspace 'admins'; la autoridad sobre este objeto exige administrar el workspace o el propio objeto.",
+            "es_propio": false
+          }
+        ],
+        "totales": {
+          "ejecutables": 0,
+          "bloqueados": 1
+        }
+      },
+      "confirmacion_forzada": {
+        "codigo": "confirmacion_no_vigente",
+        "mensaje": "La confirmación ya no está vigente: se usó, caducó, cambió el conjunto de privilegios o la aplicación se reinició. Vuelva a retirar los privilegios."
+      }
+    },
+    "sin_autoridad_datos": {
+      "clasificacion_propio": {
+        "id_confirmacion": "OKeUNdFQEpPw8dt-zcbg7IxGzlgghe76sOcuPrzxgZk",
+        "items": [
+          {
+            "principal": {
+              "tipo": "service_principal",
+              "identificador": "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+            },
+            "privilegio": "SELECT",
+            "objeto": {
+              "tipo": "tabla_delta",
+              "identificador": "control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena"
+            },
+            "ejecutable": true,
+            "motivo": null,
+            "detalle": null,
+            "es_propio": true
+          }
+        ],
+        "totales": {
+          "ejecutables": 1,
+          "bloqueados": 0
+        }
+      },
+      "confirmacion_propio": {
+        "lineas": [
+          {
+            "principal": {
+              "tipo": "service_principal",
+              "identificador": "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+            },
+            "privilegio": "SELECT",
+            "objeto": {
+              "tipo": "tabla_delta",
+              "identificador": "control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena"
+            },
+            "estado": "privilegios_insuficientes",
+            "detalle": "El ejecutor no tiene privilegios para otorgar o revocar SELECT sobre tabla_delta 'control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena' (permiso denegado). Motivo reportado por Unity Catalog: PERMISSION_DENIED: Principal 'SP-PruebasGenerales' does not have MANAGE on Table 'control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena'.",
+            "motivo": null,
+            "es_propio": true,
+            "origen": "externo",
+            "identidad_ejecucion": "llamante",
+            "ya_no_vigente": false
+          }
+        ],
+        "totales": {
+          "revocado": 0,
+          "fallido": 0,
+          "privilegios_insuficientes": 1
+        },
+        "ya_no_vigentes": 0
+      },
+      "clasificacion_ajeno": {
+        "id_confirmacion": null,
+        "items": [
+          {
+            "principal": {
+              "tipo": "grupo",
+              "identificador": "desarrollo_regional"
+            },
+            "privilegio": "SELECT",
+            "objeto": {
+              "tipo": "tabla_delta",
+              "identificador": "control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena"
+            },
+            "ejecutable": false,
+            "motivo": "sin_autoridad",
+            "detalle": "el llamante no tiene autoridad para revocar SELECT de 'desarrollo_regional' sobre tabla_delta 'control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena': para revocar privilegios de otros principals hay que ser propietario del objeto o de su esquema o catálogo, tener MANAGE sobre él o administrar el metastore. No se modificó nada",
+            "es_propio": false
+          }
+        ],
+        "totales": {
+          "ejecutables": 0,
+          "bloqueados": 1
+        }
+      },
+      "eventos": [
+        {
+          "usuario": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "accion": "procesar_lote_revocacion",
+          "operacion": "revocar",
+          "principal": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "tipo_principal": "service_principal",
+          "objeto": "control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena",
+          "tipo_objeto": "tabla_delta",
+          "privilegio": "SELECT",
+          "identidad_ejecucion": "llamante",
+          "origen_privilegio": "externo",
+          "resultado": "privilegios_insuficientes",
+          "detalle": "2044d2f2-305f-4b14-8563-bc0cb097bd24 - SELECT - control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena - privilegios_insuficientes | motivo: El ejecutor no tiene privilegios para otorgar o revocar SELECT sobre tabla_delta control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena (permiso denegado). Motivo reportado por Unity Catalog: PERMISSION_DENIED: Principal SP-PruebasGenerales does not have MANAGE on Table control_dev.revocar_ejec_da4ff53d_sin_autoridad.t_ajena."
+        }
+      ]
+    },
+    "hallazgo_motivo_datos": {
+      "principal": {
+        "tipo": "grupo",
+        "identificador": "desarrollo_regional"
+      },
+      "privilegio": "SELECT",
+      "objeto": {
+        "tipo": "tabla_delta",
+        "identificador": "control_dev.revocar_ejec_da4ff53d_motivo_datos.t_ajena"
+      },
+      "ejecutable": false,
+      "motivo": "sin_autoridad",
+      "detalle": "el llamante no tiene autoridad para revocar SELECT de 'desarrollo_regional' sobre tabla_delta 'control_dev.revocar_ejec_da4ff53d_motivo_datos.t_ajena': para revocar privilegios de otros principals hay que ser propietario del objeto o de su esquema o catálogo, tener MANAGE sobre él o administrar el metastore. No se modificó nada",
+      "es_propio": false
+    },
+    "hallazgo_motivo_control": "Privilegios insuficientes: el llamante no puede revocar CAN_USE sobre sql_warehouse '20db986a31e1b7a8' (plano control) porque no tiene nivel de administración (CAN_MANAGE o IS_OWNER) sobre el objeto, ni directo ni heredado, y no es miembro del grupo de administradores del workspace 'admins'; la autoridad sobre este objeto exige administrar el workspace o el propio objeto."
+  },
+  "estado_residual": {
+    "esquemas_restantes": []
+  }
+}

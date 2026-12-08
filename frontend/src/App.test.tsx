@@ -71,6 +71,15 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { level: 1, name: TEXTOS.funciones.otorgar.nombre })).toBeInTheDocument();
   });
 
+  it("la dirección de Revocar accesos muestra la pantalla de revocación (fronted-mejorado-revocar)", async () => {
+    window.location.hash = "#/revocar";
+    vi.stubGlobal("fetch", servidor({ "api/sesion": [200, SESION], "api/marca": [200, TEMA] }));
+
+    renderizar();
+
+    expect(await screen.findByRole("heading", { level: 1, name: TEXTOS.funciones.revocar.nombre })).toBeInTheDocument();
+  });
+
   it("una dirección desconocida muestra un aviso con vuelta al inicio", async () => {
     window.location.hash = "#/no-existe";
     vi.stubGlobal("fetch", servidor({ "api/sesion": [200, SESION], "api/marca": [200, TEMA] }));

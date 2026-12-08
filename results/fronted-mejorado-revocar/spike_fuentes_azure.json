@@ -1,0 +1,734 @@
+{
+  "perfil": "andresAzureDev",
+  "notas": [],
+  "vistas_privilegios": {
+    "catalogo": {
+      "vista": "catalog_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "catalog_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "7"
+        ]
+      ]
+    },
+    "esquema": {
+      "vista": "schema_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "catalog_name",
+        "schema_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "60"
+        ]
+      ]
+    },
+    "tablas_vistas": {
+      "vista": "table_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "table_catalog",
+        "table_schema",
+        "table_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "237"
+        ]
+      ]
+    },
+    "volumen": {
+      "vista": "volume_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "volume_catalog",
+        "volume_schema",
+        "volume_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "3"
+        ]
+      ]
+    },
+    "external_location": {
+      "vista": "external_location_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "external_location_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "0"
+        ]
+      ]
+    },
+    "connection": {
+      "vista": "connection_privileges",
+      "existe": true,
+      "columnas": [
+        "grantor",
+        "grantee",
+        "connection_name",
+        "privilege_type",
+        "is_grantable",
+        "inherited_from"
+      ],
+      "consultable_administrador_workspace": true,
+      "consultable_no_administrador": [
+        [
+          "0"
+        ]
+      ]
+    },
+    "modelo_ml": {
+      "vista": null,
+      "existe": false
+    }
+  },
+  "vistas_privilegios_existentes": [
+    "catalog_privileges",
+    "connection_privileges",
+    "credential_privileges",
+    "external_location_privileges",
+    "metastore_privileges",
+    "routine_privileges",
+    "schema_privileges",
+    "share_recipient_privileges",
+    "storage_credential_privileges",
+    "table_privileges",
+    "volume_privileges"
+  ],
+  "formato_beneficiario": {
+    "usuario_como_otorgante": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+    "filas_vista_tabla": [
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+        "ALL_PRIVILEGES",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+        "MANAGE",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "andres_morera04@hotmail.com",
+        "SELECT",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "APPLY_TAG",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "MANAGE",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "MODIFY",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "REFRESH",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "SELECT",
+        "NONE"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "desarrollo_regional",
+        "SELECT",
+        "CATALOG"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "e59aa9cf-ddf5-453a-9abf-98c3b72ab01c",
+        "MODIFY",
+        "NONE"
+      ],
+      [
+        "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+        "e59aa9cf-ddf5-453a-9abf-98c3b72ab01c",
+        "SELECT",
+        "SCHEMA"
+      ]
+    ],
+    "filas_show_grants": [
+      [
+        "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+        "ALL PRIVILEGES",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+        "MANAGE",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "e59aa9cf-ddf5-453a-9abf-98c3b72ab01c",
+        "MODIFY",
+        "TABLE",
+        "control_dev.revocar_spike_df4b040f_formato.t_formato"
+      ],
+      [
+        "e59aa9cf-ddf5-453a-9abf-98c3b72ab01c",
+        "SELECT",
+        "SCHEMA",
+        "control_dev.revocar_spike_df4b040f_formato"
+      ],
+      [
+        "desarrollo_regional",
+        "MANAGE",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "desarrollo_regional",
+        "SELECT",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "desarrollo_regional",
+        "SELECT",
+        "TABLE",
+        "control_dev.revocar_spike_df4b040f_formato.t_formato"
+      ],
+      [
+        "desarrollo_regional",
+        "REFRESH",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "desarrollo_regional",
+        "MODIFY",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "desarrollo_regional",
+        "APPLY TAG",
+        "CATALOG",
+        "control_dev"
+      ],
+      [
+        "andres_morera04@hotmail.com",
+        "SELECT",
+        "CATALOG",
+        "control_dev"
+      ]
+    ],
+    "columnas_show_grants": [
+      "Principal",
+      "ActionType",
+      "ObjectType",
+      "ObjectKey"
+    ]
+  },
+  "criterio_directo": {
+    "vistas_system": "inherited_from = 'NONE'",
+    "show_grants": "objeto_de_la_fila_igual_al_consultado"
+  },
+  "plano_control": {
+    "sql/warehouses": {
+      "segundos_lectura": 0.494,
+      "entradas": [
+        {
+          "principal": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "nivel": "CAN_USE",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "nivel": "IS_OWNER",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/sql/warehouses/"
+          ]
+        }
+      ]
+    },
+    "serverless-compute": {
+      "segundos_lectura": 0.474,
+      "entradas": [
+        {
+          "principal": "users",
+          "nivel": "CAN_USE",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/serverless-compute"
+          ]
+        }
+      ]
+    },
+    "apps": {
+      "segundos_lectura": 0.518,
+      "entradas": [
+        {
+          "principal": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "nivel": "CAN_MANAGE",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": true,
+          "inherited_from_object": [
+            "/apps"
+          ]
+        }
+      ]
+    },
+    "authorization/tokens": {
+      "segundos_lectura": 0.473,
+      "entradas": [
+        {
+          "principal": "admins",
+          "nivel": "CAN_MANAGE",
+          "inherited": false,
+          "inherited_from_object": null
+        },
+        {
+          "principal": "desarrollo_regional",
+          "nivel": "CAN_USE",
+          "inherited": false,
+          "inherited_from_object": null
+        }
+      ]
+    }
+  },
+  "propietario_metastore": {
+    "propietario": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+    "vias": {
+      "sql_vista_metastores_usuario": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+        ]
+      ],
+      "sql_pertenencia_grupo_usuario": [
+        [
+          "false",
+          "true"
+        ]
+      ],
+      "sdk_resumen_identidad_perfil": {
+        "owner": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+      },
+      "sql_vista_metastores_sp_restringido": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+        ]
+      ],
+      "sdk_resumen_sp_restringido": {
+        "owner": "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+      }
+    }
+  },
+  "alcance_por_condicion": {
+    "otorgamiento_del_sp_en_a": [],
+    "otorgamiento_del_sp_en_a2": [],
+    "a_solo_otorgante": {
+      "vista_system_administrador": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "desarrollo_regional",
+          "MODIFY",
+          "NONE"
+        ],
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [],
+      "show_grants_sp": {
+        "error": "PERMISSION_DENIED: Principal 'SP-PruebasGenerales' does not have SELECT on Table 'control_dev.revocar_spike_df4b040f_alcance.t_otorgante'."
+      }
+    },
+    "a2_otorgante_con_select": {
+      "vista_system_administrador": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "SELECT",
+          "NONE"
+        ],
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "desarrollo_regional",
+          "MODIFY",
+          "NONE"
+        ],
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "SELECT",
+          "TABLE",
+          "control_dev.revocar_spike_df4b040f_alcance.t_otorgante_select"
+        ]
+      ]
+    },
+    "b_propietario_objeto": {
+      "vista_system_administrador": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "ALL PRIVILEGES",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "TABLE",
+          "control_dev.revocar_spike_df4b040f_alcance.t_propietario"
+        ],
+        [
+          "desarrollo_regional",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "REFRESH",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "MODIFY",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "APPLY TAG",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "andres_morera04@hotmail.com",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ]
+      ]
+    },
+    "c_propietario_contenedor": {
+      "vista_system_administrador": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "ALL PRIVILEGES",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "REFRESH",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "TABLE",
+          "control_dev.revocar_spike_df4b040f_alcance_contenedor.t_contenedor"
+        ],
+        [
+          "desarrollo_regional",
+          "MODIFY",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "APPLY TAG",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "andres_morera04@hotmail.com",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ]
+      ]
+    },
+    "d_manage": {
+      "vista_system_administrador": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "MANAGE",
+          "NONE"
+        ],
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "MANAGE",
+          "NONE"
+        ],
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "show_grants_sp": [
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "ALL PRIVILEGES",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "1d021f39-56d4-4fba-8f9f-380b3b83296c",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+          "MANAGE",
+          "TABLE",
+          "control_dev.revocar_spike_df4b040f_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "MANAGE",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "REFRESH",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "SELECT",
+          "TABLE",
+          "control_dev.revocar_spike_df4b040f_alcance.t_manage"
+        ],
+        [
+          "desarrollo_regional",
+          "MODIFY",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "desarrollo_regional",
+          "APPLY TAG",
+          "CATALOG",
+          "control_dev"
+        ],
+        [
+          "andres_morera04@hotmail.com",
+          "SELECT",
+          "CATALOG",
+          "control_dev"
+        ]
+      ]
+    },
+    "e_sin_condicion": {
+      "vista_system_administrador": [
+        [
+          "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com",
+          "desarrollo_regional",
+          "SELECT",
+          "NONE"
+        ]
+      ],
+      "vista_system_sp": [],
+      "show_grants_sp": {
+        "error": "PERMISSION_DENIED: Principal 'SP-PruebasGenerales' does not have SELECT on Table 'control_dev.revocar_spike_df4b040f_alcance.t_ajena'."
+      }
+    }
+  },
+  "rol_administrador_cuenta": {
+    "roles": null,
+    "entitlements": [
+      "allow-cluster-create",
+      "allow-instance-pool-create"
+    ],
+    "grupos": [
+      "users-clone-2026-08-03-1604-UTC (created by Databricks)",
+      "users",
+      "admins"
+    ],
+    "nota": "Informativo: la regla de alcance no depende del rol de administrador de la cuenta."
+  },
+  "costo_consulta_por_objeto": {
+    "objetos": 30,
+    "segundos_total_secuencial": 23.3,
+    "segundos_mediana_por_objeto": 0.751,
+    "segundos_maximo_por_objeto": 1.29,
+    "segundos_una_consulta_vista_system": 1.07,
+    "nota": "Medido por la Statement Execution API desde el CLI (incluye el transporte del CLI)."
+  },
+  "estado_residual": {
+    "esquemas_restantes": []
+  }
+}

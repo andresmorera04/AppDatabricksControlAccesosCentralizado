@@ -5,11 +5,13 @@
   min-width: 0;
 }
 
+/* Mismo alto con y sin el botón de actualizar: los campos vecinos quedan alineados. */
 .cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-2);
+  min-height: 1.75rem;
 }
 
 .etiqueta {
@@ -133,22 +135,38 @@
   list-style: none;
 }
 
+/*
+ * Ficha: dos columnas, el texto a la izquierda y la × fija a la derecha,
+ * centrada en vertical. El radio equivale a media altura de una ficha de una
+ * línea: con una línea parece una píldora y con varias, un rectángulo de
+ * esquinas redondeadas.
+ */
 .ficha {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--espacio-1);
+  column-gap: var(--espacio-2);
   max-width: 100%;
   padding: var(--espacio-1) var(--espacio-1) var(--espacio-1) var(--espacio-3);
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-grande);
   background: var(--color-acento);
   color: var(--color-acento-sobre);
   font-size: var(--tamano-texto-pequeno);
 }
 
-.textoFicha {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.contenidoFicha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-2);
+  min-width: 0;
+}
+
+/* El nombre se parte solo por sus separadores; como último recurso, dentro de la ficha. */
+.contenidoFicha > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 
@@ -223,7 +241,6 @@
 }
 
 .ficha {
-  flex-wrap: wrap;
   border: var(--grosor-borde) solid transparent;
 }
 

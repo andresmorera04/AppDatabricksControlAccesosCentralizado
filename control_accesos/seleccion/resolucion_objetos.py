@@ -191,6 +191,10 @@ class ResolutorObjetos:
     # Validaciones de la operación.
     # ------------------------------------------------------------------ #
 
+    def ValidarMaximo(self, nombres):
+        """Rechaza la operación si los nombres distintos superan el máximo (uso externo)."""
+        self._ValidarMaximo(nombres)
+
     def _ValidarMaximo(self, nombres):
         """Rechaza la operación si los nombres distintos superan el máximo."""
         cantidad = len({nombre.strip().casefold() for nombre in nombres})

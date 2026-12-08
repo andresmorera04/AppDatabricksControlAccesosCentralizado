@@ -24,13 +24,12 @@ fila sobre el DataFrame.
 
 import sys
 from dataclasses import asdict, is_dataclass
-from datetime import datetime
 
 from control_accesos.bitacora.constructores import (
     ConstruirRegistroError,
     MARCA_TRAZA_NO_DISPONIBLE,
 )
-from control_accesos.bitacora.modelos import EventoBitacora
+from control_accesos.bitacora.modelos import AhoraUtc, EventoBitacora
 from control_accesos.persistencia.capa_persistencia import CapaPersistencia
 from control_accesos.persistencia.ddl import (
     DEFINICION_BITACORA_ERRORES,
@@ -222,6 +221,14 @@ class BitacoraEventos(EscritorBitacora):
         detalle=None,
         resultado=None,
         marca_tiempo=None,
+        operacion=None,
+        principal=None,
+        tipo_principal=None,
+        objeto=None,
+        tipo_objeto=None,
+        privilegio=None,
+        identidad_ejecucion=None,
+        origen_privilegio=None,
     ):
         """Construye y registra un evento de la aplicación.
 
@@ -245,7 +252,15 @@ class BitacoraEventos(EscritorBitacora):
             usuario=usuario,
             detalle=detalle,
             resultado=resultado,
-            marca_tiempo=marca_tiempo or datetime.now(),
+            marca_tiempo=marca_tiempo or AhoraUtc(),
+            operacion=operacion,
+            principal=principal,
+            tipo_principal=tipo_principal,
+            objeto=objeto,
+            tipo_objeto=tipo_objeto,
+            privilegio=privilegio,
+            identidad_ejecucion=identidad_ejecucion,
+            origen_privilegio=origen_privilegio,
         )
         self.RegistrarLote((evento,))
         return evento

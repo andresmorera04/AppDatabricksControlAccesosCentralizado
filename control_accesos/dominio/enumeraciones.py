@@ -94,14 +94,34 @@ class Plano(Enum):
 class EstadoItem(Enum):
     """Estados finales del resultado por ítem de grant (spec `grant-domain-model`).
 
-    - OTORGADO: el privilegio se concedió y se verificó.
+    - OTORGADO: el privilegio se concedió y se verificó (solo otorgamientos).
+    - REVOCADO: el privilegio se retiró y se verificó que dejó de estar vigente
+      (solo revocaciones; change `fronted-mejorado-revocar`, design.md D2).
     - FALLIDO: la ejecución o la verificación falló por otra causa.
-    - PRIVILEGIOS_INSUFICIENTES: el ejecutor no tiene privilegios para otorgarlo.
+    - PRIVILEGIOS_INSUFICIENTES: el ejecutor no tiene privilegios para la
+      operación.
     """
 
     OTORGADO = "otorgado"
+    REVOCADO = "revocado"
     FALLIDO = "fallido"
     PRIVILEGIOS_INSUFICIENTES = "privilegios_insuficientes"
+
+
+# Estados finales que puede producir cada operación (change
+# `fronted-mejorado-revocar`, design.md D2): los agregados por estado de un
+# otorgamiento nunca muestran `revocado`, y los de una revocación nunca
+# `otorgado`. El orden es el de presentación.
+ESTADOS_OTORGAMIENTO = (
+    EstadoItem.OTORGADO,
+    EstadoItem.FALLIDO,
+    EstadoItem.PRIVILEGIOS_INSUFICIENTES,
+)
+ESTADOS_REVOCACION = (
+    EstadoItem.REVOCADO,
+    EstadoItem.FALLIDO,
+    EstadoItem.PRIVILEGIOS_INSUFICIENTES,
+)
 
 
 def ListarValoresDeEnumeracion(enumeracion):

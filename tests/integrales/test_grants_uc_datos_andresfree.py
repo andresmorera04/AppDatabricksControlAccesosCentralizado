@@ -199,7 +199,7 @@ def TestOtorgaVerificaYRevocaCadaTipoDeObjeto(entorno):
         )
 
         resultado_revocar = canal.Revocar(item)
-        assert resultado_revocar.estado is EstadoItem.OTORGADO
+        assert resultado_revocar.estado is EstadoItem.REVOCADO
         assert not TieneGrant(canal, fixture, beneficiario), (
             f"Tras revocar, el privilegio no debe figurar en SHOW GRANT de "
             f"{tipo.value} '{fixture.calificado}'"
@@ -340,7 +340,7 @@ def TestVerticalSliceDePuntaAPunta(entorno):
     assert TieneGrant(canal, tabla, destinatario, "SELECT")
 
     # 4) Sin estado residual: se revoca la concesión del slice y la del llamante.
-    assert canal.Revocar(Item(destinatario)).estado is EstadoItem.OTORGADO
+    assert canal.Revocar(Item(destinatario)).estado is EstadoItem.REVOCADO
     assert not TieneGrant(canal, tabla, destinatario, "SELECT")
 
 

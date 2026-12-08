@@ -102,6 +102,26 @@ class DefinicionTabla:
     claves_primarias: tuple = ()
 
 
+# Columnas estructuradas de los eventos de otorgamiento y revocación (change
+# `fronted-mejorado-revocar`, design.md D5). Son anulables: los eventos que no
+# son de un ítem (y los registrados antes de existir) las dejan sin valor. Se
+# añaden a una tabla existente con la evolución idempotente de columnas.
+COLUMNAS_ESTRUCTURADAS_BITACORA_EVENTOS = (
+    # `otorgar` o `revocar`.
+    Columna("operacion", "STRING", nullable=True),
+    # Beneficiario del privilegio: identificador y tipo del principal.
+    Columna("principal", "STRING", nullable=True),
+    Columna("tipo_principal", "STRING", nullable=True),
+    # Objeto con su nombre completo y su tipo real.
+    Columna("objeto", "STRING", nullable=True),
+    Columna("tipo_objeto", "STRING", nullable=True),
+    Columna("privilegio", "STRING", nullable=True),
+    # `llamante` o `app`: con qué identidad se ejecutó el cambio.
+    Columna("identidad_ejecucion", "STRING", nullable=True),
+    # Solo en revocaciones: `app` o `externo`.
+    Columna("origen_privilegio", "STRING", nullable=True),
+)
+
 # Bitácora de eventos generales: registra toda la actividad de la aplicación
 # con el usuario que provoca cada evento (identidad OBO cuando exista, vacío
 # explícito mientras tanto). Ver spec `audit-logging` y design.md D6.
@@ -114,6 +134,7 @@ DEFINICION_BITACORA_EVENTOS = DefinicionTabla(
         Columna("accion", "STRING", nullable=False),
         Columna("detalle", "STRING", nullable=True),
         Columna("resultado", "STRING", nullable=True),
+        *COLUMNAS_ESTRUCTURADAS_BITACORA_EVENTOS,
     ),
     cluster_por=("marca_tiempo",),
     comentario=(
@@ -149,6 +170,38 @@ DEFINICIONES_TABLAS_APLICACION = (
     DEFINICION_BITACORA_EVENTOS,
     DEFINICION_BITACORA_ERRORES,
 )
+
+
+# Prefijo de las filas de sección de `DESCRIBE TABLE` (clustering, particiones),
+# que no son columnas.
+PREFIJO_SECCION_DESCRIBE = "#"
+
+
+def NombresDeColumnasDescritas(resultado):
+    """Extrae los nombres de columna del resultado de `DESCRIBE TABLE`.
+
+    Admite el resultado de una sesión Spark (DataFrame con `collect`) y el de
+    la Statement Execution API (lista de filas de texto). Las columnas son las
+    filas iniciales; la primera fila vacía o de sección (`# ...`) cierra la
+    lista.
+
+    Args:
+        resultado: DataFrame, lista de filas o None.
+
+    Returns:
+        tuple[str, ...]: nombres de columna en orden; vacío si no hay datos.
+    """
+    if resultado is None:
+        return ()
+    filas = resultado.collect() if hasattr(resultado, "collect") else resultado
+    nombres = []
+    for fila in filas:
+        valor = fila[0] if len(fila) else None
+        texto = "" if valor is None else str(valor).strip()
+        if not texto or texto.startswith(PREFIJO_SECCION_DESCRIBE):
+            break
+        nombres.append(texto)
+    return tuple(nombres)
 
 
 class ConstructorDdl:
@@ -264,4 +317,54 @@ class ConstructorDdl:
             f"COMMENT '{definicion.comentario}'\n"
             f"CLUSTER BY ({cluster_por})\n"
             f"TBLPROPERTIES ({propiedades})"
+        )
+
+    def DdlDescribirTabla(self, definicion):
+        """Genera el `DESCRIBE TABLE` de una tabla (lectura de sus columnas).
+
+        Args:
+            definicion (DefinicionTabla): tabla a describir.
+
+        Returns:
+            str: sentencia de solo lectura.
+        """
+        return f"DESCRIBE TABLE {self.NombreTablaCalificado(definicion)}"
+
+    def DdlAgregarColumnas(self, definicion, columnas_existentes):
+        """Genera el `ALTER TABLE ... ADD COLUMNS` de las columnas que faltan.
+
+        Change `fronted-mejorado-revocar` (delta de `app-persistence`): la
+        evolución es idempotente porque solo se emiten las columnas declaradas
+        que no existen (sin distinguir mayúsculas). Las propiedades delta y el
+        liquid clustering no se tocan.
+
+        Args:
+            definicion (DefinicionTabla): definición declarativa vigente.
+            columnas_existentes (Iterable[str]): columnas de la tabla real.
+
+        Returns:
+            str | None: la sentencia, o None si no falta ninguna columna.
+
+        Raises:
+            ValueError: si falta una columna declarada no anulable, que no
+                puede añadirse sin dejar los registros previos inválidos.
+        """
+        existentes = {str(nombre).lower() for nombre in columnas_existentes}
+        faltantes = [
+            columna for columna in definicion.columnas
+            if columna.nombre.lower() not in existentes
+        ]
+        if not faltantes:
+            return None
+        no_anulables = [columna.nombre for columna in faltantes if not columna.nullable]
+        if no_anulables:
+            raise ValueError(
+                f"La tabla '{self.NombreTablaCalificado(definicion)}' no tiene las "
+                f"columnas {no_anulables}, que no son anulables: la evolución solo "
+                "añade columnas anulables, porque los registros previos quedan sin valor."
+            )
+        columnas_ddl = ", ".join(columna.Ddl() for columna in faltantes)
+        return (
+            f"ALTER TABLE {self.NombreTablaCalificado(definicion)} "
+            f"ADD COLUMNS ({columnas_ddl})"
         )

@@ -42,6 +42,15 @@ describe("MenuHamburguesa", () => {
     expect(screen.getByRole("link", { name: TEXTOS.navegacion.inicio })).not.toHaveAttribute("aria-current");
   });
 
+  it("destaca Revocar accesos desde la pantalla de revocación (fronted-mejorado-revocar)", async () => {
+    const { boton } = renderizar("#/revocar");
+
+    await userEvent.click(boton);
+
+    expect(screen.getByRole("link", { name: TEXTOS.funciones.revocar.nombre })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: TEXTOS.funciones.otorgar.nombre })).not.toHaveAttribute("aria-current");
+  });
+
   it("al elegir un destino navega y se cierra", async () => {
     const { boton, onNavegar } = renderizar("#/otorgar");
 

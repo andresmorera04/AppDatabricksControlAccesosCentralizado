@@ -40,7 +40,7 @@ def TestOtorgarVerificarRevocarCluster():
     with f.ACLRestaurada(canal, recurso, objeto.identificador):
         assert canal.Otorgar(item).estado is EstadoItem.OTORGADO
         assert item in canal.ListarGrantsVigentes(objeto)
-        assert canal.Revocar(item).estado is EstadoItem.OTORGADO
+        assert canal.Revocar(item).estado is EstadoItem.REVOCADO
         assert item not in canal.ListarGrantsVigentes(objeto)
 
 

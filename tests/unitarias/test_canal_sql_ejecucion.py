@@ -136,7 +136,7 @@ def TestRevocacionEjecutaLaSentenciaEnLaSesion():
 
     resultado = canal.Revocar(item)
 
-    assert resultado.estado is EstadoItem.OTORGADO
+    assert resultado.estado is EstadoItem.REVOCADO
     assert sesion.sentencias_ejecutadas == [
         CanalSqlDatos.ConstruirSentenciaRevocacion(item)
     ]
@@ -207,8 +207,8 @@ def TestRevocacionSobreObjetosExternosEjecutaLaSentencia():
         )
     )
 
-    assert resultado_location.estado is EstadoItem.OTORGADO
-    assert resultado_connection.estado is EstadoItem.OTORGADO
+    assert resultado_location.estado is EstadoItem.REVOCADO
+    assert resultado_connection.estado is EstadoItem.REVOCADO
     assert sesion.sentencias_ejecutadas == [
         "REVOKE WRITE FILES ON EXTERNAL LOCATION `ubicacion_externa` "
         "FROM `usuario_demo`",
@@ -241,7 +241,7 @@ def TestObjetosExternosSinConexionExterna():
                 TipoObjeto.CONNECTION, "conexion_lakehouse", "USE CONNECTION"
             )
         ).estado
-        is EstadoItem.OTORGADO
+        is EstadoItem.REVOCADO
     )
     # Solo las dos instrucciones registradas: el doble no abre conexión alguna.
     assert len(sesion.sentencias_ejecutadas) == 2

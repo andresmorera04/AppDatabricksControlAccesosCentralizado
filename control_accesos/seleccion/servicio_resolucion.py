@@ -6,6 +6,7 @@ la credencial OBO del llamante y la identidad de la App) y traduce cada
 """
 
 from control_accesos.seleccion.errores import ErrorSeleccionNombres
+from control_accesos.seleccion.resolucion_sin_tipo import ResolutorObjetosSinTipo
 
 
 class ErrorResolucionNoDisponible(ErrorSeleccionNombres):
@@ -42,9 +43,14 @@ class ServicioResolucionNombres:
         resolutor_objetos (ResolutorObjetos): credencial OBO del llamante.
     """
 
-    def __init__(self, resolutor_principales, resolutor_objetos):
+    def __init__(self, resolutor_principales, resolutor_objetos, reglas=None):
         self._resolutor_principales = resolutor_principales
         self._resolutor_objetos = resolutor_objetos
+        # Resolución sin tipo (change `fronted-mejorado-revocar`): requiere las
+        # reglas de separación para contar las partes de cada nombre.
+        self._resolutor_sin_tipo = (
+            ResolutorObjetosSinTipo(resolutor_objetos=resolutor_objetos, reglas=reglas) if reglas is not None else None
+        )
 
     def ResolverPrincipales(self, nombres):
         """Devuelve un diccionario por nombre, en el orden recibido."""
@@ -53,3 +59,13 @@ class ServicioResolucionNombres:
     def ResolverObjetos(self, nombres, grupo):
         """Devuelve un diccionario por nombre del grupo, en el orden recibido."""
         return [ResultadoComoDiccionario(r) for r in self._resolutor_objetos.Resolver(nombres, grupo)]
+
+    def ResolverObjetosSinTipo(self, nombres):
+        """Resuelve nombres de objetos contra todos los tipos de su formato.
+
+        Raises:
+            ErrorResolucionNoDisponible: si la vertical no tiene las reglas.
+        """
+        if self._resolutor_sin_tipo is None:
+            raise ErrorResolucionNoDisponible("La resolución sin tipo no está disponible en esta sesión.")
+        return [ResultadoComoDiccionario(r) for r in self._resolutor_sin_tipo.Resolver(nombres)]

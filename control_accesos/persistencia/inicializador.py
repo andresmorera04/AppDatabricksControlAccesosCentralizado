@@ -19,6 +19,7 @@ controlados y registrables en la bitácora de errores).
 from control_accesos.persistencia.ddl import (
     DEFINICIONES_TABLAS_APLICACION,
     ConstructorDdl,
+    NombresDeColumnasDescritas,
 )
 from control_accesos.persistencia.errores import ErrorInicializacionPersistencia
 
@@ -120,8 +121,44 @@ class InicializadorPersistencia:
                     f"DDL: {excepcion}"
                 ) from excepcion
 
+        # Evolución idempotente de columnas (change `fronted-mejorado-revocar`).
+        for definicion in self.definiciones:
+            self._EvolucionarColumnas(definicion)
+
         # Se devuelven los nombres calificados de las tablas garantizadas.
         return [
             self.constructor_ddl.NombreTablaCalificado(definicion)
             for definicion in self.definiciones
         ]
+
+    def _EvolucionarColumnas(self, definicion):
+        """Añade a una tabla existente las columnas declaradas que le faltan.
+
+        Lee las columnas reales con `DESCRIBE TABLE` y ejecuta un único
+        `ALTER TABLE ... ADD COLUMNS` con las que faltan, todas anulables. Con
+        todas presentes no se ejecuta nada (idempotencia). Si la descripción no
+        devuelve columnas no se altera la tabla a ciegas.
+
+        Args:
+            definicion (DefinicionTabla): tabla a evolucionar.
+
+        Raises:
+            ErrorInicializacionPersistencia: si la lectura o la modificación
+                fallan (por ejemplo, sin privilegios sobre la tabla); el mensaje
+                nombra la tabla y conserva la causa.
+        """
+        nombre_calificado = self.constructor_ddl.NombreTablaCalificado(definicion)
+        try:
+            descripcion = self.sesion.sql(self.constructor_ddl.DdlDescribirTabla(definicion))
+            existentes = NombresDeColumnasDescritas(descripcion)
+            if not existentes:
+                return
+            sentencia = self.constructor_ddl.DdlAgregarColumnas(definicion, existentes)
+            if sentencia is not None:
+                self.sesion.sql(sentencia)
+        except Exception as excepcion:
+            raise ErrorInicializacionPersistencia(
+                f"No se pudieron añadir las columnas nuevas a la tabla "
+                f"'{nombre_calificado}': {excepcion}"
+            ) from excepcion
+

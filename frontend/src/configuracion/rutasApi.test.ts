@@ -24,6 +24,15 @@ describe("rutas del API", () => {
     expect(`/${RUTAS_API.busquedaObjetos}`).toBe(`${api.prefijo}${api.ruta_busqueda_objetos}`);
   });
 
+  it("expone las operaciones de Revocar accesos desde la configuración (fronted-mejorado-revocar)", () => {
+    expect(`/${RUTAS_API.inventario}`).toBe(`${api.prefijo}${api.ruta_inventario}`);
+    expect(`/${RUTAS_API.objetosCandidatos}`).toBe(`${api.prefijo}${api.ruta_objetos_candidatos}`);
+    expect(`/${RUTAS_API.resolucionObjetosSinTipo}`).toBe(`${api.prefijo}${api.ruta_resolucion_objetos_sin_tipo}`);
+    expect(`/${RUTAS_API.clasificacionRevocacion}`).toBe(`${api.prefijo}${api.ruta_clasificacion_revocacion}`);
+    expect(`/${RUTAS_API.confirmacionRevocacion}`).toBe(`${api.prefijo}${api.ruta_confirmacion_revocacion}`);
+    expect(`/${RUTAS_API.reglasRevocacion}`).toBe(`${api.prefijo}${api.ruta_reglas_revocacion}`);
+  });
+
   it("usa rutas relativas para funcionar bajo cualquier prefijo de la App", () => {
     expect(RUTAS_API.marca.startsWith("/")).toBe(false);
     expect(RUTAS_API.logo.startsWith("/")).toBe(false);

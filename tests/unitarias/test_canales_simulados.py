@@ -142,7 +142,7 @@ def TestRevocacionEliminaElGrantVigente():
 
     resultado = canal.Revocar(item)
 
-    assert resultado.estado is EstadoItem.OTORGADO
+    assert resultado.estado is EstadoItem.REVOCADO
     assert canal.ListarGrantsVigentes(item.objeto) == []
 
 

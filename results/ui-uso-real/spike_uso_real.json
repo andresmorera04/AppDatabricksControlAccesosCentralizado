@@ -145,7 +145,7 @@
     "rechazo_sin_autoridad": {
       "estado_del_canal": "privilegios_insuficientes",
       "sin_cambios": true,
-      "texto": "El ejecutor no tiene privilegios para otorgar o revocar SELECT sobre tabla_delta 'uso_real_spike_2f007d5c.esq_spike.tabla_spike' (permiso denegado). Motivo reportado por Unity Catalog: PERMISSION_DENIED: Principal 'PruebasGenerales' does not have USE CATALOG on Catalog 'uso_real_spike_2f007d5c'."
+      "texto": "El ejecutor no tiene privilegios para otorgar o revocar SELECT sobre tabla_delta 'uso_real_spike_2c925271.esq_spike.tabla_spike' (permiso denegado). Motivo reportado por Unity Catalog: PERMISSION_DENIED: Principal 'PruebasGenerales' does not have USE CATALOG on Catalog 'uso_real_spike_2c925271'."
     }
   },
   "observacion_7": {

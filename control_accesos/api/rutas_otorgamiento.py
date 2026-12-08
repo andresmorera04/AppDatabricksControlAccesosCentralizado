@@ -25,6 +25,7 @@ from control_accesos.api.errores import (
     ErrorEntradaNoValida,
     ErrorSolicitudNoValida,
 )
+from control_accesos.api.rutas_inventario import InvalidarInventario
 from control_accesos.api.esquemas import (
     LimitesEntrada,
     SolicitudConfirmacion,
@@ -186,4 +187,7 @@ def RegistrarRutasOtorgamiento(aplicacion, rutas_api, almacen, limites):
             filas, totales = controlador.EjecutarConfirmada(contexto.identidad)
         except ErrorSolicitudUi as excepcion:
             raise ErrorSolicitudNoValida(str(excepcion)) from excepcion
+        # Change `fronted-mejorado-revocar` (tarea 6.4): el inventario de los
+        # objetos afectados deja de servirse de la caché.
+        InvalidarInventario(contexto, objetos)
         return {"filas": _FilasComoDiccionarios(filas), "totales": totales}

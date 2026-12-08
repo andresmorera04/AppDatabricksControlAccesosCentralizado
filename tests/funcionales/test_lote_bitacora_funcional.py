@@ -75,6 +75,9 @@ class TestBitacoraLoteFuncional:
         estado final) más 1 fila consolidada del lote.
         """
         configuracion = CrearConfiguracionLocal(tmp_path)
+        # La sesión Spark es compartida: se parte de un esquema vacío para que
+        # los eventos de otras pruebas no alteren el recuento.
+        sesion_spark.sql(f"DROP SCHEMA IF EXISTS {CATALOGO_LOCAL}.control_acceso_app CASCADE")
         InicializadorPersistencia(
             sesion=sesion_spark, configuracion=configuracion
         ).Inicializar()
