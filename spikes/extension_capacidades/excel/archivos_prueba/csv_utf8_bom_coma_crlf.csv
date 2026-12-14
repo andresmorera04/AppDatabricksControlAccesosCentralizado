@@ -1,0 +1,10 @@
+﻿principal,tipo_objeto,objeto,privilegio
+usuario.prueba001@example.com,esquema,catalogo_ficticio.esquema_001,USE SCHEMA
+usuario.prueba002@example.com,catalogo,catalogo_ficticio_002,USE CATALOG
+grupo_prueba_003,volumen,catalogo_ficticio.esquema_ficticio.volumen_003,READ VOLUME
+usuario.prueba004@example.com,sql_warehouse,Warehouse ficticio 004,CAN_USE
+usuario.prueba005@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_005,SELECT
+grupo_prueba_006,esquema,catalogo_ficticio.esquema_006,USE SCHEMA
+usuario.prueba007@example.com,catalogo,catalogo_ficticio_007,USE CATALOG
+usuario.prueba008@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_008,READ VOLUME
+grupo_prueba_ñandú,sql_warehouse,"Warehouse ""ficticio"", región; sur",CAN_USE

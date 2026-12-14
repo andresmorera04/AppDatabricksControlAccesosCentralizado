@@ -1,0 +1,297 @@
+{
+  "workspaces": {
+    "andresFree": {
+      "fixtures": {
+        "creacion": {
+          "tabla": {
+            "estado": "ok",
+            "sentencia": "CREATE TABLE control.spike_ext_a58db012.tabla_delta_prueba (ID INT)",
+            "filas": []
+          },
+          "funcion": {
+            "estado": "ok",
+            "sentencia": "CREATE FUNCTION control.spike_ext_a58db012.funcion_filtro_prueba_sin_argumentos() RETURNS BOOLEAN RETURN FALSE",
+            "filas": []
+          }
+        }
+      },
+      "local": {
+        "operaciones": {
+          "sdk": "databricks-sdk 0.170.0",
+          "credencial": "usuario del perfil andresFree",
+          "listar_antes": {
+            "estado": "ok",
+            "cantidad": 0,
+            "nombres": []
+          },
+          "crear": {
+            "estado": "ok",
+            "respuesta": {
+              "comment": "spike sdk",
+              "created_at": 1797234632151,
+              "created_by": "andresmorera04@gmail.com",
+              "for_securable_type": "TABLE",
+              "id": "d0e5d4b6-6ff2-45f8-9169-8027c1e512f8",
+              "name": "politica_spike_ext_sdk_5d7b14",
+              "on_securable_fullname": "control.spike_ext_2771d43e.tabla_delta_prueba",
+              "on_securable_type": "TABLE",
+              "policy_type": "POLICY_TYPE_ROW_FILTER",
+              "row_filter": {
+                "function_name": "control.spike_ext_2771d43e.funcion_filtro_prueba_sin_argumentos"
+              },
+              "to_principals": [
+                "account users"
+              ],
+              "updated_at": 1797234632151,
+              "updated_by": "andresmorera04@gmail.com"
+            }
+          },
+          "leer": {
+            "estado": "ok",
+            "respuesta": {
+              "comment": "spike sdk",
+              "created_at": 1797234632151,
+              "created_by": "andresmorera04@gmail.com",
+              "for_securable_type": "TABLE",
+              "id": "d0e5d4b6-6ff2-45f8-9169-8027c1e512f8",
+              "name": "politica_spike_ext_sdk_5d7b14",
+              "on_securable_fullname": "control.spike_ext_2771d43e.tabla_delta_prueba",
+              "on_securable_type": "TABLE",
+              "policy_type": "POLICY_TYPE_ROW_FILTER",
+              "row_filter": {
+                "function_name": "control.spike_ext_2771d43e.funcion_filtro_prueba_sin_argumentos"
+              },
+              "to_principals": [
+                "account users"
+              ],
+              "updated_at": 1797234632151,
+              "updated_by": "andresmorera04@gmail.com"
+            }
+          },
+          "actualizar": {
+            "estado": "ok",
+            "respuesta": {
+              "comment": "spike sdk actualizada",
+              "created_at": 1797234632151,
+              "created_by": "andresmorera04@gmail.com",
+              "for_securable_type": "TABLE",
+              "id": "d0e5d4b6-6ff2-45f8-9169-8027c1e512f8",
+              "name": "politica_spike_ext_sdk_5d7b14",
+              "on_securable_fullname": "control.spike_ext_2771d43e.tabla_delta_prueba",
+              "on_securable_type": "TABLE",
+              "policy_type": "POLICY_TYPE_ROW_FILTER",
+              "row_filter": {
+                "function_name": "control.spike_ext_2771d43e.funcion_filtro_prueba_sin_argumentos"
+              },
+              "to_principals": [
+                "account users"
+              ],
+              "updated_at": 1797234632477,
+              "updated_by": "andresmorera04@gmail.com"
+            }
+          },
+          "leer_tras_actualizar": {
+            "estado": "ok",
+            "respuesta": {
+              "comment": "spike sdk actualizada",
+              "created_at": 1797234632151,
+              "created_by": "andresmorera04@gmail.com",
+              "for_securable_type": "TABLE",
+              "id": "d0e5d4b6-6ff2-45f8-9169-8027c1e512f8",
+              "name": "politica_spike_ext_sdk_5d7b14",
+              "on_securable_fullname": "control.spike_ext_2771d43e.tabla_delta_prueba",
+              "on_securable_type": "TABLE",
+              "policy_type": "POLICY_TYPE_ROW_FILTER",
+              "row_filter": {
+                "function_name": "control.spike_ext_2771d43e.funcion_filtro_prueba_sin_argumentos"
+              },
+              "to_principals": [
+                "account users"
+              ],
+              "updated_at": 1797234632477,
+              "updated_by": "andresmorera04@gmail.com"
+            }
+          },
+          "listar_despues": {
+            "estado": "ok",
+            "cantidad": 1,
+            "nombres": [
+              "politica_spike_ext_sdk_5d7b14"
+            ]
+          },
+          "listar_esquema_con_heredadas": {
+            "estado": "ok",
+            "cantidad": 0,
+            "nombres": []
+          },
+          "eliminar": {
+            "estado": "ok",
+            "respuesta": {}
+          },
+          "leer_tras_eliminar": {
+            "estado": "fallo",
+            "error": "ABAC Policy 'politica_spike_ext_sdk_5d7b14' does not exist.",
+            "tipo_error": "NotFound",
+            "codigo": "NOT_FOUND"
+          }
+        }
+      },
+      "estado_residual": {
+        "spike_ext_2771d43e": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_4aa588a4": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_5101c37c": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_57074a0a": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_9c6a0651": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_a58db012": {
+          "esquemas_restantes": []
+        }
+      },
+      "actualizado": "2026-12-14T09:04:46-0600",
+      "obo_app_desplegada": {
+        "resultado": {
+          "app": "securitymanager-spike-api",
+          "scopes_declarados": [
+            "sql",
+            "apps",
+            "catalog.catalogs",
+            "catalog.schemas",
+            "catalog.tables",
+            "catalog.connections",
+            "workspace.workspace"
+          ],
+          "scopes_efectivos": [
+            "apps",
+            "catalog.catalogs",
+            "catalog.connections",
+            "catalog.schemas",
+            "catalog.tables",
+            "iam.access-control:read",
+            "iam.current-user:read",
+            "sql",
+            "workspace.workspace"
+          ],
+          "codigo_http": 200,
+          "respuesta": {
+            "estado": "ok",
+            "operaciones": {
+              "sdk_listar": {
+                "estado": "fallo",
+                "motivo": "PermissionDenied: unable to parse response. This is likely a bug in the Databricks SDK for Python or the underlying API. Please report this issue with the following debugging information to the SDK issue tracker at https://github.com/databricks/databricks-sdk-py/issues. Request log:```GET /api/2.1/unity-catalog/policies/TABLE/control.spike_ext_a58db012.tabla_delta_prueba\n< 403 Forbidden\n< Invalid scope, required scopes: unity-catalog```",
+                "codigo": null
+              },
+              "sdk_crear": {
+                "estado": "fallo",
+                "motivo": "PermissionDenied: unable to parse response. This is likely a bug in the Databricks SDK for Python or the underlying API. Please report this issue with the following debugging information to the SDK issue tracker at https://github.com/databricks/databricks-sdk-py/issues. Request log:```POST /api/2.1/unity-catalog/policies\n> {\n>   \"comment\": \"spike obo sdk\",\n>   \"for_securable_type\": \"TABLE\",\n>   \"name\": \"politica_spike_ext_obo_38c273_sdk\",\n>   \"on_securable_fullname\": \"control.spike_ext_a58db012.tabla_delta_prueba",
+                "codigo": null
+              },
+              "sdk_leer": {
+                "estado": "fallo",
+                "motivo": "PermissionDenied: unable to parse response. This is likely a bug in the Databricks SDK for Python or the underlying API. Please report this issue with the following debugging information to the SDK issue tracker at https://github.com/databricks/databricks-sdk-py/issues. Request log:```GET /api/2.1/unity-catalog/policies/TABLE/control.spike_ext_a58db012.tabla_delta_prueba/politica_spike_ext_obo_38c273_sdk\n< 403 Forbidden\n< Invalid scope, required scopes: unity-catalog```",
+                "codigo": null
+              },
+              "sdk_eliminar": {
+                "estado": "fallo",
+                "motivo": "PermissionDenied: unable to parse response. This is likely a bug in the Databricks SDK for Python or the underlying API. Please report this issue with the following debugging information to the SDK issue tracker at https://github.com/databricks/databricks-sdk-py/issues. Request log:```DELETE /api/2.1/unity-catalog/policies/TABLE/control.spike_ext_a58db012.tabla_delta_prueba/politica_spike_ext_obo_38c273_sdk\n< 403 Forbidden\n< Invalid scope, required scopes: unity-catalog```",
+                "codigo": null
+              },
+              "sql_crear": {
+                "estado": "ok"
+              },
+              "sql_describir": {
+                "estado": "ok",
+                "propiedades": [
+                  [
+                    "Name",
+                    "politica_spike_ext_obo_38c273_sql"
+                  ],
+                  [
+                    "On Securable Type",
+                    "TABLE"
+                  ],
+                  [
+                    "On Securable",
+                    "control.spike_ext_a58db012.tabla_delta_prueba"
+                  ],
+                  [
+                    "Comment",
+                    "spike obo sql"
+                  ],
+                  [
+                    "To Principals",
+                    "account users"
+                  ],
+                  [
+                    "For Securable Type",
+                    "TABLE"
+                  ],
+                  [
+                    "Policy Type",
+                    "ROW_FILTER"
+                  ],
+                  [
+                    "  Function Name",
+                    "control.spike_ext_a58db012.funcion_filtro_prueba_sin_argumentos"
+                  ],
+                  [
+                    "Created By",
+                    "andresmorera04@gmail.com"
+                  ],
+                  [
+                    "Created At",
+                    "2026-12-14 AD at 15:04:41 UTC"
+                  ],
+                  [
+                    "Updated By",
+                    "andresmorera04@gmail.com"
+                  ],
+                  [
+                    "Updated At",
+                    "2026-12-14 AD at 15:04:41 UTC"
+                  ]
+                ]
+              },
+              "sql_eliminar": {
+                "estado": "ok"
+              }
+            },
+            "longitud_token": 1354
+          },
+          "politicas_restantes_en_la_tabla": {
+            "estado": "ok",
+            "sentencia": "SHOW POLICIES ON TABLE control.spike_ext_a58db012.tabla_delta_prueba",
+            "filas": []
+          }
+        }
+      },
+      "sonda_scope_unity_catalog": {
+        "resultado": {
+          "estado": "fallo",
+          "fecha": "2026-12-14",
+          "accion": "apps update de securitymanager-spike-api añadiendo 'unity-catalog' a user_api_scopes (autorizado por el humano, 2026-12-14)",
+          "respuesta_literal": "Error: The specified scope unity-catalog is not a valid scope. Please refer to the documentation for valid scopes.",
+          "scopes_de_la_app_tras_la_sonda": [
+            "sql",
+            "apps",
+            "catalog.catalogs",
+            "catalog.schemas",
+            "catalog.tables",
+            "catalog.connections",
+            "workspace.workspace"
+          ],
+          "documentacion": "https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth (Supported scopes): ai-functions, ai-gateway, apps, files, genie, model-serving, postgres, sandbox, sql, vector-search, sql:read, sql:restricted-query, catalog.catalogs, catalog.connections, catalog.schemas, catalog.tables, workspace.workspace. Ninguno cubre /api/2.1/unity-catalog/policies.",
+          "conclusion": "La API de políticas ABAC (SDK) no es alcanzable con el token OBO de una Databricks App. La App real no cambia sus scopes."
+        }
+      }
+    }
+  }
+}

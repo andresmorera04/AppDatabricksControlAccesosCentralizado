@@ -1,0 +1,450 @@
+{
+  "workspaces": {
+    "andresFree": {
+      "plano_datos": {
+        "canal_sql": {
+          "piezas": "CanalSqlDatos + SesionSqlRemota (Statement Execution API, perfil del CLI)",
+          "privilegio": "SELECT",
+          "tipo_objeto": "tabla_delta",
+          "fases": {
+            "otorgar": {
+              "muestras": 20,
+              "mediana_s": 0.575,
+              "percentil_95_s": 1.232,
+              "minimo_s": 0.531,
+              "maximo_s": 1.552,
+              "proyeccion_mediana_s": 287.6,
+              "proyeccion_percentil_95_s": 616.2,
+              "items_proyeccion": 500
+            },
+            "verificar_otorgamiento": {
+              "muestras": 20,
+              "mediana_s": 0.552,
+              "percentil_95_s": 0.641,
+              "minimo_s": 0.495,
+              "maximo_s": 0.721,
+              "proyeccion_mediana_s": 276.1,
+              "proyeccion_percentil_95_s": 320.7,
+              "items_proyeccion": 500
+            },
+            "revocar": {
+              "muestras": 20,
+              "mediana_s": 0.509,
+              "percentil_95_s": 0.573,
+              "minimo_s": 0.471,
+              "maximo_s": 0.575,
+              "proyeccion_mediana_s": 254.7,
+              "proyeccion_percentil_95_s": 286.6,
+              "items_proyeccion": 500
+            },
+            "verificar_revocacion": {
+              "muestras": 20,
+              "mediana_s": 0.552,
+              "percentil_95_s": 0.987,
+              "minimo_s": 0.49,
+              "maximo_s": 1.116,
+              "proyeccion_mediana_s": 276.0,
+              "proyeccion_percentil_95_s": 493.4,
+              "items_proyeccion": 500
+            }
+          },
+          "por_item_otorgar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 1.124,
+            "percentil_95_s": 1.8,
+            "minimo_s": 1.039,
+            "maximo_s": 2.082,
+            "proyeccion_mediana_s": 562.2,
+            "proyeccion_percentil_95_s": 900.0,
+            "items_proyeccion": 500
+          },
+          "por_item_revocar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 1.088,
+            "percentil_95_s": 1.546,
+            "minimo_s": 0.99,
+            "maximo_s": 1.633,
+            "proyeccion_mediana_s": 544.1,
+            "proyeccion_percentil_95_s": 773.1,
+            "items_proyeccion": 500
+          },
+          "incidencias": []
+        }
+      },
+      "plano_control": {
+        "sql_warehouse": {
+          "piezas": "CanalControlComputo + ClientePermisosSdk (Permissions API)",
+          "nivel": "CAN_USE",
+          "objeto": "SQL warehouse aprobado (ACL restaurada al terminar)",
+          "fases": {
+            "otorgar": {
+              "muestras": 20,
+              "mediana_s": 0.581,
+              "percentil_95_s": 0.855,
+              "minimo_s": 0.551,
+              "maximo_s": 0.882,
+              "proyeccion_mediana_s": 290.5,
+              "proyeccion_percentil_95_s": 427.3,
+              "items_proyeccion": 500
+            },
+            "verificar_otorgamiento": {
+              "muestras": 20,
+              "mediana_s": 0.171,
+              "percentil_95_s": 0.186,
+              "minimo_s": 0.159,
+              "maximo_s": 0.194,
+              "proyeccion_mediana_s": 85.5,
+              "proyeccion_percentil_95_s": 92.8,
+              "items_proyeccion": 500
+            },
+            "revocar": {
+              "muestras": 20,
+              "mediana_s": 0.562,
+              "percentil_95_s": 0.635,
+              "minimo_s": 0.541,
+              "maximo_s": 0.653,
+              "proyeccion_mediana_s": 280.9,
+              "proyeccion_percentil_95_s": 317.4,
+              "items_proyeccion": 500
+            },
+            "verificar_revocacion": {
+              "muestras": 20,
+              "mediana_s": 0.164,
+              "percentil_95_s": 0.182,
+              "minimo_s": 0.157,
+              "maximo_s": 0.182,
+              "proyeccion_mediana_s": 82.1,
+              "proyeccion_percentil_95_s": 90.8,
+              "items_proyeccion": 500
+            }
+          },
+          "por_item_otorgar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 0.759,
+            "percentil_95_s": 1.025,
+            "minimo_s": 0.723,
+            "maximo_s": 1.052,
+            "proyeccion_mediana_s": 379.4,
+            "proyeccion_percentil_95_s": 512.6,
+            "items_proyeccion": 500
+          },
+          "por_item_revocar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 0.725,
+            "percentil_95_s": 0.813,
+            "minimo_s": 0.7,
+            "maximo_s": 0.815,
+            "proyeccion_mediana_s": 362.7,
+            "proyeccion_percentil_95_s": 406.4,
+            "items_proyeccion": 500
+          },
+          "incidencias": []
+        }
+      },
+      "clasificacion_previa": {
+        "pre_flight": {
+          "piezas": "PreFlight.Clasificar + ResolutorPrivilegiosEfectivos + CanalSqlDatos + políticas de autoridad de la App",
+          "objetos_distintos": 20,
+          "segundos_totales": 11.275,
+          "segundos_por_objeto": 0.564,
+          "proyeccion_s": 281.9,
+          "objetos_proyeccion": 500,
+          "nota": "Proyección para el peor caso: tantos objetos distintos como ítems.",
+          "ejecutables": 20,
+          "bloqueados": 0,
+          "motivos_bloqueo": []
+        }
+      },
+      "corte_peticion": {
+        "app_spike": {
+          "estado": "ok",
+          "app": "securitymanager-spike-api",
+          "intentos": [
+            {
+              "segundos_pedidos": 30,
+              "segundos_hasta_respuesta": 30.7,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":30.0,\"segundos_transcurridos\":30.001}"
+            },
+            {
+              "segundos_pedidos": 60,
+              "segundos_hasta_respuesta": 60.4,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":60.0,\"segundos_transcurridos\":60.001}"
+            },
+            {
+              "segundos_pedidos": 90,
+              "segundos_hasta_respuesta": 90.6,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":90.0,\"segundos_transcurridos\":90.001}"
+            },
+            {
+              "segundos_pedidos": 120,
+              "segundos_hasta_respuesta": 120.8,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":120.0,\"segundos_transcurridos\":120.0}"
+            },
+            {
+              "segundos_pedidos": 180,
+              "segundos_hasta_respuesta": 180.5,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":180.0,\"segundos_transcurridos\":180.0}"
+            },
+            {
+              "segundos_pedidos": 240,
+              "segundos_hasta_respuesta": 240.5,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":240.0,\"segundos_transcurridos\":240.0}"
+            },
+            {
+              "segundos_pedidos": 300,
+              "segundos_hasta_respuesta": 300.5,
+              "codigo_http": 504,
+              "cuerpo": "upstream request timeout"
+            }
+          ],
+          "corte": {
+            "segundos_pedidos": 300,
+            "segundos_hasta_respuesta": 300.5,
+            "codigo_http": 504,
+            "cuerpo": "upstream request timeout"
+          },
+          "conclusion": "Corte observado al pedir 300 s, tras 300.5 s de espera",
+          "ultima_duracion_completa_s": 240
+        }
+      },
+      "estado_residual": {
+        "spike_ext_fe02acba": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_5619cfbd": {
+          "esquemas_restantes": []
+        },
+        "spike_ext_b2aad1a0": {
+          "esquemas_restantes": []
+        }
+      },
+      "actualizado": "2026-12-14T02:38:02-0600"
+    },
+    "andresAzureDev": {
+      "plano_datos": {
+        "canal_sql": {
+          "piezas": "CanalSqlDatos + SesionSqlRemota (Statement Execution API, perfil del CLI)",
+          "privilegio": "SELECT",
+          "tipo_objeto": "tabla_delta",
+          "fases": {
+            "otorgar": {
+              "muestras": 20,
+              "mediana_s": 0.609,
+              "percentil_95_s": 0.936,
+              "minimo_s": 0.564,
+              "maximo_s": 1.107,
+              "proyeccion_mediana_s": 304.5,
+              "proyeccion_percentil_95_s": 467.9,
+              "items_proyeccion": 500
+            },
+            "verificar_otorgamiento": {
+              "muestras": 20,
+              "mediana_s": 0.541,
+              "percentil_95_s": 0.648,
+              "minimo_s": 0.472,
+              "maximo_s": 0.796,
+              "proyeccion_mediana_s": 270.4,
+              "proyeccion_percentil_95_s": 324.1,
+              "items_proyeccion": 500
+            },
+            "revocar": {
+              "muestras": 20,
+              "mediana_s": 0.555,
+              "percentil_95_s": 0.614,
+              "minimo_s": 0.512,
+              "maximo_s": 0.648,
+              "proyeccion_mediana_s": 277.5,
+              "proyeccion_percentil_95_s": 307.0,
+              "items_proyeccion": 500
+            },
+            "verificar_revocacion": {
+              "muestras": 20,
+              "mediana_s": 0.562,
+              "percentil_95_s": 0.679,
+              "minimo_s": 0.492,
+              "maximo_s": 0.794,
+              "proyeccion_mediana_s": 280.8,
+              "proyeccion_percentil_95_s": 339.5,
+              "items_proyeccion": 500
+            }
+          },
+          "por_item_otorgar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 1.184,
+            "percentil_95_s": 1.509,
+            "minimo_s": 1.052,
+            "maximo_s": 1.903,
+            "proyeccion_mediana_s": 591.8,
+            "proyeccion_percentil_95_s": 754.6,
+            "items_proyeccion": 500
+          },
+          "por_item_revocar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 1.125,
+            "percentil_95_s": 1.288,
+            "minimo_s": 1.045,
+            "maximo_s": 1.346,
+            "proyeccion_mediana_s": 562.6,
+            "proyeccion_percentil_95_s": 644.1,
+            "items_proyeccion": 500
+          },
+          "incidencias": []
+        }
+      },
+      "plano_control": {
+        "sql_warehouse": {
+          "piezas": "CanalControlComputo + ClientePermisosSdk (Permissions API)",
+          "nivel": "CAN_USE",
+          "objeto": "SQL warehouse aprobado (ACL restaurada al terminar)",
+          "fases": {
+            "otorgar": {
+              "muestras": 20,
+              "mediana_s": 0.694,
+              "percentil_95_s": 0.744,
+              "minimo_s": 0.642,
+              "maximo_s": 0.776,
+              "proyeccion_mediana_s": 347.1,
+              "proyeccion_percentil_95_s": 372.1,
+              "items_proyeccion": 500
+            },
+            "verificar_otorgamiento": {
+              "muestras": 20,
+              "mediana_s": 0.205,
+              "percentil_95_s": 0.222,
+              "minimo_s": 0.194,
+              "maximo_s": 0.228,
+              "proyeccion_mediana_s": 102.6,
+              "proyeccion_percentil_95_s": 111.2,
+              "items_proyeccion": 500
+            },
+            "revocar": {
+              "muestras": 20,
+              "mediana_s": 0.663,
+              "percentil_95_s": 0.72,
+              "minimo_s": 0.609,
+              "maximo_s": 0.722,
+              "proyeccion_mediana_s": 331.3,
+              "proyeccion_percentil_95_s": 360.2,
+              "items_proyeccion": 500
+            },
+            "verificar_revocacion": {
+              "muestras": 20,
+              "mediana_s": 0.21,
+              "percentil_95_s": 0.249,
+              "minimo_s": 0.201,
+              "maximo_s": 0.268,
+              "proyeccion_mediana_s": 105.2,
+              "proyeccion_percentil_95_s": 124.7,
+              "items_proyeccion": 500
+            }
+          },
+          "por_item_otorgar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 0.9,
+            "percentil_95_s": 0.949,
+            "minimo_s": 0.838,
+            "maximo_s": 0.991,
+            "proyeccion_mediana_s": 450.0,
+            "proyeccion_percentil_95_s": 474.5,
+            "items_proyeccion": 500
+          },
+          "por_item_revocar_y_verificar": {
+            "muestras": 20,
+            "mediana_s": 0.869,
+            "percentil_95_s": 0.969,
+            "minimo_s": 0.809,
+            "maximo_s": 0.985,
+            "proyeccion_mediana_s": 434.3,
+            "proyeccion_percentil_95_s": 484.7,
+            "items_proyeccion": 500
+          },
+          "incidencias": []
+        }
+      },
+      "clasificacion_previa": {
+        "pre_flight": {
+          "piezas": "PreFlight.Clasificar + ResolutorPrivilegiosEfectivos + CanalSqlDatos + políticas de autoridad de la App",
+          "objetos_distintos": 20,
+          "segundos_totales": 11.171,
+          "segundos_por_objeto": 0.559,
+          "proyeccion_s": 279.3,
+          "objetos_proyeccion": 500,
+          "nota": "Proyección para el peor caso: tantos objetos distintos como ítems.",
+          "ejecutables": 20,
+          "bloqueados": 0,
+          "motivos_bloqueo": []
+        }
+      },
+      "estado_residual": {
+        "spike_ext_1716b2ac": {
+          "esquemas_restantes": []
+        }
+      },
+      "actualizado": "2026-12-14T13:28:20-0600",
+      "corte_peticion": {
+        "app_spike": {
+          "estado": "ok",
+          "app": "securitymanager-spike-api",
+          "intentos": [
+            {
+              "segundos_pedidos": 30,
+              "segundos_hasta_respuesta": 30.7,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":30.0,\"segundos_transcurridos\":30.0}"
+            },
+            {
+              "segundos_pedidos": 60,
+              "segundos_hasta_respuesta": 60.4,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":60.0,\"segundos_transcurridos\":60.001}"
+            },
+            {
+              "segundos_pedidos": 90,
+              "segundos_hasta_respuesta": 90.5,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":90.0,\"segundos_transcurridos\":90.0}"
+            },
+            {
+              "segundos_pedidos": 120,
+              "segundos_hasta_respuesta": 120.6,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":120.0,\"segundos_transcurridos\":120.0}"
+            },
+            {
+              "segundos_pedidos": 180,
+              "segundos_hasta_respuesta": 180.6,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":180.0,\"segundos_transcurridos\":180.001}"
+            },
+            {
+              "segundos_pedidos": 240,
+              "segundos_hasta_respuesta": 240.6,
+              "codigo_http": 200,
+              "cuerpo": "{\"estado\":\"ok\",\"segundos_solicitados\":240.0,\"segundos_transcurridos\":240.0}"
+            },
+            {
+              "segundos_pedidos": 300,
+              "segundos_hasta_respuesta": 300.5,
+              "codigo_http": 504,
+              "cuerpo": "upstream request timeout"
+            }
+          ],
+          "corte": {
+            "segundos_pedidos": 300,
+            "segundos_hasta_respuesta": 300.5,
+            "codigo_http": 504,
+            "cuerpo": "upstream request timeout"
+          },
+          "conclusion": "Corte observado al pedir 300 s, tras 300.5 s de espera",
+          "ultima_duracion_completa_s": 240
+        }
+      }
+    }
+  }
+}

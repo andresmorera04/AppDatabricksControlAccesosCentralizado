@@ -11,5 +11,18 @@
   "tamano_maximo_logo_bytes": 1048576,
   "segundos_espera_sentencia": "30s",
   "prefijo_api": "/api",
-  "directorio_estaticos": "dist"
+  "directorio_estaticos": "dist",
+  "ruta_sonda_retencion": "/sondas/retener",
+  "maximo_segundos_retencion": 1800,
+  "ruta_sondas_abac": "/sondas/abac",
+  "user_api_scopes": [
+    "sql",
+    "apps",
+    "catalog.catalogs",
+    "catalog.schemas",
+    "catalog.tables",
+    "catalog.connections",
+    "workspace.workspace"
+  ],
+  "ruta_ciclo_sql_abac": "/sondas/abac-ciclo-sql"
 }

@@ -1,0 +1,111 @@
+{
+  "identificador_spike": "spikes-extension-capacidades",
+  "directorio_resultados": "results/spikes-extension-capacidades",
+  "perfiles": {
+    "primario": "andresFree",
+    "azure": "andresAzureDev"
+  },
+  "catalogo_por_perfil": {
+    "andresFree": "control",
+    "andresAzureDev": "control_dev"
+  },
+  "beneficiario_prueba_por_perfil": {
+    "andresFree": "account users",
+    "andresAzureDev": "account users"
+  },
+  "beneficiario_plano_control_por_perfil": {
+    "andresFree": "Desarrollador",
+    "andresAzureDev": "desarrollo_regional"
+  },
+  "variable_entorno_secreto_sp_restringido": "CONTROL_ACCESOS_SP_CLIENT_SECRET",
+  "objetos_prueba": {
+    "prefijo_esquema": "spike_ext_",
+    "prefijo_catalogo_desechable": "spike_ext_cat_",
+    "tabla_delta": "tabla_delta_prueba",
+    "streaming_table": "streaming_table_prueba",
+    "vista_materializada": "vista_materializada_prueba",
+    "funcion_filtro": "funcion_filtro_prueba",
+    "funcion_mascara": "funcion_mascara_prueba",
+    "funcion_sin_execute": "funcion_sin_execute_prueba",
+    "prefijo_tabla_tiempos": "tabla_tiempos_",
+    "prefijo_politica": "politica_spike_ext_"
+  },
+  "s1": {
+    "cantidad_items_muestra": 20,
+    "cantidad_objetos_clasificacion": 20,
+    "items_proyeccion": 500,
+    "margen_corte": 0.5,
+    "privilegio_plano_datos": "SELECT",
+    "nombre_warehouse_plano_control": "Serverless Starter Warehouse",
+    "nivel_permiso_plano_control": "CAN_USE",
+    "duraciones_sonda_corte_segundos": [
+      30,
+      60,
+      90,
+      120,
+      180,
+      240,
+      300,
+      420,
+      600,
+      900
+    ],
+    "segundos_holgura_cliente_corte": 60
+  },
+  "app_spike": {
+    "directorio": "spikes/arquitectura",
+    "nombre_app": "securitymanager-spike-api",
+    "ruta_sonda_retencion": "/api/sondas/retener"
+  },
+  "s2": {
+    "directorio_excel": "spikes/extension_capacidades/excel",
+    "columnas_formato": [
+      "principal",
+      "tipo_objeto",
+      "objeto",
+      "privilegio"
+    ],
+    "nombre_columna_motivo": "motivo",
+    "filas_archivo_grande": 500,
+    "maximo_finalistas": 2,
+    "candidatas": [
+      "exceljs",
+      "xlsx",
+      "read-excel-file",
+      "write-excel-file",
+      "papaparse",
+      "@e965/xlsx"
+    ]
+  },
+  "s3": {
+    "etiqueta_gobernada": {
+      "clave": "spike_ext_clasificacion",
+      "valor": "confidencial"
+    },
+    "columna_enmascarada": "correo",
+    "columna_filtro": "region",
+    "principal_politica": "account users",
+    "maximo_principales_sonda_cuota": 60,
+    "maximo_condiciones_sonda_cuota": 30
+  },
+  "s4": {
+    "sufijo_politica_sdk": "sdk",
+    "sufijo_politica_obo": "obo",
+    "ruta_sondas_obo": "/api/sondas/abac",
+    "ruta_ciclo_sql_obo": "/api/sondas/abac-ciclo-sql"
+  },
+  "warehouse_por_perfil": {
+    "andresFree": "",
+    "andresAzureDev": "2b158cb5e1e89d2d"
+  },
+  "sp_restringido_por_perfil": {
+    "andresFree": {
+      "client_id": "1738687d-4838-49ef-83fd-521f935a9ec2",
+      "variable_entorno_secreto": "CONTROL_ACCESOS_SP_CLIENT_SECRET"
+    },
+    "andresAzureDev": {
+      "client_id": "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+      "variable_entorno_secreto": "CONTROL_ACCESOS_SP_AZURE_CLIENT_SECRET"
+    }
+  }
+}
