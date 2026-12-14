@@ -1,0 +1,3986 @@
+{
+  "workspaces": {
+    "andresFree": {
+      "fixtures": {
+        "creacion": {
+          "tabla": {
+            "estado": "ok",
+            "sentencia": "CREATE TABLE control.spike_ext_b98c2035.tabla_delta_prueba (ID INT, CORREO STRING)",
+            "filas": []
+          },
+          "datos": {
+            "estado": "ok",
+            "sentencia": "INSERT INTO control.spike_ext_b98c2035.tabla_delta_prueba VALUES (1, 'uno@example.com'), (2, 'dos@example.com')",
+            "filas": [
+              [
+                "2",
+                "2"
+              ]
+            ]
+          },
+          "funcion_filtro": {
+            "estado": "ok",
+            "sentencia": "CREATE FUNCTION control.spike_ext_b98c2035.funcion_filtro_prueba(VALOR STRING) RETURNS BOOLEAN RETURN VALOR <> 'dos@example.com'",
+            "filas": []
+          },
+          "funcion_mascara": {
+            "estado": "ok",
+            "sentencia": "CREATE FUNCTION control.spike_ext_b98c2035.funcion_mascara_prueba(VALOR STRING) RETURNS STRING RETURN '***'",
+            "filas": []
+          },
+          "etiqueta_tabla": {
+            "estado": "ok",
+            "sentencia": "ALTER TABLE control.spike_ext_b98c2035.tabla_delta_prueba SET TAGS ('spike_ext_clasificacion' = 'confidencial')",
+            "filas": []
+          },
+          "etiqueta_columna": {
+            "estado": "ok",
+            "sentencia": "ALTER TABLE control.spike_ext_b98c2035.tabla_delta_prueba ALTER COLUMN CORREO SET TAGS ('spike_ext_clasificacion' = 'confidencial')",
+            "filas": []
+          }
+        }
+      },
+      "local": {
+        "resultado": {
+          "credencial": "usuario del perfil andresFree",
+          "inesperados": [],
+          "pasos": {
+            "funciones_candidatas": {
+              "estado": "ok",
+              "sentencia": "SELECT routine_catalog, routine_schema, routine_name, data_type FROM system.information_schema.routines WHERE routine_catalog = 'control' AND routine_schema = 'spike_ext_b98c2035' ORDER BY routine_name",
+              "columnas": [
+                "routine_catalog",
+                "routine_schema",
+                "routine_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "control",
+                  "spike_ext_b98c2035",
+                  "funcion_filtro_prueba",
+                  "BOOLEAN"
+                ],
+                [
+                  "control",
+                  "spike_ext_b98c2035",
+                  "funcion_mascara_prueba",
+                  "STRING"
+                ]
+              ]
+            },
+            "parametros_de_funciones": {
+              "estado": "ok",
+              "sentencia": "SELECT specific_name, ordinal_position, parameter_name, data_type FROM system.information_schema.parameters WHERE specific_catalog = 'control' AND specific_schema = 'spike_ext_b98c2035' ORDER BY specific_name, ordinal_position",
+              "columnas": [
+                "specific_name",
+                "ordinal_position",
+                "parameter_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "funcion_filtro_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ],
+                [
+                  "funcion_mascara_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ]
+              ]
+            },
+            "etiquetas_de_columnas": {
+              "estado": "ok",
+              "sentencia": "SELECT column_name, tag_name, tag_value FROM control.information_schema.column_tags WHERE schema_name = 'spike_ext_b98c2035' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "column_name",
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "CORREO",
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "etiquetas_de_la_tabla": {
+              "estado": "ok",
+              "sentencia": "SELECT tag_name, tag_value FROM control.information_schema.table_tags WHERE schema_name = 'spike_ext_b98c2035' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "definiciones_governed_tags": {
+              "estado": "ok",
+              "sentencia": "SELECT * FROM system.tags.governed_tags LIMIT 50",
+              "columnas": [
+                "account_id",
+                "id",
+                "tag_key",
+                "deleted_at",
+                "change_time"
+              ],
+              "filas": [
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "355460b5-2bcc-3334-aad0-147f47c704ad",
+                  "class.medical_device_id",
+                  null,
+                  "2026-12-02T19:49:29.109Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ff2fa11a-0437-3a9c-a1e3-4cfb122cd224",
+                  "class.location",
+                  null,
+                  "2026-12-02T19:49:29.109Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "8ad6fba3-824f-339d-b8ee-2f6ddcf76b5f",
+                  "class.biometric_data",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "e276d96c-5160-3c33-9dac-0e593d2779aa",
+                  "class.geo_coordinates",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "1e362946-da01-364f-b391-92a37ba4f5a1",
+                  "class.political_opinion",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "69bb66dc-0ae9-336d-829b-259104765b90",
+                  "class.hk_id_card",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "6a765b0a-a758-3e5e-809e-5bb54f036c86",
+                  "class.trade_union_membership",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "99006dfa-86d8-3bb9-9238-65858656c17b",
+                  "class.es_dni",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "16d2a63b-ae68-39eb-a1b4-1ee55cd2996d",
+                  "class.dk_cpr",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "d904fa69-9163-331f-b101-70a28a11ba1e",
+                  "class.in_esic",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "45bcd428-2cd5-3d02-bcbb-d48735b32eb6",
+                  "class.se_personnummer",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "51eb1216-cc67-30f6-89be-5251dbf3592a",
+                  "class.gender",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "07b8a11b-6557-3696-90c0-34aca40df153",
+                  "class.fr_tax_id",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "68e058e2-74dc-32f4-926f-70c21c236ef3",
+                  "class.sg_fin",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "25892289-bb87-3ffe-9e32-f9813777d0d5",
+                  "class.cn_resident_id",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "9987c62a-69dc-3a95-b52a-a93dcdfb2aed",
+                  "class.in_pan",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "09d2ac84-6f19-3834-8160-e1dcfc3dc4de",
+                  "class.card_expiration_date",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "0366979d-1d5e-3bdc-accd-decc6177910b",
+                  "class.nz_nhi",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ccd3b8a5-c1bb-3199-97ee-aab307abc64e",
+                  "class.kr_brn",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f94a3d2f-8902-44ab-b4af-2397d91abc7e",
+                  "direccion_exacta",
+                  null,
+                  "2025-12-11T18:22:22.651Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "8e94fe07-33c2-48f7-9f3b-e6e2ce8bba67",
+                  "apellidos",
+                  null,
+                  "2025-12-14T23:19:01.166Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "77445e48-ff78-40ec-942c-56a8b7a32bce",
+                  "nombre_empresa",
+                  null,
+                  "2025-12-14T23:24:19.994Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "32355b07-0ee0-45a8-a05a-15db235a6d9c",
+                  "Codigo_Ferreteria",
+                  null,
+                  "2025-12-14T23:28:14.573Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "18262835-cac3-4fcb-8cc7-283fa02b99fe",
+                  "numero_identificacion",
+                  null,
+                  "2025-12-11T18:15:43.485Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "00a2a214-2afa-44ce-92ae-26b9d368025e",
+                  "monto_descuento",
+                  null,
+                  "2025-12-14T23:29:09.119Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "88d2e82b-e24c-3715-978c-77a91cafd5c9",
+                  "class.vin",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "7c59eec2-98c0-322a-9ee2-34c810618bb9",
+                  "class.us_passport",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "587f7157-fce2-3e51-93ed-22d2222cdba2",
+                  "system.certification_status",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "55486471-a88d-3d1f-9354-d77119bba947",
+                  "class.uk_nhs",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "bb05cf54-7d92-38e6-932e-da5ad2684cc8",
+                  "class.url",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f7274c84-e116-3c3f-a742-9242447b025d",
+                  "class.ip_address",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "91e4abb1-7dba-3627-93da-fa574934b063",
+                  "class.de_id_card",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "c6760390-321d-3815-b971-ad90f7c81e0e",
+                  "class.email_address",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f57b072e-8e63-3e5d-8174-feb5288a32d0",
+                  "class.de_tax_id",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "00b213df-2b03-3a68-bb68-de96b26041e4",
+                  "class.de_svnr",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "3a72f932-320b-3d36-8d84-e14d9dcbb038",
+                  "class.us_ssn",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "fece202a-5718-3f52-a6ac-ea5051841925",
+                  "class.us_driver_license",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "6f4d4635-99f3-3c2e-a27d-89b5bd74932b",
+                  "class.us_bank_number",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "22066b72-e279-3891-8341-07ee68fca5a9",
+                  "class.au_medicare",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "a08bcf03-74c7-3e27-b5df-ccce3eb7ffeb",
+                  "class.iban_code",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ce34cb91-d2f9-3f4d-97be-21eb5f1fd113",
+                  "class.us_itin",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "b789b416-3de7-31c7-899d-a1843eca6468",
+                  "class.uk_nino",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f52acf0a-d20e-391a-b0ef-a4cea1110f63",
+                  "class.de_passport",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "d145420e-dee6-348d-a26f-fca3b2665a3d",
+                  "class.credit_card",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "77a39b3d-b323-37f3-9ad3-8bda0458834b",
+                  "class.au_tfn",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "5d797233-33d4-3e30-a73d-1d8064598a71",
+                  "ai.model_family",
+                  null,
+                  "2026-07-29T19:07:55.458Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "4ab58eb7-12c1-3744-9f7a-bab6f6ad2871",
+                  "ai.model_creator",
+                  null,
+                  "2026-07-29T19:07:55.458Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "686c479b-8a29-3b5e-99be-b698744a745b",
+                  "system.general_domain",
+                  null,
+                  "2026-11-19T21:22:16.023Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "2dc68830-8854-3b22-8e6f-35bce116ce2f",
+                  "class.credit_score",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "dbe9b57a-608d-39e5-bf23-2dc1148644b0",
+                  "class.mx_nss",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ]
+              ]
+            },
+            "existencia_previa": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "nombre_libre": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "crear_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_duplicado": {
+              "estado": "fallo",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "error": "(estado: FAILED): [POLICY_ALREADY_EXISTS] Cannot create policy politica_spike_ext_sololocal_3bf199_filtro because it already exists.\nChoose a different name or drop the existing policy to tolerate pre-existing connections. SQLSTATE: 42000 | SQL: CREATE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_va",
+              "codigo": "POLICY_ALREADY_EXISTS"
+            },
+            "describe_politica_spike_ext_sololocal_3bf199_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:41 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:41 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_sololocal_3bf199_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_sololocal_3bf199_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:41 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:45 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_sololocal_3bf199_filtro": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)"
+              }
+            },
+            "describe_politica_spike_ext_sololocal_3bf199_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:42 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:42 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_sololocal_3bf199_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_sololocal_3bf199_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:42 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:47 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_sololocal_3bf199_mascara": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c"
+              }
+            },
+            "describe_antes_de_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:41 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:45 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "modificar": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql modificada' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_3bf199_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql modificada"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:15:41 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:15:49 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "diferencia_detectada": {
+              "estado": "ok",
+              "detalle": {
+                "cambios": {
+                  "Comment": [
+                    "ciclo sql",
+                    "ciclo sql modificada"
+                  ],
+                  "Except Principals": [
+                    "1738687d-4838-49ef-83fd-521f935a9ec2",
+                    null
+                  ]
+                }
+              }
+            },
+            "crear_heredada": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_3bf199_heredada ON SCHEMA control.spike_ext_b98c2035 COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "efectivas": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_sololocal_3bf199_filtro",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_3bf199_mascara",
+                  "COLUMN_MASK",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_3bf199_heredada",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  null,
+                  "ciclo sql",
+                  "SCHEMA",
+                  "control.spike_ext_b98c2035"
+                ]
+              ]
+            },
+            "conflicto_detectable": {
+              "estado": "ok",
+              "detalle": {
+                "filtros_efectivos": [
+                  [
+                    "politica_spike_ext_sololocal_3bf199_filtro",
+                    "TABLE"
+                  ],
+                  [
+                    "politica_spike_ext_sololocal_3bf199_heredada",
+                    "SCHEMA"
+                  ]
+                ]
+              }
+            },
+            "propias": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_sololocal_3bf199_filtro",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_3bf199_mascara",
+                  "COLUMN_MASK",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ]
+              ]
+            },
+            "propias_sin_heredadas": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "eliminar_politica_spike_ext_sololocal_3bf199_filtro": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_sololocal_3bf199_mascara": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_3bf199_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_sololocal_3bf199_heredada": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_3bf199_heredada ON SCHEMA control.spike_ext_b98c2035",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_inexistente": {
+              "estado": "fallo",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "error": "(estado: FAILED): [POLICY_NOT_FOUND] Cannot execute deletePolicy command because the policy politica_spike_ext_sololocal_3bf199_filtro on control.spike_ext_b98c2035.tabla_delta_prueba cannot be found.\nPlease verify the spelling and correctness. SQLSTATE: 22023 | SQL: DROP POLICY politica_spike_ext_sololocal_3bf199_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "codigo": "POLICY_NOT_FOUND"
+            },
+            "restantes": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "sin_residuos": {
+              "estado": "ok",
+              "detalle": {
+                "restantes": []
+              }
+            }
+          }
+        }
+      },
+      "estado_residual": {
+        "spike_ext_7b7a0921": {
+          "esquemas_restantes": []
+        },
+        "governed_tag": {
+          "existia_antes": false,
+          "existe_despues": false
+        },
+        "spike_ext_b98c2035": {
+          "esquemas_restantes": []
+        }
+      },
+      "actualizado": "2026-12-14T12:16:17-0600",
+      "obo": {
+        "resultado": {
+          "app": "securitymanager-spike-api",
+          "scopes_declarados": [
+            "sql",
+            "apps",
+            "catalog.catalogs",
+            "catalog.schemas",
+            "catalog.tables",
+            "catalog.connections",
+            "workspace.workspace"
+          ],
+          "codigo_http": 200,
+          "politicas_restantes": [],
+          "respuesta_sin_pasos": {
+            "estado": "ok",
+            "inesperados": [],
+            "longitud_token": 1354
+          },
+          "inesperados": [],
+          "pasos": {
+            "funciones_candidatas": {
+              "estado": "ok",
+              "sentencia": "SELECT routine_catalog, routine_schema, routine_name, data_type FROM system.information_schema.routines WHERE routine_catalog = 'control' AND routine_schema = 'spike_ext_b98c2035' ORDER BY routine_name",
+              "columnas": [
+                "routine_catalog",
+                "routine_schema",
+                "routine_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "control",
+                  "spike_ext_b98c2035",
+                  "funcion_filtro_prueba",
+                  "BOOLEAN"
+                ],
+                [
+                  "control",
+                  "spike_ext_b98c2035",
+                  "funcion_mascara_prueba",
+                  "STRING"
+                ]
+              ]
+            },
+            "parametros_de_funciones": {
+              "estado": "ok",
+              "sentencia": "SELECT specific_name, ordinal_position, parameter_name, data_type FROM system.information_schema.parameters WHERE specific_catalog = 'control' AND specific_schema = 'spike_ext_b98c2035' ORDER BY specific_name, ordinal_position",
+              "columnas": [
+                "specific_name",
+                "ordinal_position",
+                "parameter_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "funcion_filtro_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ],
+                [
+                  "funcion_mascara_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ]
+              ]
+            },
+            "etiquetas_de_columnas": {
+              "estado": "ok",
+              "sentencia": "SELECT column_name, tag_name, tag_value FROM control.information_schema.column_tags WHERE schema_name = 'spike_ext_b98c2035' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "column_name",
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "CORREO",
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "etiquetas_de_la_tabla": {
+              "estado": "ok",
+              "sentencia": "SELECT tag_name, tag_value FROM control.information_schema.table_tags WHERE schema_name = 'spike_ext_b98c2035' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "definiciones_governed_tags": {
+              "estado": "ok",
+              "sentencia": "SELECT * FROM system.tags.governed_tags LIMIT 50",
+              "columnas": [
+                "account_id",
+                "id",
+                "tag_key",
+                "deleted_at",
+                "change_time"
+              ],
+              "filas": [
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "355460b5-2bcc-3334-aad0-147f47c704ad",
+                  "class.medical_device_id",
+                  null,
+                  "2026-12-02T19:49:29.109Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ff2fa11a-0437-3a9c-a1e3-4cfb122cd224",
+                  "class.location",
+                  null,
+                  "2026-12-02T19:49:29.109Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "8ad6fba3-824f-339d-b8ee-2f6ddcf76b5f",
+                  "class.biometric_data",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "e276d96c-5160-3c33-9dac-0e593d2779aa",
+                  "class.geo_coordinates",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "1e362946-da01-364f-b391-92a37ba4f5a1",
+                  "class.political_opinion",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "69bb66dc-0ae9-336d-829b-259104765b90",
+                  "class.hk_id_card",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "6a765b0a-a758-3e5e-809e-5bb54f036c86",
+                  "class.trade_union_membership",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "99006dfa-86d8-3bb9-9238-65858656c17b",
+                  "class.es_dni",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "16d2a63b-ae68-39eb-a1b4-1ee55cd2996d",
+                  "class.dk_cpr",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "d904fa69-9163-331f-b101-70a28a11ba1e",
+                  "class.in_esic",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "45bcd428-2cd5-3d02-bcbb-d48735b32eb6",
+                  "class.se_personnummer",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "51eb1216-cc67-30f6-89be-5251dbf3592a",
+                  "class.gender",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "07b8a11b-6557-3696-90c0-34aca40df153",
+                  "class.fr_tax_id",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "68e058e2-74dc-32f4-926f-70c21c236ef3",
+                  "class.sg_fin",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "25892289-bb87-3ffe-9e32-f9813777d0d5",
+                  "class.cn_resident_id",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "9987c62a-69dc-3a95-b52a-a93dcdfb2aed",
+                  "class.in_pan",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "09d2ac84-6f19-3834-8160-e1dcfc3dc4de",
+                  "class.card_expiration_date",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "0366979d-1d5e-3bdc-accd-decc6177910b",
+                  "class.nz_nhi",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ccd3b8a5-c1bb-3199-97ee-aab307abc64e",
+                  "class.kr_brn",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f94a3d2f-8902-44ab-b4af-2397d91abc7e",
+                  "direccion_exacta",
+                  null,
+                  "2025-12-11T18:22:22.651Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "8e94fe07-33c2-48f7-9f3b-e6e2ce8bba67",
+                  "apellidos",
+                  null,
+                  "2025-12-14T23:19:01.166Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "77445e48-ff78-40ec-942c-56a8b7a32bce",
+                  "nombre_empresa",
+                  null,
+                  "2025-12-14T23:24:19.994Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "32355b07-0ee0-45a8-a05a-15db235a6d9c",
+                  "Codigo_Ferreteria",
+                  null,
+                  "2025-12-14T23:28:14.573Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "18262835-cac3-4fcb-8cc7-283fa02b99fe",
+                  "numero_identificacion",
+                  null,
+                  "2025-12-11T18:15:43.485Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "00a2a214-2afa-44ce-92ae-26b9d368025e",
+                  "monto_descuento",
+                  null,
+                  "2025-12-14T23:29:09.119Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "88d2e82b-e24c-3715-978c-77a91cafd5c9",
+                  "class.vin",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "7c59eec2-98c0-322a-9ee2-34c810618bb9",
+                  "class.us_passport",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "587f7157-fce2-3e51-93ed-22d2222cdba2",
+                  "system.certification_status",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "55486471-a88d-3d1f-9354-d77119bba947",
+                  "class.uk_nhs",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "bb05cf54-7d92-38e6-932e-da5ad2684cc8",
+                  "class.url",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f7274c84-e116-3c3f-a742-9242447b025d",
+                  "class.ip_address",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "91e4abb1-7dba-3627-93da-fa574934b063",
+                  "class.de_id_card",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "c6760390-321d-3815-b971-ad90f7c81e0e",
+                  "class.email_address",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f57b072e-8e63-3e5d-8174-feb5288a32d0",
+                  "class.de_tax_id",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "00b213df-2b03-3a68-bb68-de96b26041e4",
+                  "class.de_svnr",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "3a72f932-320b-3d36-8d84-e14d9dcbb038",
+                  "class.us_ssn",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "fece202a-5718-3f52-a6ac-ea5051841925",
+                  "class.us_driver_license",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "6f4d4635-99f3-3c2e-a27d-89b5bd74932b",
+                  "class.us_bank_number",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "22066b72-e279-3891-8341-07ee68fca5a9",
+                  "class.au_medicare",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "a08bcf03-74c7-3e27-b5df-ccce3eb7ffeb",
+                  "class.iban_code",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "ce34cb91-d2f9-3f4d-97be-21eb5f1fd113",
+                  "class.us_itin",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "b789b416-3de7-31c7-899d-a1843eca6468",
+                  "class.uk_nino",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "f52acf0a-d20e-391a-b0ef-a4cea1110f63",
+                  "class.de_passport",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "d145420e-dee6-348d-a26f-fca3b2665a3d",
+                  "class.credit_card",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "77a39b3d-b323-37f3-9ad3-8bda0458834b",
+                  "class.au_tfn",
+                  null,
+                  "2026-07-03T10:15:41.144Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "5d797233-33d4-3e30-a73d-1d8064598a71",
+                  "ai.model_family",
+                  null,
+                  "2026-07-29T19:07:55.458Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "4ab58eb7-12c1-3744-9f7a-bab6f6ad2871",
+                  "ai.model_creator",
+                  null,
+                  "2026-07-29T19:07:55.458Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "686c479b-8a29-3b5e-99be-b698744a745b",
+                  "system.general_domain",
+                  null,
+                  "2026-11-19T21:22:16.023Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "2dc68830-8854-3b22-8e6f-35bce116ce2f",
+                  "class.credit_score",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ],
+                [
+                  "bd57738e-4767-4bd5-ba1d-b6d9f3616fd8",
+                  "dbe9b57a-608d-39e5-bf23-2dc1148644b0",
+                  "class.mx_nss",
+                  null,
+                  "2026-11-23T19:55:47.748Z"
+                ]
+              ]
+            },
+            "existencia_previa": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "nombre_libre": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "crear_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_duplicado": {
+              "estado": "fallo",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "error": "Sentencia FAILED: [POLICY_ALREADY_EXISTS] Cannot create policy politica_spike_ext_soloobo_f005a9_filtro because it already exists.\nChoose a different name or drop the existing policy to tolerate pre-existing connections. SQLSTATE: 42000",
+              "codigo": "POLICY_ALREADY_EXISTS"
+            },
+            "describe_politica_spike_ext_soloobo_f005a9_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:05 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:05 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_soloobo_f005a9_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_soloobo_f005a9_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:05 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:07 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_soloobo_f005a9_filtro": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)"
+              }
+            },
+            "describe_politica_spike_ext_soloobo_f005a9_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:06 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:06 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_soloobo_f005a9_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_soloobo_f005a9_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:06 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:08 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_soloobo_f005a9_mascara": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control.spike_ext_b98c2035.funcion_mascara_prueba TO `account users` EXCEPT `1738687d-4838-49ef-83fd-521f935a9ec2` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c"
+              }
+            },
+            "describe_antes_de_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "1738687d-4838-49ef-83fd-521f935a9ec2"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:05 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:07 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "modificar": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba COMMENT 'ciclo sql modificada' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_f005a9_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql modificada"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control.spike_ext_b98c2035.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 18:16:05 UTC"
+                ],
+                [
+                  "Updated By",
+                  "andresmorera04@gmail.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 18:16:10 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "diferencia_detectada": {
+              "estado": "ok",
+              "detalle": {
+                "cambios": {
+                  "Comment": [
+                    "ciclo sql",
+                    "ciclo sql modificada"
+                  ],
+                  "Except Principals": [
+                    "1738687d-4838-49ef-83fd-521f935a9ec2",
+                    null
+                  ]
+                }
+              }
+            },
+            "crear_heredada": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_f005a9_heredada ON SCHEMA control.spike_ext_b98c2035 COMMENT 'ciclo sql' ROW FILTER control.spike_ext_b98c2035.funcion_filtro_prueba TO `account users` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "efectivas": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_soloobo_f005a9_filtro",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_f005a9_mascara",
+                  "COLUMN_MASK",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_f005a9_heredada",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  null,
+                  "ciclo sql",
+                  "SCHEMA",
+                  "control.spike_ext_b98c2035"
+                ]
+              ]
+            },
+            "conflicto_detectable": {
+              "estado": "ok",
+              "detalle": {
+                "filtros_efectivos": [
+                  [
+                    "politica_spike_ext_soloobo_f005a9_filtro",
+                    "TABLE"
+                  ],
+                  [
+                    "politica_spike_ext_soloobo_f005a9_heredada",
+                    "SCHEMA"
+                  ]
+                ]
+              }
+            },
+            "propias": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_soloobo_f005a9_filtro",
+                  "ROW_FILTER",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_f005a9_mascara",
+                  "COLUMN_MASK",
+                  "control",
+                  "spike_ext_b98c2035",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control.spike_ext_b98c2035.tabla_delta_prueba"
+                ]
+              ]
+            },
+            "propias_sin_heredadas": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "eliminar_politica_spike_ext_soloobo_f005a9_filtro": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_soloobo_f005a9_mascara": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_f005a9_mascara ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_soloobo_f005a9_heredada": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_f005a9_heredada ON SCHEMA control.spike_ext_b98c2035",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_inexistente": {
+              "estado": "fallo",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_f005a9_filtro ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "error": "Sentencia FAILED: [POLICY_NOT_FOUND] Cannot execute deletePolicy command because the policy politica_spike_ext_soloobo_f005a9_filtro on control.spike_ext_b98c2035.tabla_delta_prueba cannot be found.\nPlease verify the spelling and correctness. SQLSTATE: 22023",
+              "codigo": "POLICY_NOT_FOUND"
+            },
+            "restantes": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control.spike_ext_b98c2035.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "sin_residuos": {
+              "estado": "ok",
+              "detalle": {
+                "restantes": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "andresAzureDev": {
+      "fixtures": {
+        "creacion": {
+          "tabla": {
+            "estado": "ok",
+            "sentencia": "CREATE TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba (ID INT, CORREO STRING)",
+            "filas": []
+          },
+          "datos": {
+            "estado": "ok",
+            "sentencia": "INSERT INTO control_dev.spike_ext_5b94969d.tabla_delta_prueba VALUES (1, 'uno@example.com'), (2, 'dos@example.com')",
+            "filas": [
+              [
+                "2",
+                "2"
+              ]
+            ]
+          },
+          "funcion_filtro": {
+            "estado": "ok",
+            "sentencia": "CREATE FUNCTION control_dev.spike_ext_5b94969d.funcion_filtro_prueba(VALOR STRING) RETURNS BOOLEAN RETURN VALOR <> 'dos@example.com'",
+            "filas": []
+          },
+          "funcion_mascara": {
+            "estado": "ok",
+            "sentencia": "CREATE FUNCTION control_dev.spike_ext_5b94969d.funcion_mascara_prueba(VALOR STRING) RETURNS STRING RETURN '***'",
+            "filas": []
+          },
+          "etiqueta_tabla": {
+            "estado": "ok",
+            "sentencia": "ALTER TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba SET TAGS ('spike_ext_clasificacion' = 'confidencial')",
+            "filas": []
+          },
+          "etiqueta_columna": {
+            "estado": "ok",
+            "sentencia": "ALTER TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba ALTER COLUMN CORREO SET TAGS ('spike_ext_clasificacion' = 'confidencial')",
+            "filas": []
+          }
+        }
+      },
+      "local": {
+        "resultado": {
+          "credencial": "usuario del perfil andresAzureDev",
+          "inesperados": [],
+          "pasos": {
+            "funciones_candidatas": {
+              "estado": "ok",
+              "sentencia": "SELECT routine_catalog, routine_schema, routine_name, data_type FROM system.information_schema.routines WHERE routine_catalog = 'control_dev' AND routine_schema = 'spike_ext_b5b37b56' ORDER BY routine_name",
+              "columnas": [
+                "routine_catalog",
+                "routine_schema",
+                "routine_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "funcion_filtro_prueba",
+                  "BOOLEAN"
+                ],
+                [
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "funcion_mascara_prueba",
+                  "STRING"
+                ]
+              ]
+            },
+            "parametros_de_funciones": {
+              "estado": "ok",
+              "sentencia": "SELECT specific_name, ordinal_position, parameter_name, data_type FROM system.information_schema.parameters WHERE specific_catalog = 'control_dev' AND specific_schema = 'spike_ext_b5b37b56' ORDER BY specific_name, ordinal_position",
+              "columnas": [
+                "specific_name",
+                "ordinal_position",
+                "parameter_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "funcion_filtro_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ],
+                [
+                  "funcion_mascara_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ]
+              ]
+            },
+            "etiquetas_de_columnas": {
+              "estado": "ok",
+              "sentencia": "SELECT column_name, tag_name, tag_value FROM control_dev.information_schema.column_tags WHERE schema_name = 'spike_ext_b5b37b56' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "column_name",
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "CORREO",
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "etiquetas_de_la_tabla": {
+              "estado": "ok",
+              "sentencia": "SELECT tag_name, tag_value FROM control_dev.information_schema.table_tags WHERE schema_name = 'spike_ext_b5b37b56' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "definiciones_governed_tags": {
+              "estado": "fallo",
+              "sentencia": "SELECT * FROM system.tags.governed_tags LIMIT 50",
+              "error": "(estado: FAILED): [TABLE_OR_VIEW_NOT_FOUND] The table or view `system`.`tags`.`governed_tags` cannot be found. Verify the spelling and correctness of the schema and catalog.\nSearch path: [`system`.`builtin`, `system`.`ai`, `system`.`session`, `hive_metastore`.`default`].\nIf you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog.\nTo tolerate the error on drop use DROP VIEW IF EXISTS or DROP TABLE IF EXISTS. SQLSTATE: 42P01; line 1 pos 14 | SQL: SELECT * FROM system.tags.governed_tags LIMIT 50",
+              "codigo": "TABLE_OR_VIEW_NOT_FOUND"
+            },
+            "existencia_previa": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "nombre_libre": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "crear_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_b5b37b56.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_duplicado": {
+              "estado": "fallo",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "error": "(estado: FAILED): [POLICY_ALREADY_EXISTS] Cannot create policy politica_spike_ext_sololocal_ff3aac_filtro because it already exists.\nChoose a different name or drop the existing policy to tolerate pre-existing connections. SQLSTATE: 42000 | SQL: CREATE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS ha",
+              "codigo": "POLICY_ALREADY_EXISTS"
+            },
+            "describe_politica_spike_ext_sololocal_ff3aac_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:02 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:02 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_sololocal_ff3aac_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_sololocal_ff3aac_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:02 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:05 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_sololocal_ff3aac_filtro": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)"
+              }
+            },
+            "describe_politica_spike_ext_sololocal_ff3aac_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:03 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:03 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_sololocal_ff3aac_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_b5b37b56.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_sololocal_ff3aac_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:03 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:08 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_sololocal_ff3aac_mascara": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_b5b37b56.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c"
+              }
+            },
+            "describe_antes_de_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:02 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:05 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "modificar": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba COMMENT 'ciclo sql modificada' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_sololocal_ff3aac_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql modificada"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_b5b37b56.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:02 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:11 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "diferencia_detectada": {
+              "estado": "ok",
+              "detalle": {
+                "cambios": {
+                  "Except Principals": [
+                    "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+                    null
+                  ],
+                  "Comment": [
+                    "ciclo sql",
+                    "ciclo sql modificada"
+                  ]
+                }
+              }
+            },
+            "crear_heredada": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_sololocal_ff3aac_heredada ON SCHEMA control_dev.spike_ext_b5b37b56 COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_b5b37b56.funcion_filtro_prueba TO `account users` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "efectivas": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_sololocal_ff3aac_filtro",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_ff3aac_mascara",
+                  "COLUMN_MASK",
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_ff3aac_heredada",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  null,
+                  "ciclo sql",
+                  "SCHEMA",
+                  "control_dev.spike_ext_b5b37b56"
+                ]
+              ]
+            },
+            "conflicto_detectable": {
+              "estado": "ok",
+              "detalle": {
+                "filtros_efectivos": [
+                  [
+                    "politica_spike_ext_sololocal_ff3aac_filtro",
+                    "TABLE"
+                  ],
+                  [
+                    "politica_spike_ext_sololocal_ff3aac_heredada",
+                    "SCHEMA"
+                  ]
+                ]
+              }
+            },
+            "propias": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_sololocal_ff3aac_filtro",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_sololocal_ff3aac_mascara",
+                  "COLUMN_MASK",
+                  "control_dev",
+                  "spike_ext_b5b37b56",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control_dev.spike_ext_b5b37b56.tabla_delta_prueba"
+                ]
+              ]
+            },
+            "propias_sin_heredadas": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "eliminar_politica_spike_ext_sololocal_ff3aac_filtro": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_sololocal_ff3aac_mascara": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_ff3aac_mascara ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_sololocal_ff3aac_heredada": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_ff3aac_heredada ON SCHEMA control_dev.spike_ext_b5b37b56",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_inexistente": {
+              "estado": "fallo",
+              "sentencia": "DROP POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "error": "(estado: FAILED): [POLICY_NOT_FOUND] Cannot execute deletePolicy command because the policy politica_spike_ext_sololocal_ff3aac_filtro on control_dev.spike_ext_b5b37b56.tabla_delta_prueba cannot be found.\nPlease verify the spelling and correctness. SQLSTATE: 22023 | SQL: DROP POLICY politica_spike_ext_sololocal_ff3aac_filtro ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "codigo": "POLICY_NOT_FOUND"
+            },
+            "restantes": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control_dev.spike_ext_b5b37b56.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "sin_residuos": {
+              "estado": "ok",
+              "detalle": {
+                "restantes": []
+              }
+            }
+          }
+        }
+      },
+      "estado_residual": {
+        "spike_ext_b5b37b56": {
+          "esquemas_restantes": []
+        },
+        "governed_tag": {
+          "existia_antes": true,
+          "existe_despues": true
+        },
+        "spike_ext_5b94969d": {
+          "esquemas_restantes": []
+        }
+      },
+      "actualizado": "2026-12-14T13:11:12-0600",
+      "obo": {
+        "resultado": {
+          "app": "securitymanager-spike-api",
+          "scopes_declarados": [
+            "sql",
+            "apps",
+            "catalog.catalogs",
+            "catalog.schemas",
+            "catalog.tables",
+            "catalog.connections",
+            "workspace.workspace"
+          ],
+          "codigo_http": 200,
+          "politicas_restantes": [],
+          "respuesta_sin_pasos": {
+            "estado": "ok",
+            "inesperados": [],
+            "longitud_token": 1530
+          },
+          "inesperados": [],
+          "pasos": {
+            "funciones_candidatas": {
+              "estado": "ok",
+              "sentencia": "SELECT routine_catalog, routine_schema, routine_name, data_type FROM system.information_schema.routines WHERE routine_catalog = 'control_dev' AND routine_schema = 'spike_ext_5b94969d' ORDER BY routine_name",
+              "columnas": [
+                "routine_catalog",
+                "routine_schema",
+                "routine_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "funcion_filtro_prueba",
+                  "BOOLEAN"
+                ],
+                [
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "funcion_mascara_prueba",
+                  "STRING"
+                ]
+              ]
+            },
+            "parametros_de_funciones": {
+              "estado": "ok",
+              "sentencia": "SELECT specific_name, ordinal_position, parameter_name, data_type FROM system.information_schema.parameters WHERE specific_catalog = 'control_dev' AND specific_schema = 'spike_ext_5b94969d' ORDER BY specific_name, ordinal_position",
+              "columnas": [
+                "specific_name",
+                "ordinal_position",
+                "parameter_name",
+                "data_type"
+              ],
+              "filas": [
+                [
+                  "funcion_filtro_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ],
+                [
+                  "funcion_mascara_prueba",
+                  "0",
+                  "VALOR",
+                  "STRING"
+                ]
+              ]
+            },
+            "etiquetas_de_columnas": {
+              "estado": "ok",
+              "sentencia": "SELECT column_name, tag_name, tag_value FROM control_dev.information_schema.column_tags WHERE schema_name = 'spike_ext_5b94969d' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "column_name",
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "CORREO",
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "etiquetas_de_la_tabla": {
+              "estado": "ok",
+              "sentencia": "SELECT tag_name, tag_value FROM control_dev.information_schema.table_tags WHERE schema_name = 'spike_ext_5b94969d' AND table_name = 'tabla_delta_prueba'",
+              "columnas": [
+                "tag_name",
+                "tag_value"
+              ],
+              "filas": [
+                [
+                  "spike_ext_clasificacion",
+                  "confidencial"
+                ]
+              ]
+            },
+            "definiciones_governed_tags": {
+              "estado": "fallo",
+              "sentencia": "SELECT * FROM system.tags.governed_tags LIMIT 50",
+              "error": "Sentencia FAILED: [TABLE_OR_VIEW_NOT_FOUND] The table or view `system`.`tags`.`governed_tags` cannot be found. Verify the spelling and correctness of the schema and catalog.\nSearch path: [`system`.`builtin`, `system`.`ai`, `system`.`session`, `hive_metastore`.`default`].\nIf you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog.\nTo tolerate the error on drop use DROP VIEW IF EXISTS or DROP TABLE IF EXISTS. SQLSTATE: 42P01; line 1 pos 14",
+              "codigo": "TABLE_OR_VIEW_NOT_FOUND"
+            },
+            "existencia_previa": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "nombre_libre": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "crear_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_5b94969d.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "crear_duplicado": {
+              "estado": "fallo",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "error": "Sentencia FAILED: [POLICY_ALREADY_EXISTS] Cannot create policy politica_spike_ext_soloobo_2a5610_filtro because it already exists.\nChoose a different name or drop the existing policy to tolerate pre-existing connections. SQLSTATE: 42000",
+              "codigo": "POLICY_ALREADY_EXISTS"
+            },
+            "describe_politica_spike_ext_soloobo_2a5610_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:59 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:10:59 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_soloobo_2a5610_filtro": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_soloobo_2a5610_filtro": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:59 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:11:01 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_soloobo_2a5610_filtro": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)"
+              }
+            },
+            "describe_politica_spike_ext_soloobo_2a5610_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:11:00 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:11:00 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "recrear_politica_spike_ext_soloobo_2a5610_mascara": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_5b94969d.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_recrear_politica_spike_ext_soloobo_2a5610_mascara": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_mascara"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "COLUMN_MASK"
+                ],
+                [
+                  "  On Column",
+                  "c"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_mascara_prueba"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:11:00 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:11:02 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "reconstruccion_identica_politica_spike_ext_soloobo_2a5610_mascara": {
+              "estado": "ok",
+              "detalle": {
+                "sentencia_reconstruida": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql' COLUMN MASK control_dev.spike_ext_5b94969d.funcion_mascara_prueba TO `account users` EXCEPT `2044d2f2-305f-4b14-8563-bc0cb097bd24` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c ON COLUMN c"
+              }
+            },
+            "describe_antes_de_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "Except Principals",
+                  "2044d2f2-305f-4b14-8563-bc0cb097bd24"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:59 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:11:01 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "modificar": {
+              "estado": "ok",
+              "sentencia": "CREATE OR REPLACE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba COMMENT 'ciclo sql modificada' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` FOR TABLES WHEN has_tag_value('spike_ext_clasificacion', 'confidencial') MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "describe_tras_modificar": {
+              "estado": "ok",
+              "sentencia": "DESCRIBE POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "info_name",
+                "info_value"
+              ],
+              "filas": [
+                [
+                  "Name",
+                  "politica_spike_ext_soloobo_2a5610_filtro"
+                ],
+                [
+                  "On Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "On Securable",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "Comment",
+                  "ciclo sql modificada"
+                ],
+                [
+                  "To Principals",
+                  "account users"
+                ],
+                [
+                  "For Securable Type",
+                  "TABLE"
+                ],
+                [
+                  "When Condition",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial')"
+                ],
+                [
+                  "Match Columns",
+                  "has_tag_value('spike_ext_clasificacion', 'confidencial') AS c"
+                ],
+                [
+                  "Policy Type",
+                  "ROW_FILTER"
+                ],
+                [
+                  "  Function Name",
+                  "control_dev.spike_ext_5b94969d.funcion_filtro_prueba"
+                ],
+                [
+                  "  Using Columns",
+                  "c"
+                ],
+                [
+                  "Created By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Created At",
+                  "2026-12-14 AD at 19:10:59 UTC"
+                ],
+                [
+                  "Updated By",
+                  "portaladminownlab30@andresmorera04hotmail.onmicrosoft.com"
+                ],
+                [
+                  "Updated At",
+                  "2026-12-14 AD at 19:11:03 UTC"
+                ],
+                [
+                  "Governed Tags",
+                  "spike_ext_clasificacion:confidencial"
+                ]
+              ]
+            },
+            "diferencia_detectada": {
+              "estado": "ok",
+              "detalle": {
+                "cambios": {
+                  "Comment": [
+                    "ciclo sql",
+                    "ciclo sql modificada"
+                  ],
+                  "Except Principals": [
+                    "2044d2f2-305f-4b14-8563-bc0cb097bd24",
+                    null
+                  ]
+                }
+              }
+            },
+            "crear_heredada": {
+              "estado": "ok",
+              "sentencia": "CREATE POLICY politica_spike_ext_soloobo_2a5610_heredada ON SCHEMA control_dev.spike_ext_5b94969d COMMENT 'ciclo sql' ROW FILTER control_dev.spike_ext_5b94969d.funcion_filtro_prueba TO `account users` FOR TABLES MATCH COLUMNS has_tag_value('spike_ext_clasificacion', 'confidencial') AS c USING COLUMNS (c)",
+              "columnas": [],
+              "filas": []
+            },
+            "efectivas": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_soloobo_2a5610_filtro",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_2a5610_mascara",
+                  "COLUMN_MASK",
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_2a5610_heredada",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  null,
+                  "ciclo sql",
+                  "SCHEMA",
+                  "control_dev.spike_ext_5b94969d"
+                ]
+              ]
+            },
+            "conflicto_detectable": {
+              "estado": "ok",
+              "detalle": {
+                "filtros_efectivos": [
+                  [
+                    "politica_spike_ext_soloobo_2a5610_filtro",
+                    "TABLE"
+                  ],
+                  [
+                    "politica_spike_ext_soloobo_2a5610_heredada",
+                    "SCHEMA"
+                  ]
+                ]
+              }
+            },
+            "propias": {
+              "estado": "ok",
+              "sentencia": "SHOW POLICIES ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": [
+                [
+                  "politica_spike_ext_soloobo_2a5610_filtro",
+                  "ROW_FILTER",
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "tabla_delta_prueba",
+                  "ciclo sql modificada",
+                  "TABLE",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ],
+                [
+                  "politica_spike_ext_soloobo_2a5610_mascara",
+                  "COLUMN_MASK",
+                  "control_dev",
+                  "spike_ext_5b94969d",
+                  "tabla_delta_prueba",
+                  "ciclo sql",
+                  "TABLE",
+                  "control_dev.spike_ext_5b94969d.tabla_delta_prueba"
+                ]
+              ]
+            },
+            "propias_sin_heredadas": {
+              "estado": "ok",
+              "detalle": null
+            },
+            "eliminar_politica_spike_ext_soloobo_2a5610_filtro": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_soloobo_2a5610_mascara": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_2a5610_mascara ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_politica_spike_ext_soloobo_2a5610_heredada": {
+              "estado": "ok",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_2a5610_heredada ON SCHEMA control_dev.spike_ext_5b94969d",
+              "columnas": [],
+              "filas": []
+            },
+            "eliminar_inexistente": {
+              "estado": "fallo",
+              "sentencia": "DROP POLICY politica_spike_ext_soloobo_2a5610_filtro ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "error": "Sentencia FAILED: [POLICY_NOT_FOUND] Cannot execute deletePolicy command because the policy politica_spike_ext_soloobo_2a5610_filtro on control_dev.spike_ext_5b94969d.tabla_delta_prueba cannot be found.\nPlease verify the spelling and correctness. SQLSTATE: 22023",
+              "codigo": "POLICY_NOT_FOUND"
+            },
+            "restantes": {
+              "estado": "ok",
+              "sentencia": "SHOW EFFECTIVE POLICIES ON TABLE control_dev.spike_ext_5b94969d.tabla_delta_prueba",
+              "columnas": [
+                "Policy Name",
+                "Policy Type",
+                "Catalog",
+                "Schema",
+                "Table",
+                "Comment",
+                "on_securable_type",
+                "on_securable_fullname"
+              ],
+              "filas": []
+            },
+            "sin_residuos": {
+              "estado": "ok",
+              "detalle": {
+                "restantes": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

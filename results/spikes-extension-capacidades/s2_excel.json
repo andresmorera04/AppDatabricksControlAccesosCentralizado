@@ -1,0 +1,361 @@
+{
+  "spike": "S2",
+  "workspace": "no aplica (navegador local)",
+  "comparacion_escritorio": {
+    "fecha": "2026-12-13",
+    "fuentes": [
+      "registro npm (npm view)",
+      "GitHub Advisory Database (gh api /advisories)",
+      "cdn.sheetjs.com (solo package.json del tarball, sin instalar)"
+    ],
+    "candidatas": [
+      {
+        "biblioteca": "exceljs",
+        "version": "4.4.0",
+        "publicada": "2023-10-19",
+        "licencia": "MIT",
+        "tamano_desempaquetado_bytes": 21825509,
+        "dependencias_directas": 9,
+        "lee_xlsx": true,
+        "escribe_xlsx": true,
+        "csv_en_navegador": false,
+        "avisos": [
+          "GHSA-2j2j-8rrv-264g (XSS, < 1.6.0, no afecta a 4.4.0)"
+        ],
+        "observaciones": "Sin lanzamientos desde 2023-10; el CSV usa fast-csv sobre streams de Node y no funciona en el navegador; arrastra dependencias de Node (tmp, archiver, unzipper) con avisos propios.",
+        "finalista": false
+      },
+      {
+        "biblioteca": "xlsx (SheetJS en npm)",
+        "version": "0.18.5",
+        "publicada": "2022-03-24",
+        "licencia": "Apache-2.0",
+        "tamano_desempaquetado_bytes": 7499035,
+        "dependencias_directas": 7,
+        "lee_xlsx": true,
+        "escribe_xlsx": true,
+        "csv_en_navegador": true,
+        "avisos": [
+          "GHSA-4r6h-8v6p-xvw6 CVE-2023-30533 alta (prototype pollution, < 0.19.3)",
+          "GHSA-5pgg-2g8v-p4x9 CVE-2024-22363 alta (ReDoS, < 0.20.2)"
+        ],
+        "observaciones": "La versión de npm está abandonada y es vulnerable; SheetJS publica solo en su CDN.",
+        "finalista": false
+      },
+      {
+        "biblioteca": "SheetJS CE desde cdn.sheetjs.com",
+        "version": "0.20.3",
+        "publicada": "2024",
+        "licencia": "Apache-2.0",
+        "tamano_tarball_bytes": 2409319,
+        "dependencias_directas": 0,
+        "lee_xlsx": true,
+        "escribe_xlsx": true,
+        "csv_en_navegador": true,
+        "avisos": [
+          "Ninguno vigente: corrige CVE-2023-30533 y CVE-2024-22363"
+        ],
+        "observaciones": "Una sola biblioteca para leer y escribir .xlsx y .csv, sin dependencias. Se instala por URL del tarball, fuera del registro npm.",
+        "finalista": true
+      },
+      {
+        "biblioteca": "@e965/xlsx",
+        "version": "0.20.3",
+        "publicada": "2024-07-19",
+        "licencia": "Apache-2.0",
+        "tamano_desempaquetado_bytes": 8077540,
+        "dependencias_directas": 0,
+        "lee_xlsx": true,
+        "escribe_xlsx": true,
+        "csv_en_navegador": true,
+        "avisos": [],
+        "observaciones": "Reempaquetado no oficial de SheetJS 0.20.3 publicado por un tercero: riesgo de cadena de suministro sin ventaja sobre el tarball oficial.",
+        "finalista": false
+      },
+      {
+        "biblioteca": "read-excel-file + write-excel-file + papaparse",
+        "version": "9.3.27 / 4.1.13 / 5.7.1",
+        "publicada": "2026-12-13 / 2026-12-11 / 2026-11-11",
+        "licencia": "MIT",
+        "tamano_desempaquetado_bytes": 5443938,
+        "dependencias_directas": "4 / 2 / 0",
+        "lee_xlsx": true,
+        "escribe_xlsx": true,
+        "csv_en_navegador": true,
+        "avisos": [
+          "papaparse: CVE-2020-36649 alta (ReDoS, < 5.2.0, no afecta a 5.7.1)"
+        ],
+        "observaciones": "Tres paquetes con licencia MIT y mantenimiento activo: read-excel-file lee .xlsx (tiene entrada para navegador y web worker), write-excel-file escribe .xlsx y papaparse lee y escribe CSV. read-excel-file publica casi a diario (172 versiones; 9.x desde 2026-04): exige fijar la versión exacta.",
+        "finalista": true
+      }
+    ],
+    "finalistas": [
+      "SheetJS CE 0.20.3 (cdn.sheetjs.com)",
+      "read-excel-file + write-excel-file + papaparse"
+    ],
+    "nota": "El peso real en el bundle del navegador se mide en 3.4, tras la instalación aprobada."
+  },
+  "sheetjs": {
+    "fecha": "2026-12-14T16:07:02-0600",
+    "biblioteca": "SheetJS CE",
+    "version": "0.20.3",
+    "origen": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz (aprobado 2026-12-14, tarea 3.2)",
+    "entorno": "node v26.13.1 (API del navegador)",
+    "archivos_xlsx": "guardados con Excel para Mac por el humano (2026-12-14)",
+    "tiempo_lectura_500_filas_ms": {
+      "xlsx": 3.34,
+      "csv": 0.53
+    },
+    "por_archivo": {
+      "formato_completo.xlsx": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Otorgamientos",
+        "hojas": [
+          "Otorgamientos",
+          "Notas"
+        ],
+        "filas_leidas": 9,
+        "csv": null,
+        "milisegundos_lectura_mediana": 0.73,
+        "lectura_ingenua_fila_especial": null,
+        "error": null
+      },
+      "hoja_datos_segunda.xlsx": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Otorgamientos",
+        "hojas": [
+          "Instrucciones",
+          "Otorgamientos"
+        ],
+        "filas_leidas": 8,
+        "csv": null,
+        "milisegundos_lectura_mediana": 0.33,
+        "lectura_ingenua_fila_especial": null,
+        "error": null
+      },
+      "grande_500_filas.xlsx": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Otorgamientos",
+        "hojas": [
+          "Otorgamientos"
+        ],
+        "filas_leidas": 500,
+        "csv": null,
+        "milisegundos_lectura_mediana": 3.34,
+        "lectura_ingenua_fila_especial": null,
+        "error": null
+      },
+      "grande_500_filas.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 500,
+        "csv": {
+          "separador": ",",
+          "con_bom": true,
+          "salto": "crlf"
+        },
+        "milisegundos_lectura_mediana": 0.53,
+        "lectura_ingenua_fila_especial": [
+          "usuario.prueba500@example.com",
+          "tabla_delta",
+          "catalogo_ficticio.esquema_ficticio.tabla_500",
+          "SELECT"
+        ],
+        "error": null
+      },
+      "csv_utf8_bom_coma_crlf.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 9,
+        "csv": {
+          "separador": ",",
+          "con_bom": true,
+          "salto": "crlf"
+        },
+        "milisegundos_lectura_mediana": 0.05,
+        "lectura_ingenua_fila_especial": [
+          "grupo_prueba_ñandú",
+          "sql_warehouse",
+          "Warehouse \"ficticio\", región; sur",
+          "CAN_USE"
+        ],
+        "error": null
+      },
+      "csv_utf8_sin_bom_coma_lf.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 9,
+        "csv": {
+          "separador": ",",
+          "con_bom": false,
+          "salto": "lf"
+        },
+        "milisegundos_lectura_mediana": 0.02,
+        "lectura_ingenua_fila_especial": [
+          "grupo_prueba_Ã±andÃº",
+          "sql_warehouse",
+          "Warehouse \"ficticio\", regiÃ³n; sur",
+          "CAN_USE"
+        ],
+        "error": null
+      },
+      "csv_utf8_bom_punto_y_coma_crlf.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 9,
+        "csv": {
+          "separador": ";",
+          "con_bom": true,
+          "salto": "crlf"
+        },
+        "milisegundos_lectura_mediana": 0.02,
+        "lectura_ingenua_fila_especial": [
+          "grupo_prueba_ñandú",
+          "sql_warehouse",
+          "Warehouse \"ficticio\", región; sur",
+          "CAN_USE"
+        ],
+        "error": null
+      },
+      "csv_utf8_sin_bom_punto_y_coma_crlf.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 9,
+        "csv": {
+          "separador": ";",
+          "con_bom": false,
+          "salto": "crlf"
+        },
+        "milisegundos_lectura_mediana": 0.02,
+        "lectura_ingenua_fila_especial": [
+          "grupo_prueba_Ã±andÃº",
+          "sql_warehouse",
+          "Warehouse \"ficticio\", regiÃ³n; sur",
+          "CAN_USE"
+        ],
+        "error": null
+      },
+      "csv_comillas_siempre_coma_crlf.csv": {
+        "estado": "ok",
+        "comprobaciones": {
+          "sin_error": true,
+          "encabezado": true,
+          "filas_identicas": true,
+          "hoja_correcta": true,
+          "errores_con_motivo": true,
+          "errores_mismas_filas": true,
+          "errores_mismo_formato_csv": true
+        },
+        "hoja_leida": "Sheet1",
+        "hojas": [
+          "Sheet1"
+        ],
+        "filas_leidas": 9,
+        "csv": {
+          "separador": ",",
+          "con_bom": false,
+          "salto": "crlf"
+        },
+        "milisegundos_lectura_mediana": 0.05,
+        "lectura_ingenua_fila_especial": [
+          "grupo_prueba_Ã±andÃº",
+          "sql_warehouse",
+          "Warehouse \"ficticio\", regiÃ³n; sur",
+          "CAN_USE"
+        ],
+        "error": null
+      }
+    },
+    "segunda_finalista": {
+      "estado": "no_evaluado",
+      "causa": "El humano no autorizó su instalación (2026-12-14)."
+    }
+  }
+}

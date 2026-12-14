@@ -58,8 +58,10 @@ LeerJson() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 NOMBRE_APP="$(LeerJson "d['nombre_app_spike']" < configuracion_spike.json)"
 USUARIO="$(databricks current-user me --profile "$PERFIL" -o json | LeerJson "d['userName']")"
 RUTA_CODIGO="/Workspace/Users/${USUARIO}/${NOMBRE_APP}"
-ID_WAREHOUSE="$(databricks warehouses list --profile "$PERFIL" -o json \
-  | LeerJson "next((w['id'] for w in d if w.get('enable_serverless_compute')), d[0]['id'] if d else '')")"
+# Warehouse autorizado por el humano para el workspace (SPIKE_ID_WAREHOUSE); si no
+# se indica, el primero serverless.
+ID_WAREHOUSE="${SPIKE_ID_WAREHOUSE:-$(databricks warehouses list --profile "$PERFIL" -o json \
+  | LeerJson "next((w['id'] for w in d if w.get('enable_serverless_compute')), d[0]['id'] if d else '')")}"
 if [[ -z "$ID_WAREHOUSE" ]]; then
   echo "No hay ningún SQL warehouse en el perfil $PERFIL." >&2; exit 1
 fi
@@ -146,8 +148,15 @@ PY
 fi
 
 # --- 2. Compilar el frontend del spike --------------------------------------
-echo "==> Compilando el frontend del spike"
-(cd "$DIRECTORIO_FRONTEND" && npx vite build ../spikes/arquitectura/web --base ./ --outDir ../dist --emptyOutDir)
+# Las sondas del change spikes-extension-capacidades (retención y ABAC OBO) son
+# solo API: si el frontend no tiene sus dependencias instaladas, se despliega
+# sin `dist/` en lugar de instalar nada (la salud y el API responden igual).
+if [[ -d "$DIRECTORIO_FRONTEND/node_modules" ]]; then
+  echo "==> Compilando el frontend del spike"
+  (cd "$DIRECTORIO_FRONTEND" && npx vite build ../spikes/arquitectura/web --base ./ --outDir ../dist --emptyOutDir)
+else
+  echo "==> Sin frontend/node_modules: se despliega solo el API del spike (sin dist/)"
+fi
 
 # --- 3. Crear la App si no existe --------------------------------------------
 if databricks apps get "$NOMBRE_APP" --profile "$PERFIL" -o json >/dev/null 2>&1; then
@@ -157,15 +166,34 @@ else
   databricks apps create --profile "$PERFIL" --json "$(python3 - "$NOMBRE_APP" "$ID_WAREHOUSE" <<'PY'
 import json, sys
 nombre, id_warehouse = sys.argv[1:3]
+scopes = json.load(open("configuracion_spike.json", encoding="utf-8"))["user_api_scopes"]
 print(json.dumps({
     "name": nombre,
-    "description": "Spike de arquitectura (fronted-mejorado-base)",
-    "user_api_scopes": ["sql"],
+    "description": "Spike de arquitectura (fronted-mejorado-base; reutilizada por spikes-extension-capacidades)",
+    "user_api_scopes": scopes,
     "resources": [{"name": "sql-warehouse",
                    "sql_warehouse": {"id": id_warehouse, "permission": "CAN_USE"}}],
 }))
 PY
 )"
+fi
+
+# Scopes de la configuración (change spikes-extension-capacidades, D7): las
+# sondas OBO de ABAC se ejecutan con los mismos scopes que la App real. Si la
+# App ya existía con otros, se actualizan conservando el resto de su
+# definición (`apps update` sustituye la App completa).
+CUERPO_SCOPES="$(databricks apps get "$NOMBRE_APP" --profile "$PERFIL" -o json | python3 -c "
+import json, sys
+app = json.load(sys.stdin)
+deseados = json.load(open('configuracion_spike.json', encoding='utf-8'))['user_api_scopes']
+if sorted(app.get('user_api_scopes') or []) == sorted(deseados):
+    print('')
+else:
+    print(json.dumps({'name': app['name'], 'description': app.get('description', ''),
+                      'resources': app.get('resources', []), 'user_api_scopes': deseados}))")"
+if [[ -n "$CUERPO_SCOPES" ]]; then
+  echo "==> Actualizando los scopes de la App a los de la configuración"
+  databricks apps update "$NOMBRE_APP" --profile "$PERFIL" --json "$CUERPO_SCOPES" -o json >/dev/null
 fi
 CLIENTE_SP="$(databricks apps get "$NOMBRE_APP" --profile "$PERFIL" -o json | LeerJson "d.get('service_principal_client_id','')")"
 echo "SP de la App: $CLIENTE_SP"

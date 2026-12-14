@@ -1,0 +1,10 @@
+{
+  "name": "spike-extension-excel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike S2 (spikes-extension-capacidades): lectura y escritura de Excel/CSV con SheetJS CE. Solo para el spike.",
+  "type": "module",
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

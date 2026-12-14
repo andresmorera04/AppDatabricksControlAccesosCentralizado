@@ -14,18 +14,23 @@ el gate GO/NO-GO de la nueva arquitectura:
    SQL warehouse con el token del llamante, para saber si el scope
    `access-management` fue aceptado. Solo lectura: nunca se escribe un
    permiso.
+7. **Retención** (change `spikes-extension-capacidades`, tarea 2.3): un
+   endpoint que tarda lo indicado en responder, para medir el corte de
+   petición de la plataforma.
 
 El spike es autocontenido (no importa `control_accesos`) para desplegarse
 solo. Ningún token, encabezado de autorización ni secreto se devuelve, se
 registra ni se escribe en la evidencia.
 """
 
+import asyncio
 import json
 import os
+import time
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -219,6 +224,173 @@ def SondaPermisosWarehouseLlamante(peticion: Request):
         return _Sonda(ESTADO_OK, entradas=len(permisos.access_control_list or []))
     except Exception as excepcion:  # noqa: BLE001
         return _Sonda(ESTADO_FALLO, motivo=_MensajeDeError(excepcion))
+
+
+@aplicacion.get(f"{PREFIJO_API}{CONFIGURACION['ruta_sonda_retencion']}")
+async def SondaRetencion(
+    segundos: float = Query(ge=0, le=CONFIGURACION["maximo_segundos_retencion"]),
+):
+    """Retiene la respuesta `segundos` y luego responde (change `spikes-extension-capacidades`, D4).
+
+    Sirve para medir, con la App desplegada, a partir de qué duración la
+    plataforma corta una petición. No usa el token on-behalf-of ni toca el
+    workspace: solo mide el transporte. La espera es asíncrona para no
+    bloquear el único proceso de trabajo mientras dura.
+    """
+    inicio = time.monotonic()
+    await asyncio.sleep(segundos)
+    return _Sonda(
+        ESTADO_OK,
+        segundos_solicitados=segundos,
+        segundos_transcurridos=round(time.monotonic() - inicio, 3),
+    )
+
+
+def _OperacionObo(funcion, *argumentos, **opciones):
+    """Ejecuta una operación con la credencial OBO y devuelve `ok` o `fallo` con el error (sin token)."""
+    try:
+        resultado = funcion(*argumentos, **opciones)
+        if hasattr(resultado, "__iter__") and not hasattr(resultado, "as_dict"):
+            return _Sonda(ESTADO_OK, cantidad=len(list(resultado)))
+        return _Sonda(ESTADO_OK)
+    except Exception as excepcion:  # noqa: BLE001 - el error es el dato de la sonda
+        return _Sonda(
+            ESTADO_FALLO,
+            motivo=_MensajeDeError(excepcion),
+            codigo=getattr(excepcion, "error_code", None),
+        )
+
+
+def _SqlObo(cliente, id_warehouse, sentencia):
+    """Ejecuta una sentencia con la credencial OBO por la Statement Execution API."""
+    resultado = cliente.statement_execution.execute_statement(
+        warehouse_id=id_warehouse, statement=sentencia, wait_timeout=CONFIGURACION["segundos_espera_sentencia"]
+    )
+    estado = resultado.status.state.value if resultado.status and resultado.status.state else None
+    if estado != "SUCCEEDED":
+        error = resultado.status.error.message if resultado.status and resultado.status.error else estado
+        raise RuntimeError(f"Sentencia {estado}: {error}")
+    return resultado
+
+
+def _DescribirPoliticaObo(cliente, id_warehouse, nombre, tabla):
+    """`DESCRIBE POLICY` con la credencial OBO; devuelve las propiedades leídas (nombre y valor)."""
+    try:
+        resultado = _SqlObo(cliente, id_warehouse, f"DESCRIBE POLICY {nombre} ON TABLE {tabla}")
+        filas = (resultado.result.data_array if resultado.result else None) or []
+        return _Sonda(ESTADO_OK, propiedades=[list(fila) for fila in filas])
+    except Exception as excepcion:  # noqa: BLE001 - el error es el dato de la sonda
+        return _Sonda(ESTADO_FALLO, motivo=_MensajeDeError(excepcion))
+
+
+@aplicacion.get(f"{PREFIJO_API}{CONFIGURACION['ruta_sondas_abac']}")
+def SondasAbacObo(peticion: Request, tabla: str, funcion: str, principal: str, prefijo: str):
+    """Sondas de políticas ABAC con el token OBO del llamante (change `spikes-extension-capacidades`, D7).
+
+    Sobre una tabla y una función de filtro que la prueba integral creó en un
+    esquema desechable: listar, crear, leer y eliminar una política con el SDK,
+    y crear y eliminar otra con `CREATE POLICY` por SQL (scope `sql`). Cada
+    operación informa `ok` o el error literal de la plataforma, para saber qué
+    scope falta si alguna se rechaza. Las políticas creadas se eliminan aquí
+    mismo; la prueba integral comprueba además que no quede ninguna.
+    """
+    token = _TokenLlamante(peticion)
+    id_warehouse = os.environ.get(CONFIGURACION["variable_entorno_id_warehouse"], "").strip()
+    if token is None:
+        return _Sonda(ESTADO_FALLO, motivo="La petición no trae el encabezado on-behalf-of.")
+    from databricks.sdk.service.catalog import PolicyInfo, PolicyType, RowFilterOptions, SecurableType
+
+    cliente = _ClienteLlamante(token)
+    nombre_sdk = f"{prefijo}sdk"
+    nombre_sql = f"{prefijo}sql"
+    politica = PolicyInfo(
+        name=nombre_sdk,
+        on_securable_type=SecurableType.TABLE,
+        on_securable_fullname=tabla,
+        policy_type=PolicyType.POLICY_TYPE_ROW_FILTER,
+        for_securable_type=SecurableType.TABLE,
+        to_principals=[principal],
+        row_filter=RowFilterOptions(function_name=funcion),
+        comment="spike obo sdk",
+    )
+    operaciones = {
+        "sdk_listar": _OperacionObo(cliente.policies.list_policies, "TABLE", tabla),
+        "sdk_crear": _OperacionObo(cliente.policies.create_policy, politica),
+        "sdk_leer": _OperacionObo(cliente.policies.get_policy, "TABLE", tabla, nombre_sdk),
+        "sdk_eliminar": _OperacionObo(cliente.policies.delete_policy, "TABLE", tabla, nombre_sdk),
+    }
+    if not id_warehouse:
+        operaciones["sql_crear"] = _Sonda(ESTADO_NO_DISPONIBLE, motivo="La App no tiene asignado el recurso SQL warehouse.")
+    else:
+        operaciones["sql_crear"] = _OperacionObo(
+            _SqlObo,
+            cliente,
+            id_warehouse,
+            f"CREATE POLICY {nombre_sql} ON TABLE {tabla} COMMENT 'spike obo sql' "
+            f"ROW FILTER {funcion} TO `{principal}` FOR TABLES",
+        )
+        operaciones["sql_describir"] = _DescribirPoliticaObo(cliente, id_warehouse, nombre_sql, tabla)
+        operaciones["sql_eliminar"] = _OperacionObo(
+            _SqlObo, cliente, id_warehouse, f"DROP POLICY {nombre_sql} ON TABLE {tabla}"
+        )
+    return _Sonda(ESTADO_OK, operaciones=operaciones, longitud_token=len(token))
+
+
+def _CicloSqlAbac():
+    """Carga `ciclo_sql_abac.py` por ruta (el spike se ejecuta desde su carpeta y también se carga por ruta en las pruebas)."""
+    import importlib.util
+
+    ruta = Path(__file__).resolve().parent / "ciclo_sql_abac.py"
+    especificacion = importlib.util.spec_from_file_location("ciclo_sql_abac", ruta)
+    modulo = importlib.util.module_from_spec(especificacion)
+    especificacion.loader.exec_module(modulo)
+    return modulo
+
+
+@aplicacion.get(f"{PREFIJO_API}{CONFIGURACION['ruta_ciclo_sql_abac']}")
+def CicloSqlAbacObo(
+    peticion: Request,
+    esquema: str,
+    tabla: str,
+    funcion_filtro: str,
+    funcion_mascara: str,
+    principal: str,
+    excepto: str,
+    clave_etiqueta: str,
+    valor_etiqueta: str,
+    prefijo: str,
+):
+    """Ciclo ABAC completo solo con SQL y el token OBO del llamante (decisión del humano del 2026-12-14)."""
+    token = _TokenLlamante(peticion)
+    if token is None:
+        return _Sonda(ESTADO_FALLO, motivo="La petición no trae el encabezado on-behalf-of.")
+    id_warehouse = os.environ.get(CONFIGURACION["variable_entorno_id_warehouse"], "").strip()
+    if not id_warehouse:
+        return _Sonda(ESTADO_NO_DISPONIBLE, motivo="La App no tiene asignado el recurso SQL warehouse.")
+    cliente = _ClienteLlamante(token)
+
+    def Ejecutar(sentencia):
+        resultado = _SqlObo(cliente, id_warehouse, sentencia)
+        columnas = [c.name for c in (resultado.manifest.schema.columns or [])] if resultado.manifest and resultado.manifest.schema else []
+        filas = (resultado.result.data_array if resultado.result else None) or []
+        return columnas, [list(fila) for fila in filas]
+
+    ciclo = _CicloSqlAbac()
+    pasos = ciclo.EjecutarCiclo(
+        Ejecutar,
+        {
+            "esquema": esquema,
+            "tabla": tabla,
+            "funcion_filtro": funcion_filtro,
+            "funcion_mascara": funcion_mascara,
+            "principal": principal,
+            "excepto": excepto,
+            "clave_etiqueta": clave_etiqueta,
+            "valor_etiqueta": valor_etiqueta,
+            "prefijo": prefijo,
+        },
+    )
+    return _Sonda(ESTADO_OK, pasos=pasos, inesperados=sorted(ciclo.Evaluar(pasos)), longitud_token=len(token))
 
 
 @aplicacion.exception_handler(Exception)

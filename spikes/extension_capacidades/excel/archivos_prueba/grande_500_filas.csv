@@ -1,0 +1,501 @@
+﻿principal,tipo_objeto,objeto,privilegio
+usuario.prueba001@example.com,esquema,catalogo_ficticio.esquema_001,USE SCHEMA
+usuario.prueba002@example.com,catalogo,catalogo_ficticio_002,USE CATALOG
+grupo_prueba_003,volumen,catalogo_ficticio.esquema_ficticio.volumen_003,READ VOLUME
+usuario.prueba004@example.com,sql_warehouse,Warehouse ficticio 004,CAN_USE
+usuario.prueba005@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_005,SELECT
+grupo_prueba_006,esquema,catalogo_ficticio.esquema_006,USE SCHEMA
+usuario.prueba007@example.com,catalogo,catalogo_ficticio_007,USE CATALOG
+usuario.prueba008@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_008,READ VOLUME
+grupo_prueba_009,sql_warehouse,Warehouse ficticio 009,CAN_USE
+usuario.prueba010@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_010,SELECT
+usuario.prueba011@example.com,esquema,catalogo_ficticio.esquema_011,USE SCHEMA
+grupo_prueba_012,catalogo,catalogo_ficticio_012,USE CATALOG
+usuario.prueba013@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_013,READ VOLUME
+usuario.prueba014@example.com,sql_warehouse,Warehouse ficticio 014,CAN_USE
+grupo_prueba_015,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_015,SELECT
+usuario.prueba016@example.com,esquema,catalogo_ficticio.esquema_016,USE SCHEMA
+usuario.prueba017@example.com,catalogo,catalogo_ficticio_017,USE CATALOG
+grupo_prueba_018,volumen,catalogo_ficticio.esquema_ficticio.volumen_018,READ VOLUME
+usuario.prueba019@example.com,sql_warehouse,Warehouse ficticio 019,CAN_USE
+usuario.prueba020@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_020,SELECT
+grupo_prueba_021,esquema,catalogo_ficticio.esquema_021,USE SCHEMA
+usuario.prueba022@example.com,catalogo,catalogo_ficticio_022,USE CATALOG
+usuario.prueba023@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_023,READ VOLUME
+grupo_prueba_024,sql_warehouse,Warehouse ficticio 024,CAN_USE
+usuario.prueba025@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_025,SELECT
+usuario.prueba026@example.com,esquema,catalogo_ficticio.esquema_026,USE SCHEMA
+grupo_prueba_027,catalogo,catalogo_ficticio_027,USE CATALOG
+usuario.prueba028@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_028,READ VOLUME
+usuario.prueba029@example.com,sql_warehouse,Warehouse ficticio 029,CAN_USE
+grupo_prueba_030,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_030,SELECT
+usuario.prueba031@example.com,esquema,catalogo_ficticio.esquema_031,USE SCHEMA
+usuario.prueba032@example.com,catalogo,catalogo_ficticio_032,USE CATALOG
+grupo_prueba_033,volumen,catalogo_ficticio.esquema_ficticio.volumen_033,READ VOLUME
+usuario.prueba034@example.com,sql_warehouse,Warehouse ficticio 034,CAN_USE
+usuario.prueba035@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_035,SELECT
+grupo_prueba_036,esquema,catalogo_ficticio.esquema_036,USE SCHEMA
+usuario.prueba037@example.com,catalogo,catalogo_ficticio_037,USE CATALOG
+usuario.prueba038@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_038,READ VOLUME
+grupo_prueba_039,sql_warehouse,Warehouse ficticio 039,CAN_USE
+usuario.prueba040@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_040,SELECT
+usuario.prueba041@example.com,esquema,catalogo_ficticio.esquema_041,USE SCHEMA
+grupo_prueba_042,catalogo,catalogo_ficticio_042,USE CATALOG
+usuario.prueba043@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_043,READ VOLUME
+usuario.prueba044@example.com,sql_warehouse,Warehouse ficticio 044,CAN_USE
+grupo_prueba_045,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_045,SELECT
+usuario.prueba046@example.com,esquema,catalogo_ficticio.esquema_046,USE SCHEMA
+usuario.prueba047@example.com,catalogo,catalogo_ficticio_047,USE CATALOG
+grupo_prueba_048,volumen,catalogo_ficticio.esquema_ficticio.volumen_048,READ VOLUME
+usuario.prueba049@example.com,sql_warehouse,Warehouse ficticio 049,CAN_USE
+usuario.prueba050@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_050,SELECT
+grupo_prueba_051,esquema,catalogo_ficticio.esquema_051,USE SCHEMA
+usuario.prueba052@example.com,catalogo,catalogo_ficticio_052,USE CATALOG
+usuario.prueba053@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_053,READ VOLUME
+grupo_prueba_054,sql_warehouse,Warehouse ficticio 054,CAN_USE
+usuario.prueba055@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_055,SELECT
+usuario.prueba056@example.com,esquema,catalogo_ficticio.esquema_056,USE SCHEMA
+grupo_prueba_057,catalogo,catalogo_ficticio_057,USE CATALOG
+usuario.prueba058@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_058,READ VOLUME
+usuario.prueba059@example.com,sql_warehouse,Warehouse ficticio 059,CAN_USE
+grupo_prueba_060,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_060,SELECT
+usuario.prueba061@example.com,esquema,catalogo_ficticio.esquema_061,USE SCHEMA
+usuario.prueba062@example.com,catalogo,catalogo_ficticio_062,USE CATALOG
+grupo_prueba_063,volumen,catalogo_ficticio.esquema_ficticio.volumen_063,READ VOLUME
+usuario.prueba064@example.com,sql_warehouse,Warehouse ficticio 064,CAN_USE
+usuario.prueba065@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_065,SELECT
+grupo_prueba_066,esquema,catalogo_ficticio.esquema_066,USE SCHEMA
+usuario.prueba067@example.com,catalogo,catalogo_ficticio_067,USE CATALOG
+usuario.prueba068@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_068,READ VOLUME
+grupo_prueba_069,sql_warehouse,Warehouse ficticio 069,CAN_USE
+usuario.prueba070@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_070,SELECT
+usuario.prueba071@example.com,esquema,catalogo_ficticio.esquema_071,USE SCHEMA
+grupo_prueba_072,catalogo,catalogo_ficticio_072,USE CATALOG
+usuario.prueba073@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_073,READ VOLUME
+usuario.prueba074@example.com,sql_warehouse,Warehouse ficticio 074,CAN_USE
+grupo_prueba_075,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_075,SELECT
+usuario.prueba076@example.com,esquema,catalogo_ficticio.esquema_076,USE SCHEMA
+usuario.prueba077@example.com,catalogo,catalogo_ficticio_077,USE CATALOG
+grupo_prueba_078,volumen,catalogo_ficticio.esquema_ficticio.volumen_078,READ VOLUME
+usuario.prueba079@example.com,sql_warehouse,Warehouse ficticio 079,CAN_USE
+usuario.prueba080@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_080,SELECT
+grupo_prueba_081,esquema,catalogo_ficticio.esquema_081,USE SCHEMA
+usuario.prueba082@example.com,catalogo,catalogo_ficticio_082,USE CATALOG
+usuario.prueba083@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_083,READ VOLUME
+grupo_prueba_084,sql_warehouse,Warehouse ficticio 084,CAN_USE
+usuario.prueba085@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_085,SELECT
+usuario.prueba086@example.com,esquema,catalogo_ficticio.esquema_086,USE SCHEMA
+grupo_prueba_087,catalogo,catalogo_ficticio_087,USE CATALOG
+usuario.prueba088@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_088,READ VOLUME
+usuario.prueba089@example.com,sql_warehouse,Warehouse ficticio 089,CAN_USE
+grupo_prueba_090,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_090,SELECT
+usuario.prueba091@example.com,esquema,catalogo_ficticio.esquema_091,USE SCHEMA
+usuario.prueba092@example.com,catalogo,catalogo_ficticio_092,USE CATALOG
+grupo_prueba_093,volumen,catalogo_ficticio.esquema_ficticio.volumen_093,READ VOLUME
+usuario.prueba094@example.com,sql_warehouse,Warehouse ficticio 094,CAN_USE
+usuario.prueba095@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_095,SELECT
+grupo_prueba_096,esquema,catalogo_ficticio.esquema_096,USE SCHEMA
+usuario.prueba097@example.com,catalogo,catalogo_ficticio_097,USE CATALOG
+usuario.prueba098@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_098,READ VOLUME
+grupo_prueba_099,sql_warehouse,Warehouse ficticio 099,CAN_USE
+usuario.prueba100@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_100,SELECT
+usuario.prueba101@example.com,esquema,catalogo_ficticio.esquema_101,USE SCHEMA
+grupo_prueba_102,catalogo,catalogo_ficticio_102,USE CATALOG
+usuario.prueba103@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_103,READ VOLUME
+usuario.prueba104@example.com,sql_warehouse,Warehouse ficticio 104,CAN_USE
+grupo_prueba_105,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_105,SELECT
+usuario.prueba106@example.com,esquema,catalogo_ficticio.esquema_106,USE SCHEMA
+usuario.prueba107@example.com,catalogo,catalogo_ficticio_107,USE CATALOG
+grupo_prueba_108,volumen,catalogo_ficticio.esquema_ficticio.volumen_108,READ VOLUME
+usuario.prueba109@example.com,sql_warehouse,Warehouse ficticio 109,CAN_USE
+usuario.prueba110@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_110,SELECT
+grupo_prueba_111,esquema,catalogo_ficticio.esquema_111,USE SCHEMA
+usuario.prueba112@example.com,catalogo,catalogo_ficticio_112,USE CATALOG
+usuario.prueba113@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_113,READ VOLUME
+grupo_prueba_114,sql_warehouse,Warehouse ficticio 114,CAN_USE
+usuario.prueba115@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_115,SELECT
+usuario.prueba116@example.com,esquema,catalogo_ficticio.esquema_116,USE SCHEMA
+grupo_prueba_117,catalogo,catalogo_ficticio_117,USE CATALOG
+usuario.prueba118@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_118,READ VOLUME
+usuario.prueba119@example.com,sql_warehouse,Warehouse ficticio 119,CAN_USE
+grupo_prueba_120,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_120,SELECT
+usuario.prueba121@example.com,esquema,catalogo_ficticio.esquema_121,USE SCHEMA
+usuario.prueba122@example.com,catalogo,catalogo_ficticio_122,USE CATALOG
+grupo_prueba_123,volumen,catalogo_ficticio.esquema_ficticio.volumen_123,READ VOLUME
+usuario.prueba124@example.com,sql_warehouse,Warehouse ficticio 124,CAN_USE
+usuario.prueba125@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_125,SELECT
+grupo_prueba_126,esquema,catalogo_ficticio.esquema_126,USE SCHEMA
+usuario.prueba127@example.com,catalogo,catalogo_ficticio_127,USE CATALOG
+usuario.prueba128@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_128,READ VOLUME
+grupo_prueba_129,sql_warehouse,Warehouse ficticio 129,CAN_USE
+usuario.prueba130@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_130,SELECT
+usuario.prueba131@example.com,esquema,catalogo_ficticio.esquema_131,USE SCHEMA
+grupo_prueba_132,catalogo,catalogo_ficticio_132,USE CATALOG
+usuario.prueba133@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_133,READ VOLUME
+usuario.prueba134@example.com,sql_warehouse,Warehouse ficticio 134,CAN_USE
+grupo_prueba_135,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_135,SELECT
+usuario.prueba136@example.com,esquema,catalogo_ficticio.esquema_136,USE SCHEMA
+usuario.prueba137@example.com,catalogo,catalogo_ficticio_137,USE CATALOG
+grupo_prueba_138,volumen,catalogo_ficticio.esquema_ficticio.volumen_138,READ VOLUME
+usuario.prueba139@example.com,sql_warehouse,Warehouse ficticio 139,CAN_USE
+usuario.prueba140@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_140,SELECT
+grupo_prueba_141,esquema,catalogo_ficticio.esquema_141,USE SCHEMA
+usuario.prueba142@example.com,catalogo,catalogo_ficticio_142,USE CATALOG
+usuario.prueba143@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_143,READ VOLUME
+grupo_prueba_144,sql_warehouse,Warehouse ficticio 144,CAN_USE
+usuario.prueba145@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_145,SELECT
+usuario.prueba146@example.com,esquema,catalogo_ficticio.esquema_146,USE SCHEMA
+grupo_prueba_147,catalogo,catalogo_ficticio_147,USE CATALOG
+usuario.prueba148@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_148,READ VOLUME
+usuario.prueba149@example.com,sql_warehouse,Warehouse ficticio 149,CAN_USE
+grupo_prueba_150,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_150,SELECT
+usuario.prueba151@example.com,esquema,catalogo_ficticio.esquema_151,USE SCHEMA
+usuario.prueba152@example.com,catalogo,catalogo_ficticio_152,USE CATALOG
+grupo_prueba_153,volumen,catalogo_ficticio.esquema_ficticio.volumen_153,READ VOLUME
+usuario.prueba154@example.com,sql_warehouse,Warehouse ficticio 154,CAN_USE
+usuario.prueba155@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_155,SELECT
+grupo_prueba_156,esquema,catalogo_ficticio.esquema_156,USE SCHEMA
+usuario.prueba157@example.com,catalogo,catalogo_ficticio_157,USE CATALOG
+usuario.prueba158@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_158,READ VOLUME
+grupo_prueba_159,sql_warehouse,Warehouse ficticio 159,CAN_USE
+usuario.prueba160@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_160,SELECT
+usuario.prueba161@example.com,esquema,catalogo_ficticio.esquema_161,USE SCHEMA
+grupo_prueba_162,catalogo,catalogo_ficticio_162,USE CATALOG
+usuario.prueba163@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_163,READ VOLUME
+usuario.prueba164@example.com,sql_warehouse,Warehouse ficticio 164,CAN_USE
+grupo_prueba_165,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_165,SELECT
+usuario.prueba166@example.com,esquema,catalogo_ficticio.esquema_166,USE SCHEMA
+usuario.prueba167@example.com,catalogo,catalogo_ficticio_167,USE CATALOG
+grupo_prueba_168,volumen,catalogo_ficticio.esquema_ficticio.volumen_168,READ VOLUME
+usuario.prueba169@example.com,sql_warehouse,Warehouse ficticio 169,CAN_USE
+usuario.prueba170@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_170,SELECT
+grupo_prueba_171,esquema,catalogo_ficticio.esquema_171,USE SCHEMA
+usuario.prueba172@example.com,catalogo,catalogo_ficticio_172,USE CATALOG
+usuario.prueba173@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_173,READ VOLUME
+grupo_prueba_174,sql_warehouse,Warehouse ficticio 174,CAN_USE
+usuario.prueba175@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_175,SELECT
+usuario.prueba176@example.com,esquema,catalogo_ficticio.esquema_176,USE SCHEMA
+grupo_prueba_177,catalogo,catalogo_ficticio_177,USE CATALOG
+usuario.prueba178@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_178,READ VOLUME
+usuario.prueba179@example.com,sql_warehouse,Warehouse ficticio 179,CAN_USE
+grupo_prueba_180,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_180,SELECT
+usuario.prueba181@example.com,esquema,catalogo_ficticio.esquema_181,USE SCHEMA
+usuario.prueba182@example.com,catalogo,catalogo_ficticio_182,USE CATALOG
+grupo_prueba_183,volumen,catalogo_ficticio.esquema_ficticio.volumen_183,READ VOLUME
+usuario.prueba184@example.com,sql_warehouse,Warehouse ficticio 184,CAN_USE
+usuario.prueba185@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_185,SELECT
+grupo_prueba_186,esquema,catalogo_ficticio.esquema_186,USE SCHEMA
+usuario.prueba187@example.com,catalogo,catalogo_ficticio_187,USE CATALOG
+usuario.prueba188@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_188,READ VOLUME
+grupo_prueba_189,sql_warehouse,Warehouse ficticio 189,CAN_USE
+usuario.prueba190@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_190,SELECT
+usuario.prueba191@example.com,esquema,catalogo_ficticio.esquema_191,USE SCHEMA
+grupo_prueba_192,catalogo,catalogo_ficticio_192,USE CATALOG
+usuario.prueba193@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_193,READ VOLUME
+usuario.prueba194@example.com,sql_warehouse,Warehouse ficticio 194,CAN_USE
+grupo_prueba_195,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_195,SELECT
+usuario.prueba196@example.com,esquema,catalogo_ficticio.esquema_196,USE SCHEMA
+usuario.prueba197@example.com,catalogo,catalogo_ficticio_197,USE CATALOG
+grupo_prueba_198,volumen,catalogo_ficticio.esquema_ficticio.volumen_198,READ VOLUME
+usuario.prueba199@example.com,sql_warehouse,Warehouse ficticio 199,CAN_USE
+usuario.prueba200@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_200,SELECT
+grupo_prueba_201,esquema,catalogo_ficticio.esquema_201,USE SCHEMA
+usuario.prueba202@example.com,catalogo,catalogo_ficticio_202,USE CATALOG
+usuario.prueba203@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_203,READ VOLUME
+grupo_prueba_204,sql_warehouse,Warehouse ficticio 204,CAN_USE
+usuario.prueba205@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_205,SELECT
+usuario.prueba206@example.com,esquema,catalogo_ficticio.esquema_206,USE SCHEMA
+grupo_prueba_207,catalogo,catalogo_ficticio_207,USE CATALOG
+usuario.prueba208@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_208,READ VOLUME
+usuario.prueba209@example.com,sql_warehouse,Warehouse ficticio 209,CAN_USE
+grupo_prueba_210,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_210,SELECT
+usuario.prueba211@example.com,esquema,catalogo_ficticio.esquema_211,USE SCHEMA
+usuario.prueba212@example.com,catalogo,catalogo_ficticio_212,USE CATALOG
+grupo_prueba_213,volumen,catalogo_ficticio.esquema_ficticio.volumen_213,READ VOLUME
+usuario.prueba214@example.com,sql_warehouse,Warehouse ficticio 214,CAN_USE
+usuario.prueba215@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_215,SELECT
+grupo_prueba_216,esquema,catalogo_ficticio.esquema_216,USE SCHEMA
+usuario.prueba217@example.com,catalogo,catalogo_ficticio_217,USE CATALOG
+usuario.prueba218@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_218,READ VOLUME
+grupo_prueba_219,sql_warehouse,Warehouse ficticio 219,CAN_USE
+usuario.prueba220@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_220,SELECT
+usuario.prueba221@example.com,esquema,catalogo_ficticio.esquema_221,USE SCHEMA
+grupo_prueba_222,catalogo,catalogo_ficticio_222,USE CATALOG
+usuario.prueba223@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_223,READ VOLUME
+usuario.prueba224@example.com,sql_warehouse,Warehouse ficticio 224,CAN_USE
+grupo_prueba_225,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_225,SELECT
+usuario.prueba226@example.com,esquema,catalogo_ficticio.esquema_226,USE SCHEMA
+usuario.prueba227@example.com,catalogo,catalogo_ficticio_227,USE CATALOG
+grupo_prueba_228,volumen,catalogo_ficticio.esquema_ficticio.volumen_228,READ VOLUME
+usuario.prueba229@example.com,sql_warehouse,Warehouse ficticio 229,CAN_USE
+usuario.prueba230@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_230,SELECT
+grupo_prueba_231,esquema,catalogo_ficticio.esquema_231,USE SCHEMA
+usuario.prueba232@example.com,catalogo,catalogo_ficticio_232,USE CATALOG
+usuario.prueba233@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_233,READ VOLUME
+grupo_prueba_234,sql_warehouse,Warehouse ficticio 234,CAN_USE
+usuario.prueba235@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_235,SELECT
+usuario.prueba236@example.com,esquema,catalogo_ficticio.esquema_236,USE SCHEMA
+grupo_prueba_237,catalogo,catalogo_ficticio_237,USE CATALOG
+usuario.prueba238@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_238,READ VOLUME
+usuario.prueba239@example.com,sql_warehouse,Warehouse ficticio 239,CAN_USE
+grupo_prueba_240,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_240,SELECT
+usuario.prueba241@example.com,esquema,catalogo_ficticio.esquema_241,USE SCHEMA
+usuario.prueba242@example.com,catalogo,catalogo_ficticio_242,USE CATALOG
+grupo_prueba_243,volumen,catalogo_ficticio.esquema_ficticio.volumen_243,READ VOLUME
+usuario.prueba244@example.com,sql_warehouse,Warehouse ficticio 244,CAN_USE
+usuario.prueba245@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_245,SELECT
+grupo_prueba_246,esquema,catalogo_ficticio.esquema_246,USE SCHEMA
+usuario.prueba247@example.com,catalogo,catalogo_ficticio_247,USE CATALOG
+usuario.prueba248@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_248,READ VOLUME
+grupo_prueba_249,sql_warehouse,Warehouse ficticio 249,CAN_USE
+usuario.prueba250@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_250,SELECT
+usuario.prueba251@example.com,esquema,catalogo_ficticio.esquema_251,USE SCHEMA
+grupo_prueba_252,catalogo,catalogo_ficticio_252,USE CATALOG
+usuario.prueba253@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_253,READ VOLUME
+usuario.prueba254@example.com,sql_warehouse,Warehouse ficticio 254,CAN_USE
+grupo_prueba_255,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_255,SELECT
+usuario.prueba256@example.com,esquema,catalogo_ficticio.esquema_256,USE SCHEMA
+usuario.prueba257@example.com,catalogo,catalogo_ficticio_257,USE CATALOG
+grupo_prueba_258,volumen,catalogo_ficticio.esquema_ficticio.volumen_258,READ VOLUME
+usuario.prueba259@example.com,sql_warehouse,Warehouse ficticio 259,CAN_USE
+usuario.prueba260@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_260,SELECT
+grupo_prueba_261,esquema,catalogo_ficticio.esquema_261,USE SCHEMA
+usuario.prueba262@example.com,catalogo,catalogo_ficticio_262,USE CATALOG
+usuario.prueba263@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_263,READ VOLUME
+grupo_prueba_264,sql_warehouse,Warehouse ficticio 264,CAN_USE
+usuario.prueba265@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_265,SELECT
+usuario.prueba266@example.com,esquema,catalogo_ficticio.esquema_266,USE SCHEMA
+grupo_prueba_267,catalogo,catalogo_ficticio_267,USE CATALOG
+usuario.prueba268@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_268,READ VOLUME
+usuario.prueba269@example.com,sql_warehouse,Warehouse ficticio 269,CAN_USE
+grupo_prueba_270,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_270,SELECT
+usuario.prueba271@example.com,esquema,catalogo_ficticio.esquema_271,USE SCHEMA
+usuario.prueba272@example.com,catalogo,catalogo_ficticio_272,USE CATALOG
+grupo_prueba_273,volumen,catalogo_ficticio.esquema_ficticio.volumen_273,READ VOLUME
+usuario.prueba274@example.com,sql_warehouse,Warehouse ficticio 274,CAN_USE
+usuario.prueba275@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_275,SELECT
+grupo_prueba_276,esquema,catalogo_ficticio.esquema_276,USE SCHEMA
+usuario.prueba277@example.com,catalogo,catalogo_ficticio_277,USE CATALOG
+usuario.prueba278@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_278,READ VOLUME
+grupo_prueba_279,sql_warehouse,Warehouse ficticio 279,CAN_USE
+usuario.prueba280@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_280,SELECT
+usuario.prueba281@example.com,esquema,catalogo_ficticio.esquema_281,USE SCHEMA
+grupo_prueba_282,catalogo,catalogo_ficticio_282,USE CATALOG
+usuario.prueba283@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_283,READ VOLUME
+usuario.prueba284@example.com,sql_warehouse,Warehouse ficticio 284,CAN_USE
+grupo_prueba_285,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_285,SELECT
+usuario.prueba286@example.com,esquema,catalogo_ficticio.esquema_286,USE SCHEMA
+usuario.prueba287@example.com,catalogo,catalogo_ficticio_287,USE CATALOG
+grupo_prueba_288,volumen,catalogo_ficticio.esquema_ficticio.volumen_288,READ VOLUME
+usuario.prueba289@example.com,sql_warehouse,Warehouse ficticio 289,CAN_USE
+usuario.prueba290@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_290,SELECT
+grupo_prueba_291,esquema,catalogo_ficticio.esquema_291,USE SCHEMA
+usuario.prueba292@example.com,catalogo,catalogo_ficticio_292,USE CATALOG
+usuario.prueba293@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_293,READ VOLUME
+grupo_prueba_294,sql_warehouse,Warehouse ficticio 294,CAN_USE
+usuario.prueba295@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_295,SELECT
+usuario.prueba296@example.com,esquema,catalogo_ficticio.esquema_296,USE SCHEMA
+grupo_prueba_297,catalogo,catalogo_ficticio_297,USE CATALOG
+usuario.prueba298@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_298,READ VOLUME
+usuario.prueba299@example.com,sql_warehouse,Warehouse ficticio 299,CAN_USE
+grupo_prueba_300,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_300,SELECT
+usuario.prueba301@example.com,esquema,catalogo_ficticio.esquema_301,USE SCHEMA
+usuario.prueba302@example.com,catalogo,catalogo_ficticio_302,USE CATALOG
+grupo_prueba_303,volumen,catalogo_ficticio.esquema_ficticio.volumen_303,READ VOLUME
+usuario.prueba304@example.com,sql_warehouse,Warehouse ficticio 304,CAN_USE
+usuario.prueba305@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_305,SELECT
+grupo_prueba_306,esquema,catalogo_ficticio.esquema_306,USE SCHEMA
+usuario.prueba307@example.com,catalogo,catalogo_ficticio_307,USE CATALOG
+usuario.prueba308@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_308,READ VOLUME
+grupo_prueba_309,sql_warehouse,Warehouse ficticio 309,CAN_USE
+usuario.prueba310@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_310,SELECT
+usuario.prueba311@example.com,esquema,catalogo_ficticio.esquema_311,USE SCHEMA
+grupo_prueba_312,catalogo,catalogo_ficticio_312,USE CATALOG
+usuario.prueba313@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_313,READ VOLUME
+usuario.prueba314@example.com,sql_warehouse,Warehouse ficticio 314,CAN_USE
+grupo_prueba_315,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_315,SELECT
+usuario.prueba316@example.com,esquema,catalogo_ficticio.esquema_316,USE SCHEMA
+usuario.prueba317@example.com,catalogo,catalogo_ficticio_317,USE CATALOG
+grupo_prueba_318,volumen,catalogo_ficticio.esquema_ficticio.volumen_318,READ VOLUME
+usuario.prueba319@example.com,sql_warehouse,Warehouse ficticio 319,CAN_USE
+usuario.prueba320@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_320,SELECT
+grupo_prueba_321,esquema,catalogo_ficticio.esquema_321,USE SCHEMA
+usuario.prueba322@example.com,catalogo,catalogo_ficticio_322,USE CATALOG
+usuario.prueba323@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_323,READ VOLUME
+grupo_prueba_324,sql_warehouse,Warehouse ficticio 324,CAN_USE
+usuario.prueba325@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_325,SELECT
+usuario.prueba326@example.com,esquema,catalogo_ficticio.esquema_326,USE SCHEMA
+grupo_prueba_327,catalogo,catalogo_ficticio_327,USE CATALOG
+usuario.prueba328@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_328,READ VOLUME
+usuario.prueba329@example.com,sql_warehouse,Warehouse ficticio 329,CAN_USE
+grupo_prueba_330,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_330,SELECT
+usuario.prueba331@example.com,esquema,catalogo_ficticio.esquema_331,USE SCHEMA
+usuario.prueba332@example.com,catalogo,catalogo_ficticio_332,USE CATALOG
+grupo_prueba_333,volumen,catalogo_ficticio.esquema_ficticio.volumen_333,READ VOLUME
+usuario.prueba334@example.com,sql_warehouse,Warehouse ficticio 334,CAN_USE
+usuario.prueba335@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_335,SELECT
+grupo_prueba_336,esquema,catalogo_ficticio.esquema_336,USE SCHEMA
+usuario.prueba337@example.com,catalogo,catalogo_ficticio_337,USE CATALOG
+usuario.prueba338@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_338,READ VOLUME
+grupo_prueba_339,sql_warehouse,Warehouse ficticio 339,CAN_USE
+usuario.prueba340@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_340,SELECT
+usuario.prueba341@example.com,esquema,catalogo_ficticio.esquema_341,USE SCHEMA
+grupo_prueba_342,catalogo,catalogo_ficticio_342,USE CATALOG
+usuario.prueba343@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_343,READ VOLUME
+usuario.prueba344@example.com,sql_warehouse,Warehouse ficticio 344,CAN_USE
+grupo_prueba_345,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_345,SELECT
+usuario.prueba346@example.com,esquema,catalogo_ficticio.esquema_346,USE SCHEMA
+usuario.prueba347@example.com,catalogo,catalogo_ficticio_347,USE CATALOG
+grupo_prueba_348,volumen,catalogo_ficticio.esquema_ficticio.volumen_348,READ VOLUME
+usuario.prueba349@example.com,sql_warehouse,Warehouse ficticio 349,CAN_USE
+usuario.prueba350@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_350,SELECT
+grupo_prueba_351,esquema,catalogo_ficticio.esquema_351,USE SCHEMA
+usuario.prueba352@example.com,catalogo,catalogo_ficticio_352,USE CATALOG
+usuario.prueba353@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_353,READ VOLUME
+grupo_prueba_354,sql_warehouse,Warehouse ficticio 354,CAN_USE
+usuario.prueba355@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_355,SELECT
+usuario.prueba356@example.com,esquema,catalogo_ficticio.esquema_356,USE SCHEMA
+grupo_prueba_357,catalogo,catalogo_ficticio_357,USE CATALOG
+usuario.prueba358@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_358,READ VOLUME
+usuario.prueba359@example.com,sql_warehouse,Warehouse ficticio 359,CAN_USE
+grupo_prueba_360,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_360,SELECT
+usuario.prueba361@example.com,esquema,catalogo_ficticio.esquema_361,USE SCHEMA
+usuario.prueba362@example.com,catalogo,catalogo_ficticio_362,USE CATALOG
+grupo_prueba_363,volumen,catalogo_ficticio.esquema_ficticio.volumen_363,READ VOLUME
+usuario.prueba364@example.com,sql_warehouse,Warehouse ficticio 364,CAN_USE
+usuario.prueba365@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_365,SELECT
+grupo_prueba_366,esquema,catalogo_ficticio.esquema_366,USE SCHEMA
+usuario.prueba367@example.com,catalogo,catalogo_ficticio_367,USE CATALOG
+usuario.prueba368@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_368,READ VOLUME
+grupo_prueba_369,sql_warehouse,Warehouse ficticio 369,CAN_USE
+usuario.prueba370@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_370,SELECT
+usuario.prueba371@example.com,esquema,catalogo_ficticio.esquema_371,USE SCHEMA
+grupo_prueba_372,catalogo,catalogo_ficticio_372,USE CATALOG
+usuario.prueba373@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_373,READ VOLUME
+usuario.prueba374@example.com,sql_warehouse,Warehouse ficticio 374,CAN_USE
+grupo_prueba_375,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_375,SELECT
+usuario.prueba376@example.com,esquema,catalogo_ficticio.esquema_376,USE SCHEMA
+usuario.prueba377@example.com,catalogo,catalogo_ficticio_377,USE CATALOG
+grupo_prueba_378,volumen,catalogo_ficticio.esquema_ficticio.volumen_378,READ VOLUME
+usuario.prueba379@example.com,sql_warehouse,Warehouse ficticio 379,CAN_USE
+usuario.prueba380@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_380,SELECT
+grupo_prueba_381,esquema,catalogo_ficticio.esquema_381,USE SCHEMA
+usuario.prueba382@example.com,catalogo,catalogo_ficticio_382,USE CATALOG
+usuario.prueba383@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_383,READ VOLUME
+grupo_prueba_384,sql_warehouse,Warehouse ficticio 384,CAN_USE
+usuario.prueba385@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_385,SELECT
+usuario.prueba386@example.com,esquema,catalogo_ficticio.esquema_386,USE SCHEMA
+grupo_prueba_387,catalogo,catalogo_ficticio_387,USE CATALOG
+usuario.prueba388@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_388,READ VOLUME
+usuario.prueba389@example.com,sql_warehouse,Warehouse ficticio 389,CAN_USE
+grupo_prueba_390,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_390,SELECT
+usuario.prueba391@example.com,esquema,catalogo_ficticio.esquema_391,USE SCHEMA
+usuario.prueba392@example.com,catalogo,catalogo_ficticio_392,USE CATALOG
+grupo_prueba_393,volumen,catalogo_ficticio.esquema_ficticio.volumen_393,READ VOLUME
+usuario.prueba394@example.com,sql_warehouse,Warehouse ficticio 394,CAN_USE
+usuario.prueba395@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_395,SELECT
+grupo_prueba_396,esquema,catalogo_ficticio.esquema_396,USE SCHEMA
+usuario.prueba397@example.com,catalogo,catalogo_ficticio_397,USE CATALOG
+usuario.prueba398@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_398,READ VOLUME
+grupo_prueba_399,sql_warehouse,Warehouse ficticio 399,CAN_USE
+usuario.prueba400@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_400,SELECT
+usuario.prueba401@example.com,esquema,catalogo_ficticio.esquema_401,USE SCHEMA
+grupo_prueba_402,catalogo,catalogo_ficticio_402,USE CATALOG
+usuario.prueba403@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_403,READ VOLUME
+usuario.prueba404@example.com,sql_warehouse,Warehouse ficticio 404,CAN_USE
+grupo_prueba_405,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_405,SELECT
+usuario.prueba406@example.com,esquema,catalogo_ficticio.esquema_406,USE SCHEMA
+usuario.prueba407@example.com,catalogo,catalogo_ficticio_407,USE CATALOG
+grupo_prueba_408,volumen,catalogo_ficticio.esquema_ficticio.volumen_408,READ VOLUME
+usuario.prueba409@example.com,sql_warehouse,Warehouse ficticio 409,CAN_USE
+usuario.prueba410@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_410,SELECT
+grupo_prueba_411,esquema,catalogo_ficticio.esquema_411,USE SCHEMA
+usuario.prueba412@example.com,catalogo,catalogo_ficticio_412,USE CATALOG
+usuario.prueba413@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_413,READ VOLUME
+grupo_prueba_414,sql_warehouse,Warehouse ficticio 414,CAN_USE
+usuario.prueba415@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_415,SELECT
+usuario.prueba416@example.com,esquema,catalogo_ficticio.esquema_416,USE SCHEMA
+grupo_prueba_417,catalogo,catalogo_ficticio_417,USE CATALOG
+usuario.prueba418@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_418,READ VOLUME
+usuario.prueba419@example.com,sql_warehouse,Warehouse ficticio 419,CAN_USE
+grupo_prueba_420,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_420,SELECT
+usuario.prueba421@example.com,esquema,catalogo_ficticio.esquema_421,USE SCHEMA
+usuario.prueba422@example.com,catalogo,catalogo_ficticio_422,USE CATALOG
+grupo_prueba_423,volumen,catalogo_ficticio.esquema_ficticio.volumen_423,READ VOLUME
+usuario.prueba424@example.com,sql_warehouse,Warehouse ficticio 424,CAN_USE
+usuario.prueba425@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_425,SELECT
+grupo_prueba_426,esquema,catalogo_ficticio.esquema_426,USE SCHEMA
+usuario.prueba427@example.com,catalogo,catalogo_ficticio_427,USE CATALOG
+usuario.prueba428@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_428,READ VOLUME
+grupo_prueba_429,sql_warehouse,Warehouse ficticio 429,CAN_USE
+usuario.prueba430@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_430,SELECT
+usuario.prueba431@example.com,esquema,catalogo_ficticio.esquema_431,USE SCHEMA
+grupo_prueba_432,catalogo,catalogo_ficticio_432,USE CATALOG
+usuario.prueba433@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_433,READ VOLUME
+usuario.prueba434@example.com,sql_warehouse,Warehouse ficticio 434,CAN_USE
+grupo_prueba_435,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_435,SELECT
+usuario.prueba436@example.com,esquema,catalogo_ficticio.esquema_436,USE SCHEMA
+usuario.prueba437@example.com,catalogo,catalogo_ficticio_437,USE CATALOG
+grupo_prueba_438,volumen,catalogo_ficticio.esquema_ficticio.volumen_438,READ VOLUME
+usuario.prueba439@example.com,sql_warehouse,Warehouse ficticio 439,CAN_USE
+usuario.prueba440@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_440,SELECT
+grupo_prueba_441,esquema,catalogo_ficticio.esquema_441,USE SCHEMA
+usuario.prueba442@example.com,catalogo,catalogo_ficticio_442,USE CATALOG
+usuario.prueba443@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_443,READ VOLUME
+grupo_prueba_444,sql_warehouse,Warehouse ficticio 444,CAN_USE
+usuario.prueba445@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_445,SELECT
+usuario.prueba446@example.com,esquema,catalogo_ficticio.esquema_446,USE SCHEMA
+grupo_prueba_447,catalogo,catalogo_ficticio_447,USE CATALOG
+usuario.prueba448@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_448,READ VOLUME
+usuario.prueba449@example.com,sql_warehouse,Warehouse ficticio 449,CAN_USE
+grupo_prueba_450,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_450,SELECT
+usuario.prueba451@example.com,esquema,catalogo_ficticio.esquema_451,USE SCHEMA
+usuario.prueba452@example.com,catalogo,catalogo_ficticio_452,USE CATALOG
+grupo_prueba_453,volumen,catalogo_ficticio.esquema_ficticio.volumen_453,READ VOLUME
+usuario.prueba454@example.com,sql_warehouse,Warehouse ficticio 454,CAN_USE
+usuario.prueba455@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_455,SELECT
+grupo_prueba_456,esquema,catalogo_ficticio.esquema_456,USE SCHEMA
+usuario.prueba457@example.com,catalogo,catalogo_ficticio_457,USE CATALOG
+usuario.prueba458@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_458,READ VOLUME
+grupo_prueba_459,sql_warehouse,Warehouse ficticio 459,CAN_USE
+usuario.prueba460@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_460,SELECT
+usuario.prueba461@example.com,esquema,catalogo_ficticio.esquema_461,USE SCHEMA
+grupo_prueba_462,catalogo,catalogo_ficticio_462,USE CATALOG
+usuario.prueba463@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_463,READ VOLUME
+usuario.prueba464@example.com,sql_warehouse,Warehouse ficticio 464,CAN_USE
+grupo_prueba_465,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_465,SELECT
+usuario.prueba466@example.com,esquema,catalogo_ficticio.esquema_466,USE SCHEMA
+usuario.prueba467@example.com,catalogo,catalogo_ficticio_467,USE CATALOG
+grupo_prueba_468,volumen,catalogo_ficticio.esquema_ficticio.volumen_468,READ VOLUME
+usuario.prueba469@example.com,sql_warehouse,Warehouse ficticio 469,CAN_USE
+usuario.prueba470@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_470,SELECT
+grupo_prueba_471,esquema,catalogo_ficticio.esquema_471,USE SCHEMA
+usuario.prueba472@example.com,catalogo,catalogo_ficticio_472,USE CATALOG
+usuario.prueba473@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_473,READ VOLUME
+grupo_prueba_474,sql_warehouse,Warehouse ficticio 474,CAN_USE
+usuario.prueba475@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_475,SELECT
+usuario.prueba476@example.com,esquema,catalogo_ficticio.esquema_476,USE SCHEMA
+grupo_prueba_477,catalogo,catalogo_ficticio_477,USE CATALOG
+usuario.prueba478@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_478,READ VOLUME
+usuario.prueba479@example.com,sql_warehouse,Warehouse ficticio 479,CAN_USE
+grupo_prueba_480,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_480,SELECT
+usuario.prueba481@example.com,esquema,catalogo_ficticio.esquema_481,USE SCHEMA
+usuario.prueba482@example.com,catalogo,catalogo_ficticio_482,USE CATALOG
+grupo_prueba_483,volumen,catalogo_ficticio.esquema_ficticio.volumen_483,READ VOLUME
+usuario.prueba484@example.com,sql_warehouse,Warehouse ficticio 484,CAN_USE
+usuario.prueba485@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_485,SELECT
+grupo_prueba_486,esquema,catalogo_ficticio.esquema_486,USE SCHEMA
+usuario.prueba487@example.com,catalogo,catalogo_ficticio_487,USE CATALOG
+usuario.prueba488@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_488,READ VOLUME
+grupo_prueba_489,sql_warehouse,Warehouse ficticio 489,CAN_USE
+usuario.prueba490@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_490,SELECT
+usuario.prueba491@example.com,esquema,catalogo_ficticio.esquema_491,USE SCHEMA
+grupo_prueba_492,catalogo,catalogo_ficticio_492,USE CATALOG
+usuario.prueba493@example.com,volumen,catalogo_ficticio.esquema_ficticio.volumen_493,READ VOLUME
+usuario.prueba494@example.com,sql_warehouse,Warehouse ficticio 494,CAN_USE
+grupo_prueba_495,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_495,SELECT
+usuario.prueba496@example.com,esquema,catalogo_ficticio.esquema_496,USE SCHEMA
+usuario.prueba497@example.com,catalogo,catalogo_ficticio_497,USE CATALOG
+grupo_prueba_498,volumen,catalogo_ficticio.esquema_ficticio.volumen_498,READ VOLUME
+usuario.prueba499@example.com,sql_warehouse,Warehouse ficticio 499,CAN_USE
+usuario.prueba500@example.com,tabla_delta,catalogo_ficticio.esquema_ficticio.tabla_500,SELECT
